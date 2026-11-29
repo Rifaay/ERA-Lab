@@ -1,8 +1,10 @@
 // In Arabic the app shows Arabic-Indic digits (١٢٣) everywhere: scores, counts, times, the labeller, exported sheets.
 // Done in one place, on the text the page shows, so no screen has to format its own numbers.
-// Left alone: anything typed (inputs), codes and keys the reader must copy exactly, emails, links and file names.
+// Left alone: anything typed (inputs), codes and keys the reader must copy exactly, emails, links and file names,
+// and scores, totals and live figures, which stay Western digits in both languages so they read at a glance.
 const AR = "٠١٢٣٤٥٦٧٨٩";
-const SKIP = "input, textarea, code, script, style, .invite-code, .code-input, .acct-qr, [data-latin]";
+export const FIGURES = ".stat-num, .row-fig, .cycle-fig, .rg-tot, .rg-total, .live-total, .live-mini-total, .res-big, .res-score, .score-btn, .endstrip, .progress-pct";
+export const SKIP = `input, textarea, code, script, style, .invite-code, .code-input, .acct-qr, [data-latin], ${FIGURES}`;
 const exact = (t) => /@|https?:|\.(mp4|mov|webm|json|html|csv)\b/i.test(t);
 export const toArabic = (t) => (exact(t) ? t : t.replace(/\d/g, (d) => AR[d]));
 export const toLatin = (t) => t.replace(/[٠-٩]/g, (d) => AR.indexOf(d));

@@ -29,6 +29,19 @@
 .coach-avatar { animation: pop var(--t-m) var(--ease-out) 80ms both; }
 .lock-card { animation: pop var(--t-m) var(--ease-out) both; }
 
+/* Home arrives as a sequence: the banner first, then the first five rows 35 ms apart. Rows past the fifth are already below the fold. */
+.hero > * { animation: rise var(--t-s) var(--ease-out) both; }
+.hero > :nth-child(2) { animation-delay: 35ms; }
+.list > :nth-child(-n+5) { animation: rise var(--t-s) var(--ease-out) both; }
+.list > :nth-child(2) { animation-delay: 35ms; }
+.list > :nth-child(3) { animation-delay: 70ms; }
+.list > :nth-child(4) { animation-delay: 105ms; }
+.list > :nth-child(5) { animation-delay: 140ms; }
+
+/* The stage bar marks where you are with a bar that grows from the centre of the active stage. */
+.stage-btn.active { position: relative; }
+.stage-btn.active::after { content: ""; position: absolute; bottom: 4px; width: 28px; height: 3px; border-radius: 2px; background: currentColor; animation: grow-x 160ms var(--ease-out) both; }
+
 /* Things that open on request */
 .picker { animation: drop var(--t-m) var(--ease-out) both; }
 .recorder { animation: fade var(--t-s) var(--ease-out) both; }

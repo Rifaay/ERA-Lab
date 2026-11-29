@@ -36,7 +36,9 @@ Rules carried from the brand system:
 |---|---|---|
 | Display | Barlow Condensed 700/800, uppercase | Headings, buttons, tabs, numbers, the wordmark |
 | Body | Inter 400/500/600 | Everything read as a sentence, form labels, names |
-| Arabic | Noto Kufi Arabic 500/700 | All Arabic text, in both roles; no letter-spacing, taller line height |
+| Arabic display | Changa 600/700/800 | Arabic headings, buttons, tabs and numbers' labels: heavy and sporty beside Barlow Condensed. Barlow supplies the Latin glyphs, Changa the Arabic ones |
+| Arabic body | Readex Pro 400 to 700 | Arabic running text. No letter-spacing anywhere in Arabic (typed codes excepted); line height 1.8 body, 1.5 headings, 1.6 buttons |
+| Digits | Western in scores, totals and live figures; Arabic-Indic in dates and prose in Arabic mode | The figure classes are listed in `src/digits.js` (`FIGURES`) |
 
 Sizes: page heading 30 px (home and archer headings scale 34 to 52 px), section heading 17 px, body 15 px, names 17 px, secondary 14 px, smallest text 12 px (stage bar labels). Figures use tabular numerals. Body text never goes below 14 px on a form.
 

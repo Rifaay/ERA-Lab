@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=Noto+Kufi+Arabic:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=Changa:wght@600;700;800&family=Readex+Pro:wght@400;500;600;700&display=swap');
 
 /* RACM design system, built on the owner's brand: black, blue, red, yellow, white.
    Scene: a coach standing at an outdoor range in sun, phone in one hand. So the work surface is white,
@@ -14,8 +14,8 @@
   --g50: #F8F8F8; --g100: #F0F0F0; --g200: #E0E0E0; --g300: #C0C0C0; --g400: #909090; --g500: #606060; --g600: #404040; --g800: #1A1A1A;
   --edge: #767676;               /* control borders: 4.5:1 on white */
 
-  --font-head: 'Barlow Condensed', 'Noto Kufi Arabic', sans-serif;
-  --font-body: 'Inter', 'Noto Kufi Arabic', system-ui, sans-serif;
+  --font-head: 'Barlow Condensed', 'Changa', sans-serif;      /* Latin glyphs from Barlow, Arabic from Changa: heavy, sporty */
+  --font-body: 'Inter', 'Readex Pro', system-ui, sans-serif;  /* Arabic running text in Readex Pro */
   --r-sm: 4px; --r-md: 8px; --r-lg: 12px;
   --tap: 44px;
   --nav-h: 64px; --topbar-h: 56px; --rail-w: 92px;
@@ -51,7 +51,11 @@ h1, h2, h3 { font-family: var(--font-head); text-transform: uppercase; letter-sp
 h2 { font-size: 30px; font-weight: 800; margin-bottom: 16px; }
 h3 { font-size: 17px; font-weight: 700; letter-spacing: .04em; margin-bottom: 12px; }
 p { color: var(--g600); font-size: 14px; max-width: 70ch; }
-[dir=rtl] h1, [dir=rtl] h2, [dir=rtl] h3 { letter-spacing: 0; line-height: 1.35; }
+[dir=rtl] h1, [dir=rtl] h2, [dir=rtl] h3 { line-height: 1.5; }
+/* Arabic is a joined script: tracking breaks its letters apart. Only typed codes keep theirs. */
+[dir=rtl] *:not(.code-input):not(.invite-code):not(input) { letter-spacing: 0; }
+[dir=rtl].app { line-height: 1.8; }
+[dir=rtl] .btn-primary, [dir=rtl] .btn-ghost, [dir=rtl] .chip, [dir=rtl] .stage-btn, [dir=rtl] .subnav button, [dir=rtl] .seg button { line-height: 1.6; }
 
 /* ── Shell ────────────────────────────────────────────────────── */
 .app { display: flex; flex-direction: column; height: 100svh; overflow: hidden; }
