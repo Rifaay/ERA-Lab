@@ -1,5 +1,7 @@
 import { getAthletes, getSessions, getAssessments, getGoals, planFor, getReviews, calcWACategory } from "../storage";
 import { athleteFacts, daysSince } from "../insights";
+import { readiness } from "../readiness";
+import { readyText } from "../readinessText";
 import { reviewFacts } from "../review";
 import Icon from "../icons";
 import EndStrip from "../EndStrip";
@@ -44,6 +46,7 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
   const phase = plan?.weeks?.[week];
   const todayIso = isoDayOf(now), nextEvent = (plan?.comps || []).filter((c) => c.date >= todayIso).sort((x, y) => x.date.localeCompare(y.date))[0];
 
+  const rd = readiness(athlete, { sessions: getSessions(), assessments: getAssessments(), plan }, todayIso), rt = readyText(rd, tr.readiness);
   const stageNum = Number(athlete.stage || 0);
   const wa = calcWACategory(athlete.discipline, athlete.gender, athlete.ageBand);
   const meta = [`${fill(a.stage, { n: stageNum + 1 })} ${tr.profile.stages[stageNum]?.split("— ")[1] || ""}`.trim(),
@@ -64,6 +67,10 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
         <Row onGo={onGo} to="planner" label={a.plan}
           fact={plan ? `${plan.name}${phase ? ` · ${tr.planner.phases[phase] || phase}` : ""}` : a.noPlan}
           sub={nextEvent ? fill(a.nextComp, { name: nextEvent.name, date: nextEvent.date }) : plan ? null : a.planHint} />
+        <Row onGo={onGo} to="stats" label={tr.readiness.label} fact={rt.head} sub={[rt.comp, rt.weak].filter(Boolean).join(" · ") || tr.readiness.noneHint}
+          warn={rd.score != null && rd.score < 50} fig={rd.score ?? ""}>
+          <span className="cycle-sub" style={{ display: "block" }}>{rt.pillars}{rd.score != null && ` · ${rt.coverage}`}</span>
+        </Row>
         <Row onGo={onGo} to="session" label={a.range}
           fact={f.last ? [f.last.score ? `${f.last.score}${f.last.outOf ? ` / ${f.last.outOf}` : ""}` : f.last.type, when(f.lastDays)].join(" · ") : a.noSession}
           sub={f.last ? fill(a.sessions30, { n: f.sessions30 }) : a.noSessionHint}

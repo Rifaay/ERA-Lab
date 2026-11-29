@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { getSessions, deleteSession } from "../storage";
-import { dropUpload } from "../archer";
+import { dropUpload, sharedPlans } from "../archer";
+import { readiness } from "../readiness";
+import { readyText } from "../readinessText";
+import { isoDay } from "../stats";
 import { summary } from "../range";
 import SwipeRow from "../SwipeRow";
 import Stats from "./Stats";
@@ -27,6 +30,7 @@ export default function ArcherResults({ tr, lang, selectedId }) {
     deleteSession(s.id); dropUpload(s.range.session_id).catch(() => {}); // off the coach's board too; offline, it drops off later
     setTick((n) => n + 1);
   };
+  const today = isoDay(new Date()), rd = readiness({ id: selectedId }, { sessions: getSessions(), plan: sharedPlans().find((p) => p.year === +today.slice(0, 4))?.data }, today), rt = readyText(rd, tr.readiness);
   const day = (ms) => new Date(ms).toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short" });
 
   if (charts) return <>
@@ -36,6 +40,12 @@ export default function ArcherResults({ tr, lang, selectedId }) {
   return (
     <div className="screen">
       <h2>{x.title}</h2>
+      <div className="res-sum">
+        <b className="res-big">{rd.score ?? "–"}</b>
+        <span>{tr.readiness.title} · {rt.head}</span>
+        {rt.comp && <span>{rt.comp}</span>}
+        <span>{rd.score == null ? tr.readiness.noneHint : rt.tip || tr.readiness.note}</span>
+      </div>
       <div className="seg" role="tablist">
         {["week", "month", "all"].map((k) => <button key={k} role="tab" aria-selected={span === k} className={span === k ? "active" : ""} onClick={() => setSpan(k)}>{x[k]}</button>)}
       </div>

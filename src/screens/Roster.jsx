@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
-import { getAthletes, getSessions, getAssessments, getGoals } from "../storage";
+import { getAthletes, getSessions, getAssessments, getGoals, getPlans } from "../storage";
 import { roster } from "../insights";
+import { readinessBoard } from "../readiness";
+import { readyText } from "../readinessText";
+import { isoDay } from "../stats";
 import { isLinked } from "../archer";
 import { isAdult } from "../sync";
 import Icon from "../icons";
@@ -12,10 +15,11 @@ export default function Roster({ tr, lang, tick, live = [], onOpen, onNew }) {
   const r = tr.roster, h = tr.home;
   const [q, setQ] = useState("");
   const [show, setShow] = useState("all"); // all | need | linked
-  const { rows, counts } = useMemo(() => {
-    const { need, onTrack } = roster(getAthletes(), { sessions: getSessions(), assessments: getAssessments(), goals: getGoals() });
+  const { rows, counts, board } = useMemo(() => {
+    const athletes = getAthletes(), sessions = getSessions(), assessments = getAssessments();
+    const { need, onTrack } = roster(athletes, { sessions, assessments, goals: getGoals() });
     const all = [...need, ...onTrack];
-    return { rows: all, counts: { all: all.length, need: need.length, linked: all.filter((f) => isLinked(f.athlete.id)).length } };
+    return { board: readinessBoard(athletes, { sessions, assessments, plans: getPlans() }, isoDay(new Date())), rows: all, counts: { all: all.length, need: need.length, linked: all.filter((f) => isLinked(f.athlete.id)).length } };
   }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shooting = new Set(live.map((x) => x.athlete.id));
@@ -28,6 +32,7 @@ export default function Roster({ tr, lang, tick, live = [], onOpen, onNew }) {
     const day = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" }); };
     return f.last ? [f.last.date && day(f.last.date), f.last.score && `${f.last.score}${f.last.outOf ? ` / ${f.last.outOf}` : ""}`].filter(Boolean).join(" · ") : h.whyNone;
   };
+  const ready = (id) => { const q = board[id]; return q.score == null ? null : [`${tr.readiness.label} ${q.score}`, readyText(q, tr.readiness).comp].filter(Boolean).join(" · "); };
   const reason = (x) => ({ none: h.whyNone, idle: fill(h.whyIdle, { days: x.days }), rubric: fill(h.whyRubric, { from: (x.from ?? 0).toFixed(1), to: (x.to ?? 0).toFixed(1) }),
     goal: fill(h.whyGoal, { name: x.name }), score: fill(h.whyScore, { from: (x.from ?? 0).toFixed(2), to: (x.to ?? 0).toFixed(2) }) })[x.kind];
 
@@ -48,6 +53,7 @@ export default function Roster({ tr, lang, tick, live = [], onOpen, onNew }) {
             <span>
               <span className="row-name" style={{ display: "block" }}>{f.athlete.name} <span className="stage-tag">S{Number(f.athlete.stage || 0) + 1}</span></span>
               {f.reasons.length ? <span className="row-why">{reason(f.reasons[0])}</span> : <span className={`row-line ${shooting.has(f.athlete.id) ? "live-line" : ""}`}>{line(f)}</span>}
+              {ready(f.athlete.id) && <span className="row-line" style={{ display: "block" }}>{ready(f.athlete.id)}</span>}
             </span>
             {f.avg != null && <span className={`row-fig ${f.trend === "down" ? "down" : ""}`}>{f.avg.toFixed(2)}{f.trend && <Icon name={f.trend === "up" ? "up" : f.trend === "down" ? "fall" : "flat"} size={20} label={h[f.trend]} />}</span>}
           </button>

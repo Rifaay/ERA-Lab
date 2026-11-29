@@ -3,6 +3,7 @@
 // Only archers aged 18 or over can be invited: the owner's rule is no children's data on a server.
 import { api, token, userId, hash, isAdult } from "./sync.js";
 import { finish } from "./range.js";
+import { PULSE } from "./readiness.js";
 import { getAthletes, getSessions, saveSession } from "./storage.js";
 
 const LINK = "racm_link", SENT = "racm_uploaded", INVITES = "racm_invites", PLANS = "racm_shared_plans";
@@ -150,7 +151,7 @@ export const cleanSession = (d, athlete) => {
         };
       }),
     })),
-    post: { rating: num(post.rating, 1, 10), effort: num(post.effort, 1, 10) }, coach_notes: text(d.coach_notes, 1000),
+    post: { rating: num(post.rating, 1, 10), effort: num(post.effort, 1, 10), ...Object.fromEntries(PULSE.map((k) => [k, num(post[k], 1, 5)])) }, coach_notes: text(d.coach_notes, 1000),
   };
 };
 

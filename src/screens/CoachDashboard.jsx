@@ -3,6 +3,8 @@ import { getAthletes, getSessions, getAssessments, getGoals, getPlans } from "..
 import { isoDay } from "../stats";
 import { dayFilled } from "../plan";
 import { roster } from "../insights";
+import { readinessBoard } from "../readiness";
+import { readyText } from "../readinessText";
 import Icon from "../icons";
 import EndStrip from "../EndStrip";
 
@@ -12,9 +14,9 @@ const one = (n) => n.toFixed(1), two = (n) => n.toFixed(2);
 // Today: who is shooting now, who needs the coach and why, and what is planned today. Everyone else is in Archers.
 export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo, onPlan, onNew, onLive, onAll }) {
   const h = tr.home, t = tr.today;
-  const { need, total } = useMemo(() => {
-    const athletes = getAthletes();
-    return { ...roster(athletes, { sessions: getSessions(), assessments: getAssessments(), goals: getGoals() }), total: athletes.length };
+  const { need, total, board } = useMemo(() => {
+    const athletes = getAthletes(), sessions = getSessions(), assessments = getAssessments();
+    return { ...roster(athletes, { sessions, assessments, goals: getGoals() }), total: athletes.length, board: readinessBoard(athletes, { sessions, assessments, plans: getPlans() }, isoDay(new Date())) };
   }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const planned = useMemo(() => {
     const iso = isoDay(new Date()), year = +iso.slice(0, 4);
@@ -72,6 +74,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
               <button className="row-main" onClick={() => onOpen(f.athlete.id)}>
                 <span className="row-name">{f.athlete.name}</span>
                 <span className="row-why">{text}{f.reasons.length > 1 && ` · ${fill(h.more, { n: f.reasons.length - 1 })}`}</span>
+                {board[f.athlete.id].score != null && <span className="row-line">{[`${tr.readiness.label} ${board[f.athlete.id].score}`, readyText(board[f.athlete.id], tr.readiness).comp].filter(Boolean).join(" · ")}</span>}
               </button>
               <button className="btn-ghost small" onClick={() => onGo(f.athlete.id, to)}>{h.act[to]}</button>
               {f.lastEnd && <span className="row-strip"><EndStrip scores={f.lastEnd} />{fill(h.lastEnd, { date: shortDate(f.lastEndDate) })}</span>}

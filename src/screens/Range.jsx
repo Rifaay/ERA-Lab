@@ -16,6 +16,7 @@ import { scorecardFile, scorecardPdf } from "../scorecardFile";
 import EndVideo from "../EndVideo";
 import { localize } from "../digits";
 import SwipeRow from "../SwipeRow";
+import { PULSE } from "../readiness";
 
 // Stored values stay in English whatever the screen language; labels come from the translations by position.
 const WINDS = ["Calm", "Light", "Moderate", "Strong", "Gusty"];
@@ -436,6 +437,7 @@ export default function Range({ tr, lang, selectedId }) {
           <div className="form">
             <div><label>{r.rating}</label><Scale n={10} value={live.post.rating ?? null} onChange={(v) => change((s) => { s.post.rating = v; })} /></div>
             <div><label>{r.effort}</label><Scale n={10} value={live.post.effort ?? null} onChange={(v) => change((s) => { s.post.effort = v; })} /></div>
+            {PULSE.map((k) => <div key={k}><label>{r.pulse[k]}</label><Scale n={5} value={live.post[k] ?? null} onChange={(v) => change((s) => { s.post[k] = v; })} /></div>)}
             <label>{r.coachNotes}<textarea rows={3} value={live.coach_notes} onChange={(ev) => change((s) => { s.coach_notes = ev.target.value; })} /></label>
           </div>
         </div>

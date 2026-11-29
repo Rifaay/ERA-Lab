@@ -81,3 +81,8 @@ test("invite link: carries the code, and only a well-formed code is read back", 
   assert.equal(A.inviteFrom("?invite=<script>"), "");
   assert.equal(A.inviteFrom(""), "");
 });
+
+test("the pulse answers reach the coach, clamped to 1 to 5", () => {
+  const c = A.cleanSession({ ...shot(), post: { rating: 7, execution: 4, freedom: 99, reset: "x" } }, adult);
+  assert.deepEqual([c.post.rating, c.post.execution, c.post.freedom, c.post.reset, c.post.body], [7, 4, 5, null, null]); // 99 is clamped to 5, text becomes null
+});
