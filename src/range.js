@@ -44,6 +44,15 @@ export const newSession = ({ athlete, setup, now = Date.now() }) => {
   };
 };
 
+// What a new touch on the target does: plot, join a two-finger zoom, or nothing. A real pinch lands both fingers
+// together; a second touch arriving while the first has been aiming for a while is a resting thumb or palm.
+export const PINCH_JOIN_MS = 350;
+export const touchRole = ({ others, onFace, aimingMs }) => {
+  if (!onFace || others > 1) return "ignore";
+  if (!others) return "plot";
+  return aimingMs > PINCH_JOIN_MS ? "ignore" : "pinch";
+};
+
 // Records one arrow, or changes the picked one. Mutates `s`.
 // view: index of the end on screen. pick: index of an arrow chosen to move or re-score, else null.
 // hit: {x, y, score} from a plot, or {score} from Miss or the score pad.

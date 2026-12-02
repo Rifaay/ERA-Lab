@@ -106,7 +106,7 @@ export default function App({ tr, lang, setLang, open }) {
     };
     const later = () => { clearTimeout(timer); timer = setTimeout(sync, 5000); };
     const seen = () => document.visibilityState === "visible" && sync();
-    const received = () => { setAthletesTick((n) => n + 1); if (!["range", "review"].includes(screenRef.current)) setDataTick((n) => n + 1); };
+    const received = () => { setAthletesTick((n) => n + 1); if (!["range", "review", "planner"].includes(screenRef.current)) setDataTick((n) => n + 1); }; // the planner re-reads its plan itself, so its open sheet stays open
     sync();
     window.addEventListener("racm-change", later);
     window.addEventListener("online", sync);

@@ -10,7 +10,7 @@ import QuickTag from "../QuickTag";
 import { useApp } from "../context";
 import { ringOf } from "../insights";
 import Icon from "../icons";
-import { FACES, RING_FILL, rings, spotsOf, scoreOf, loupeAt, scoreKeys, scoreValue, newSession, record, undoLast, summary, finish } from "../range";
+import { FACES, RING_FILL, rings, spotsOf, scoreOf, loupeAt, touchRole,scoreKeys, scoreValue, newSession, record, undoLast, summary, finish } from "../range";
 import Scorecard from "./Scorecard";
 import { scorecardFile, scorecardPdf } from "../scorecardFile";
 import EndVideo from "../EndVideo";
@@ -102,7 +102,7 @@ function Target({ face, label, zoomOut, arrows, pick, onHit }) {
   const ref = useRef(null);
   const [aim, setAim] = useState(null);
   const [view, setView] = useState({ k: 1, x: 0, y: 0 }); // two-finger zoom: how far in, and the centre shown
-  const fingers = useRef(new Map()), pinch = useRef(null);
+  const fingers = useRef(new Map()), pinch = useRef(null), aiming = useRef(null); // aiming: {id, since} of the plotting finger
   const n = rings(face), spots = spotsOf(face), g = 1.4 / view.k;
   const Z = 15 / view.k; // the loupe always shows 3× what the screen shows, however far the face is zoomed
   const top = -(spots - 1) * GAP / 2; // centre of the first spot
@@ -139,14 +139,18 @@ function Target({ face, label, zoomOut, arrows, pick, onHit }) {
   const share = (cx, cy) => { const b = ref.current.getBoundingClientRect(); return [(cx - b.left) / b.width, (cy - b.top) / b.height]; };
   const down = (ev) => {
     const fs = fingers.current;
+    // A first finger starts clean: iOS can drop a lift, and the leftover finger turned the next swipe into a zoom.
+    if (ev.isPrimary) { fs.clear(); pinch.current = null; aiming.current = null; }
+    const role = touchRole({ others: fs.size, onFace: onFace(ev.clientX, ev.clientY), aimingMs: aiming.current ? ev.timeStamp - aiming.current.since : 0 });
+    if (role === "ignore") return;
     fs.set(ev.pointerId, [ev.clientX, ev.clientY]);
-    if (fs.size === 2) { // a second finger: zoom instead of plotting
-      setAim(null);
+    if (role === "pinch") { // a second finger: zoom instead of plotting
+      setAim(null); aiming.current = null;
       const [a, b] = [...fs.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], [fx, fy] = share(...m), [x0, y0, w, h] = vb(view);
       pinch.current = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: view.k, p: [x0 + fx * w, y0 + fy * h] };
       return;
     }
-    if (fs.size > 2 || !onFace(ev.clientX, ev.clientY)) return;
+    aiming.current = { id: ev.pointerId, since: ev.timeStamp };
     ev.preventDefault(); try { ref.current.setPointerCapture(ev.pointerId); } catch { /* a pointer the browser no longer knows */ } setAim(at(ev));
   };
   const move = (ev) => {
@@ -159,15 +163,16 @@ function Target({ face, label, zoomOut, arrows, pick, onHit }) {
       setView(fit({ k, x: p.p[0] - fx * w + w / 2, y: p.p[1] - fy * h + h / 2 }));
       return;
     }
-    if (aim) setAim(at(ev));
+    if (aim && aiming.current?.id === ev.pointerId) setAim(at(ev));
   };
   const lift = (ev) => { fingers.current.delete(ev.pointerId); if (fingers.current.size < 2) pinch.current = null; };
   const up = (ev) => {
     lift(ev);
-    if (!aim) return;
+    if (!aim || aiming.current?.id !== ev.pointerId) return;
     const p = at(ev), x = +p.x.toFixed(4), y = +p.y.toFixed(4);
-    setAim(null); onHit({ x, y, score: scoreOf(face, x, y), ...(spots > 1 && { spot: p.k }) });
+    aiming.current = null; setAim(null); onHit({ x, y, score: scoreOf(face, x, y), ...(spots > 1 && { spot: p.k }) });
   };
+  const cancel = (ev) => { lift(ev); if (aiming.current?.id === ev.pointerId) { aiming.current = null; setAim(null); } };
 
   const rest = (a) => spotY(spots > 1 ? (a.spot ?? 1) : 0); // older 3-spot arrows have no spot: the middle one
   const drawing = (
@@ -199,7 +204,7 @@ function Target({ face, label, zoomOut, arrows, pick, onHit }) {
   return (
     <div className={`rg-target ${spots > 1 ? "spots" : ""}`} dir="ltr">
       <p className="rg-face">{label}</p>
-      <svg ref={ref} viewBox={view.k === 1 ? `${bx} ${by} ${W} ${H}` : vb(view).join(" ")} role="img" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(ev) => { lift(ev); setAim(null); }}>{drawing}</svg>
+      <svg ref={ref} viewBox={view.k === 1 ? `${bx} ${by} ${W} ${H}` : vb(view).join(" ")} role="img" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}>{drawing}</svg>
       {view.k > 1 && <button type="button" className="rg-zoom" onClick={() => setView({ k: 1, x: 0, y: 0 })} aria-label={zoomOut}>{view.k.toFixed(1).replace(/\.0$/, "")}×</button>}
       {aim && (
         <svg className="rg-loupe" style={{ left: aim.lx, top: aim.ly, width: aim.size }} viewBox={`${cx - Z} ${cy - Z} ${2 * Z} ${2 * Z}`} aria-hidden="true">

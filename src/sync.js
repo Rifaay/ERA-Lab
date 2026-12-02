@@ -58,13 +58,20 @@ export const shareable = (lists, today) => {
   return out;
 };
 
+// The cloud (Postgres jsonb) hands records back with their keys in another order, so records are compared by content.
+const sorted = (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v);
+const stamp = (rec) => hash(JSON.stringify(rec, sorted));
+
 // Three-way comparison of one kind. local/remote: {id: record}; base: {id: hash at last sync}.
 export const plan = (local, remote, base) => {
   const push = [], drop = [], take = [], remove = [], conflicts = [], next = Object.create(null);
   for (const id of new Set([...Object.keys(local), ...Object.keys(remote), ...Object.keys(base)])) {
-    const L = id in local ? hash(JSON.stringify(local[id])) : null;
-    const R = id in remote ? hash(JSON.stringify(remote[id])) : null;
-    const B = base[id] ?? null;
+    const L = id in local ? stamp(local[id]) : null;
+    const R = id in remote ? stamp(remote[id]) : null;
+    let B = base[id] ?? null;
+    // a base saved before records were compared by content hashed one side's key order
+    if (B && L && hash(JSON.stringify(local[id])) === B) B = L;
+    else if (B && R && hash(JSON.stringify(remote[id])) === B) B = R;
     if (L === R) { if (L) next[id] = L; continue; }
     if (L === B) { if (R) take.push(id); else remove.push(id); if (R) next[id] = R; continue; } // only the cloud changed
     if (R !== B && R) conflicts.push(id); // both changed: this device wins, the cloud's version is kept aside

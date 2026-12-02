@@ -6,7 +6,7 @@ let mem = new Map();
 globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
 globalThis.window = { alert: () => {} };
 
-const { plan, isAdult, shareable, syncNow, awayTooLong, markSeen, AWAY_MS, signUp, forgetBase } = await import("./sync.js");
+const { plan, hash, isAdult, shareable, syncNow, awayTooLong, markSeen, AWAY_MS, signUp, forgetBase } = await import("./sync.js");
 const st = await import("./storage.js");
 
 // The cloud: rows keyed "kind/id", answering the three requests sync.js makes.
@@ -171,6 +171,16 @@ test("the account's role comes from the server, not from the note the owner can 
   globalThis.fetch = async () => ({ ok: false, status: 404, text: async () => "{}" });
   assert.equal(await loadRole(), "coach", "project without the roles table: the note is the fallback");
   assert.equal(role(), "coach");
+});
+
+test("a record the cloud hands back with its keys reordered is not a change", () => {
+  const mine = { id: "p", name: "S", weeks: { 2: "a" } }, theirs = { weeks: { 2: "a" }, id: "p", name: "S" };
+  for (const base of [{}, { p: hash(JSON.stringify(mine)) }, { p: hash(JSON.stringify(theirs)) }]) {
+    const p = plan({ p: mine }, { p: theirs }, base);
+    assert.deepEqual([p.push, p.take, p.drop, p.remove, p.conflicts], [[], [], [], [], []]);
+  }
+  const edited = plan({ p: { ...mine, name: "T" } }, { p: theirs }, { p: hash(JSON.stringify(mine)) });
+  assert.deepEqual([edited.push, edited.conflicts], [["p"], []], "my edit after a reordered echo is a plain push");
 });
 
 test("away more than 45 minutes: sign in again; less, or never noted, or signed out: stay", () => {

@@ -114,3 +114,12 @@ test("loupe: above the finger and following it smoothly; beside it only when the
   const fx = 100, inX = fx >= e.lx && fx <= e.lx + e.size, inY = 0 >= e.ly && 0 <= e.ly + e.size;
   assert.ok(!(inX && inY), "never under the finger");
 });
+
+test("touches on the target: one plots, two together zoom, a late or off-face one does nothing", async () => {
+  const { touchRole } = await import("./range.js");
+  assert.equal(touchRole({ others: 0, onFace: true }), "plot");
+  assert.equal(touchRole({ others: 1, onFace: true, aimingMs: 80 }), "pinch");
+  assert.equal(touchRole({ others: 1, onFace: true, aimingMs: 900 }), "ignore", "a thumb resting while aiming");
+  assert.equal(touchRole({ others: 1, onFace: false, aimingMs: 80 }), "ignore", "a finger holding the phone beside the face");
+  assert.equal(touchRole({ others: 2, onFace: true, aimingMs: 80 }), "ignore");
+});

@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getAthletes, getPlanById, getPlans, savePlan, assignArchers, getSessions, getGoals, getExercises, uid } from "../storage";
 import { PHASES, COLORS, MIX, DEFAULT_RULES, rulesOf, autoPlan, compsIn, weekStart, ramadanWeeks, shotByDay, shotByWeek, loadRatio, warnings, dayFilled } from "../plan";
@@ -36,6 +36,12 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
   const [sel, setSel] = useState(null); // the week open in the editor
   const [comp, setComp] = useState({ name: "", date: "", priority: "A" });
   const [weekOpen, setWeekOpen] = useState(null); // the plan week open in the week view
+  useBackLayer(view === "season" ? null : "view", () => setView("season"));
+  useEffect(() => { // data arrived from another device: show it without leaving the view or closing a sheet
+    const reread = () => { const p = getPlanById(planId); setPlanState(p && upgrade(p, p.year)); };
+    window.addEventListener("racm-synced", reread);
+    return () => window.removeEventListener("racm-synced", reread);
+  }, [planId]);
 
   const autoRamadan = useMemo(() => ramadanWeeks(year), [year]);
   // What the plan's archers shot, as one archer's average, so the load warnings read for anyone on the plan.
@@ -106,7 +112,7 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
 
   return (
     <div className="screen pz">
-      <button className="btn-ghost small pz-back" onClick={view === "season" ? onBack : () => setView("season")}><Icon name="prev" size={16} />{view === "season" ? pl.flow.allPlans : pl.backToSeason}</button>
+      <button className="btn-ghost small pz-back" onClick={view === "season" ? onBack : () => history.back()}><Icon name="prev" size={16} />{view === "season" ? pl.flow.allPlans : pl.backToSeason}</button>
       <div className="pz-head">
         <h2>{plan.name}</h2>
         <button type="button" className="pz-who" onClick={() => setView("send")}>
@@ -291,6 +297,33 @@ function SeasonChart({ plan, year, lang, pl, comps, nowWeek, onOpen }) {
 // Macrocycle: the season's goal and its phases (painted onto weeks: pick a phase, tap a block's first and last week).
 // Mesocycle: each run of weeks with one phase is a block, with its dates and the goal the coach writes for it.
 // Microcycle: a week opens to its days and its requirements (arrow target, mix, physical and mental sessions).
+// The phone's Back gesture closes what is on top (a day sheet, then an inner view), not the whole planner.
+function useBackLayer(layer, onClosed) {
+  const closed = useRef(onClosed);
+  useEffect(() => { closed.current = onClosed; });
+  useEffect(() => {
+    if (!layer) return;
+    if (history.state?.layer !== layer) history.pushState({ ...history.state, layer }, "");
+    const pop = (e) => { if (e.state?.layer !== layer) closed.current(); };
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, [layer]);
+}
+
+// Closing by a button goes through Back too, so the history entry the sheet added is used up.
+const closeSheet = () => history.back();
+function Sheet({ label, closeLabel, lang, onClosed, children }) {
+  useBackLayer("sheet", onClosed);
+  const typing = useRef(false);
+  return createPortal(<div className="pz-sheet-wrap" role="dialog" aria-label={label} dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
+    {/* With the keyboard up, a tap outside only puts the keyboard away; the next one closes. */}
+    <button type="button" className="pz-scrim" aria-label={closeLabel}
+      onPointerDown={() => { typing.current = Boolean(document.activeElement?.matches("input, textarea, select")); }}
+      onClick={() => { if (!typing.current) return closeSheet(); typing.current = false; document.activeElement?.blur(); }} />
+    <div className="pz-sheet"><span className="pz-grip" aria-hidden="true" />{children}</div>
+  </div>, document.body);
+}
+
 // A day opens as a sheet.
 function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ramadan, goals, edited, today, onPlan, onTouch, onDay, onAuto, onRamadan }) {
   const c = pl.cyc, loc = lang === "ar" ? "ar-EG" : "en-GB";
@@ -366,13 +399,10 @@ function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ramadan, 
         </> : <button className="btn-ghost small" onClick={() => setPaint(PHASES[0])}>{c.paint}</button>}
       </div>
       <div className="cy-list">{rows}</div>
-      {day && createPortal(<div className="pz-sheet-wrap" role="dialog" aria-label={day} dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
-        <button type="button" className="pz-scrim" aria-label={pl.flow.closeDay} onClick={() => setDay(null)} />
-        <div className="pz-sheet"><span className="pz-grip" aria-hidden="true" />
-          <DayEditor iso={day} plan={plan} lang={lang} pl={pl} exercises={exercises} comps={comps.filter((x) => x.date === day)}
-            onChange={(patch) => onDay(day, patch)} onWeek={() => setDay(null)} onClose={() => setDay(null)} />
-        </div>
-      </div>, document.body)}
+      {day && <Sheet label={day} closeLabel={pl.flow.closeDay} lang={lang} onClosed={() => setDay(null)}>
+        <DayEditor iso={day} plan={plan} lang={lang} pl={pl} exercises={exercises} comps={comps.filter((x) => x.date === day)}
+          onChange={(patch) => onDay(day, patch)} onWeek={closeSheet} onClose={closeSheet} />
+      </Sheet>}
     </div>
   );
 }
@@ -419,13 +449,10 @@ function WeekDays({ w, plan, year, lang, pl, comps, exercises, shot, ramadan, go
                   </> : <span className="muted">{f.nothing}</span>}
                 </span>
               </button>
-              {open === iso && createPortal(<div className="pz-sheet-wrap" role="dialog" aria-label={label(iso)} dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
-                <button type="button" className="pz-scrim" aria-label={pl.flow.closeDay} onClick={() => setOpen(null)} />
-                <div className="pz-sheet"><span className="pz-grip" aria-hidden="true" />
-                  <DayEditor iso={iso} plan={plan} lang={lang} pl={pl} exercises={exercises} comps={comps.filter((c) => c.date === iso)}
-                    onChange={(patch) => onDay(iso, patch)} onWeek={() => { setOpen(null); setTargets(true); }} onClose={() => setOpen(null)} />
-                </div>
-              </div>, document.body)}
+              {open === iso && <Sheet label={label(iso)} closeLabel={pl.flow.closeDay} lang={lang} onClosed={() => setOpen(null)}>
+                <DayEditor iso={iso} plan={plan} lang={lang} pl={pl} exercises={exercises} comps={comps.filter((c) => c.date === iso)}
+                  onChange={(patch) => onDay(iso, patch)} onWeek={() => { closeSheet(); setTargets(true); }} onClose={closeSheet} />
+              </Sheet>}
             </Fragment>
           );
         })}
@@ -594,7 +621,7 @@ function SendView({ plan, year, pl, lang, goals, exercises, shot, ramadan, nowWe
     }
     setBusy(false);
   };
-  return (<>
+  return (<div className="pz-sendview">
     <Followers {...{ plan, pl, lang, exercises, onSent, onArchers }} />
     <div className="card form">
       <div className="card-header"><div className="card-title">{pl.sendTitle}</div><Help text={pl.help.send} /></div>
@@ -604,13 +631,15 @@ function SendView({ plan, year, pl, lang, goals, exercises, shot, ramadan, nowWe
           <option value="now">{pl.fromNow}</option><option value="all">{pl.fromAll}</option>
         </select>
       </label>
-      {["comps", "targets", "mix", "exercises", "goals", "notes", "shot"].map((k) => (
-        <label key={k} className="pz-check"><input type="checkbox" checked={opt[k]} onChange={() => setOpt({ ...opt, [k]: !opt[k] })} />{pl.include[k]}</label>
-      ))}
+      <div className="pz-include">
+        {["comps", "targets", "mix", "exercises", "goals", "notes", "shot"].map((k) => (
+          <label key={k} className="pz-check"><input type="checkbox" checked={opt[k]} onChange={() => setOpt({ ...opt, [k]: !opt[k] })} />{pl.include[k]}</label>
+        ))}
+      </div>
       <button className="btn-ghost" style={{ alignSelf: "flex-start" }} onClick={send} disabled={busy}><Icon name="download" size={18} />{busy ? pl.making : pl.send}</button>
       {msg && <p className="success-msg" role="status">{msg}</p>}
     </div>
-  </>);
+  </div>);
 }
 
 // Who follows the plan: tick the archers. Saving sends it to every ticked archer with their own app (adults with a

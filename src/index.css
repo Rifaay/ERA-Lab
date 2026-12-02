@@ -298,7 +298,7 @@ button.row:hover .row-name { color: var(--blue); }
 .rg-arrow.on { outline: 3px solid var(--white); outline-offset: 2px; }
 .rg-hint { margin: 10px 2px; min-height: 2.9em; color: var(--g600); }
 .rg-target { position: relative; max-width: 440px; margin: 0 auto 12px; }
-.rg-target > svg:first-of-type { width: 100%; display: block; touch-action: pan-y; }
+.rg-target > svg:first-of-type { width: 100%; display: block; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } /* no iOS selection or callout on a long press */
 .rg-target.spots > svg:first-of-type { width: auto; max-width: 100%; height: min(72svh, 660px); margin: 0 auto; }
 .rg-face { text-align: center; font-size: 13px; font-weight: 600; color: var(--g600); margin-bottom: 4px; }
 .rg-loupe { position: absolute; z-index: 30; aspect-ratio: 1; border-radius: 50%; border: 4px solid var(--black); background: var(--white); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); pointer-events: none; overflow: hidden; }
@@ -734,6 +734,20 @@ button.row:hover .row-name { color: var(--blue); }
 }
 @media (prefers-reduced-motion: reduce) { .pz-sheet, .pz-scrim { animation: none; } }
 .pz-sheet-wrap { z-index: 1000; }
+.pz-sheet { overscroll-behavior: contain; } /* a swipe past the end of the sheet doesn't scroll the page under it */
+@supports (height: 1dvh) { @media (max-width: 899px) { .pz-sheet { max-height: 88dvh; } } } /* iOS: the visible height, under the browser's bars */
+
+/* Send a plan: one column on a phone, archers in as many columns as fit, two panes on a desktop */
+.pz-sendview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 32px; align-items: start; }
+.pz-followers .pz-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); column-gap: 20px; }
+.pz-arch, .pz-arch-text { min-width: 0; }
+.pz-arch-text { flex: 1; overflow-wrap: anywhere; }
+.pz-include { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 4px 16px; }
+.pz-include .pz-check { min-height: var(--tap); }
+.pz-followers > .btn-primary { position: sticky; bottom: 8px; z-index: 2; } /* the send button stays in reach under a long list */
+@media (min-width: 900px) {
+  .screen > .pz-sendview { max-width: 1120px; width: 100%; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
 .pz-sheet .pz-week { border: 0; padding: 0; box-shadow: none; margin: 0; }
 
 /* Season calendar: the season goal, blocks of weeks, weeks that open to their days and targets */
