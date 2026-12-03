@@ -1,5 +1,20 @@
 export const t = {
   en: {
+    tuning: {
+      title: "Bare shaft test", turnOn: "Shoot a bare shaft test", hand: "Bow hand shooting style", right: "Right-handed", left: "Left-handed",
+      plunger: "Plunger tension", point: "Point weight", nock: "Nocking point height", howTitle: "How to shoot it",
+      how: ["Use matching arrows. Take the fletching off at least three.", "Shoot at 15 to 20 metres with the same aim for every arrow.", "Walk up, choose Fletched or Bare, then plot each arrow. You need three of each.", "Fix up and down first (nocking point), then left and right. Change one thing, then test again."],
+      source: "Method: Easton, Arrow Tuning and Maintenance Guide (bare shaft planing test, finger release). The sizes counted as close enough are ERA Lab's.",
+      fletched: "Fletched", bare: "Bare", shaft: "Shaft being plotted", picked: "Arrow {n} is",
+      need: "Plot three of each: fletched {f} of 3, bare {b} of 3.", gap: "Bare group against the fletched group: {x} cm {side}, {y} cm {level}.",
+      toLeft: "left", toRight: "right", above: "higher", below: "lower",
+      tuned: "Close enough: the setup is basically tuned.", nockLow: "The nocking point is low. Raise it a little and test again.", nockHigh: "The nocking point is high. Lower it a little and test again.",
+      stiff: "The arrow acts stiff. Try in this order:", weak: "The arrow acts weak. Try in this order:",
+      fixes: { stiff: { plunger: "Less plunger spring tension", weight: "A little more draw weight, if the limbs adjust", point: "A heavier point" }, weak: { plunger: "More plunger spring tension", weight: "A little less draw weight, if the limbs adjust", point: "A lighter point" } },
+      equipment: "More than {n} cm to the side: fine tuning will not close this. Change the arrow spine or the setup.",
+      first: "Fix the nocking point before the left and right gap.", scattered: "The groups are loose, so treat this as a hint and shoot more arrows.", far: "This test is meant for 15 to 20 metres.",
+      unseen: "A plot cannot show centre shot, tiller or brace height. Check them too.", last: "Last test, {date}",
+    },
     rec: {
       title: "Camera", start: "Start recording", stop: "Stop recording", close: "Close the camera", flip: "Switch camera",
       readyHint: "Frame the whole archer, side on. Record from set-up to follow-through.", recordingHint: "Recording. Stop after the follow-through.",
@@ -127,6 +142,8 @@ export const t = {
     today: {
       shooting: "Shooting now: {names}", shootingSub: "Live scores", planned: "Planned today", rest: "Rest day", compsSoon: "Competitions soon", nothingPlanned: "Nothing planned for today.",
       allArchers: "All archers", arrows: "{n} arrows",
+      team: "Your archers", kShot: "Arrows, 7 days", kActive: "Shot this week", kReady: "Average readiness", kOf: "{n} of {total}", weeks: "Team arrows, last 8 weeks", weekBar: "Week ending {date}: {n} arrows",
+      sort: "Order by", sortNeed: "Need you", sortReady: "Readiness", sortShot: "Arrows", ready: "Readiness", noReady: "not enough data", week: "{n} arrows in 7 days", never: "No sessions yet", ago: "Last shot {n} days ago", today: "Shot today", yesterday: "Shot yesterday", avg: "Arrow average",
     },
     home: {
       needOne: "1 archer needs you", needMany: "{n} archers need you", needNone: "Everyone is on track",
@@ -341,7 +358,7 @@ followers: {
         whatTheySee: "Archers with their own app get the plan in Plan: today's session, the week, their arrow target and the competitions. Changes reach them when you send again.",
         save: "Save", sendOne: "Save and send to 1 archer", sendN: "Save and send to {n} archers", sending: "Sending…", sent: "Sent to {n} with their own app.", saved: "Saved.",
       },
-      flow: { thisWeek: "This week · {from} – {to}", trainingDays: "{n} training days", trainingDay: "1 training day", comingUp: "Coming up", nothingSoon: "Nothing planned ahead yet.", phaseStarts: "{phase} starts", archersSend: "Archers & send", closeDay: "Close the day",
+      flow: { thisWeek: "This week · {from} – {to}", trainingDays: "{n} training days", trainingDay: "1 training day", comingUp: "Coming up", nothingSoon: "Nothing planned ahead yet.", phaseStarts: "{phase} starts", archersSend: "Archers & send", closeDay: "Close the day", done: "Done", rename: "Rename", saveName: "Save name", nameLabel: "Plan name", deletePlan: "Delete plan",
         gone: "This plan no longer exists.", allPlans: "All plans", otherYear: "This plan covers {year}. Make another plan for {y}.", oneArcher: "1 archer", nArchers: "{n} archers", noArchers: "No archers yet",
         now: "Now: {phase} · week {w}", openWeek: "Open this week", timeline: "Timeline", calendar: "Calendar", reviewSend: "Review & send", adjust: "Adjust rules",
         ramadan: "Ramadan weeks {from} – {to}: lighter, with the Ramadan protocol", ramadanNone: "No Ramadan weeks this year",
@@ -598,6 +615,21 @@ followers: {
   },
 
   ar: {
+    tuning: {
+      title: "اختبار السهم العاري", turnOn: "نفّذ اختبار السهم العاري", hand: "يد الرماية", right: "رامٍ أيمن", left: "رامٍ أعسر",
+      plunger: "شد البلنجر", point: "وزن الرأس", nock: "ارتفاع نقطة النوك", howTitle: "طريقة التنفيذ",
+      how: ["استخدم أسهماً متطابقة، وأزل الريش من ثلاثة على الأقل.", "ارمِ من ١٥ إلى ٢٠ متراً بنفس التصويب لكل سهم.", "تقدّم إلى الهدف، اختر بريش أو عارٍ، ثم سجّل كل سهم. يلزم ثلاثة من كل نوع.", "صحّح الأعلى والأسفل أولاً (نقطة النوك)، ثم اليمين واليسار. غيّر شيئاً واحداً ثم أعد الاختبار."],
+      source: "الطريقة: دليل Easton لضبط الأسهم وصيانتها (اختبار السهم العاري، إطلاق بالأصابع). حدود التقارب المقبولة من ERA Lab.",
+      fletched: "بريش", bare: "عارٍ", shaft: "نوع السهم الذي تسجّله", picked: "السهم {n}",
+      need: "سجّل ثلاثة من كل نوع: بريش {f} من ٣، عارٍ {b} من ٣.", gap: "مجموعة الأسهم العارية مقارنة بالأسهم بريش: {x} سم {side} و{y} سم {level}.",
+      toLeft: "يساراً", toRight: "يميناً", above: "أعلى", below: "أدنى",
+      tuned: "متقاربة بما يكفي: الإعداد مضبوط مبدئياً.", nockLow: "نقطة النوك منخفضة. ارفعها قليلاً وأعد الاختبار.", nockHigh: "نقطة النوك مرتفعة. اخفضها قليلاً وأعد الاختبار.",
+      stiff: "السهم يتصرف كأنه صلب. جرّب بهذا الترتيب:", weak: "السهم يتصرف كأنه لين. جرّب بهذا الترتيب:",
+      fixes: { stiff: { plunger: "قلّل شد زنبرك البلنجر", weight: "زد وزن السحب قليلاً إن كانت الأطراف قابلة للضبط", point: "استخدم رأساً أثقل" }, weak: { plunger: "زد شد زنبرك البلنجر", weight: "قلّل وزن السحب قليلاً إن كانت الأطراف قابلة للضبط", point: "استخدم رأساً أخف" } },
+      equipment: "أكثر من {n} سم إلى الجانب: لن يغلقها الضبط الدقيق. غيّر صلابة السهم أو الإعداد.",
+      first: "صحّح نقطة النوك قبل الفرق الأيمن والأيسر.", scattered: "المجموعات متباعدة، فاعتبر النتيجة مؤشراً وارمِ أسهماً أكثر.", far: "هذا الاختبار مصمم لمسافة ١٥ إلى ٢٠ متراً.",
+      unseen: "لا يُظهر التسجيل خط المنتصف ولا التيلر ولا ارتفاع الوتر. افحصها أيضاً.", last: "آخر اختبار، {date}",
+    },
     rec: {
       title: "الكاميرا", start: "ابدأ التصوير", stop: "أوقف التصوير", close: "أغلق الكاميرا", flip: "بدّل الكاميرا",
       readyHint: "اجعل الرامي كاملاً في الصورة من الجانب. صوّر من الوقفة حتى المتابعة.", recordingHint: "جارٍ التصوير. أوقفه بعد المتابعة.",
@@ -727,6 +759,8 @@ followers: {
     today: {
       shooting: "يرمي الآن: {names}", shootingSub: "النتائج المباشرة", rest: "يوم راحة", compsSoon: "بطولات قريبة", planned: "المخطط اليوم", nothingPlanned: "لا شيء مخطط لليوم.",
       allArchers: "كل الرماة", arrows: "{n} سهماً",
+      team: "رماتك", kShot: "الأسهم، ٧ أيام", kActive: "رموا هذا الأسبوع", kReady: "متوسط الجاهزية", kOf: "{n} من {total}", weeks: "أسهم الفريق، آخر ٨ أسابيع", weekBar: "الأسبوع المنتهي {date}: {n} سهماً",
+      sort: "الترتيب حسب", sortNeed: "يحتاجونك", sortReady: "الجاهزية", sortShot: "الأسهم", ready: "الجاهزية", noReady: "لا تكفي البيانات", week: "{n} سهماً في ٧ أيام", never: "لا جلسات بعد", ago: "آخر رماية قبل {n} يوماً", today: "رمى اليوم", yesterday: "رمى أمس", avg: "متوسط السهم",
     },
     home: {
       needOne: "رامٍ واحد يحتاجك", needMany: "{n} رماة يحتاجونك", needNone: "الجميع على المسار",
@@ -937,7 +971,7 @@ followers: {
         whatTheySee: "يحصل الرماة الذين لديهم التطبيق على الخطة في «الخطة»: جلسة اليوم والأسبوع وهدف السهام والبطولات. تصلهم التغييرات عند الإرسال مجدداً.",
         save: "احفظ", sendOne: "احفظ وأرسل لرامٍ واحد", sendN: "احفظ وأرسل إلى {n} رماة", sending: "جارٍ الإرسال…", sent: "أُرسلت إلى {n} لديهم التطبيق.", saved: "حُفظت.",
       },
-      flow: { thisWeek: "هذا الأسبوع · {from} – {to}", trainingDays: "{n} أيام تدريب", trainingDay: "يوم تدريب واحد", comingUp: "القادم", nothingSoon: "لا شيء مخطط بعد.", phaseStarts: "تبدأ {phase}", archersSend: "الرماة والإرسال", closeDay: "أغلق اليوم",
+      flow: { thisWeek: "هذا الأسبوع · {from} – {to}", trainingDays: "{n} أيام تدريب", trainingDay: "يوم تدريب واحد", comingUp: "القادم", nothingSoon: "لا شيء مخطط بعد.", phaseStarts: "تبدأ {phase}", archersSend: "الرماة والإرسال", closeDay: "أغلق اليوم", done: "تم", rename: "تغيير الاسم", saveName: "احفظ الاسم", nameLabel: "اسم الخطة", deletePlan: "احذف الخطة",
         gone: "هذه الخطة لم تعد موجودة.", allPlans: "كل الخطط", otherYear: "هذه الخطة لموسم {year}. أنشئ خطة أخرى لعام {y}.", oneArcher: "رامٍ واحد", nArchers: "{n} رماة", noArchers: "لا رماة بعد",
         now: "الآن: {phase} · الأسبوع {w}", openWeek: "افتح هذا الأسبوع", timeline: "الخط الزمني", calendar: "التقويم", reviewSend: "راجع وأرسل", adjust: "اضبط القواعد",
         ramadan: "أسابيع رمضان {from} – {to}: أخف، ببروتوكول رمضان", ramadanNone: "لا أسابيع رمضان هذا العام",

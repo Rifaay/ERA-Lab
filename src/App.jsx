@@ -7,6 +7,7 @@ import LiveBoard from "./screens/Live";
 import { getAthletes, planFor } from "./storage";
 import { AppContext } from "./context";
 import Icon from "./icons";
+import { useEntrance } from "./entrance";
 import Logo from "./Logo";
 import AthleteProfile    from "./screens/AthleteProfile";
 import Range             from "./screens/Range";
@@ -42,6 +43,9 @@ const CENTER = "range";
 const HUB = ["archer", "session", "rubric", "goals"]; // one archer's page: one switch between its four views
 const stageOf = (screen) => STAGES.find((s) => s.screens.includes(screen));
 const SCREENS = STAGES.flatMap((s) => s.screens);
+// Screens holding something the coach is typing or has open: new cloud data must not redraw them. They read it the next
+// time they are opened.
+const KEEPS_INPUT = ["range", "review", "planner", "plans", "session", "rubric", "goals", "exercises", "profile", "settings", "live", "archer", "roster", "report"];
 // Screens about one archer. With none chosen they show the list of archers instead of a dead end.
 const NEEDS_ARCHER = ["archer", "session"]; // the rest work for every archer, or ask for one where it matters
 // Screens with no tabs of their own get a way back: screen → where "back" goes.
@@ -58,6 +62,8 @@ export default function App({ tr, lang, setLang, open }) {
   const athletes = useMemo(() => getAthletes(), [athletesTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const selected = athletes.find((a) => a.id === selectedId) || null;
   const stage = stageOf(screen);
+  // Not where arrows are plotted or video is marked (work in progress stays still), nor the report that gets printed.
+  useEntrance(screen, ["range", "review", "report"].includes(screen));
   const go = (next) => {
     if (next === screen) return;
     history.pushState({ screen: next }, ""); // the phone's Back button steps through screens instead of closing the app
@@ -104,9 +110,9 @@ export default function App({ tr, lang, setLang, open }) {
       pullArchers().then((r) => { setLinkTick((n) => n + 1); setLiveRows(r.rows); if (r.copied) setAthletesTick((n) => n + 1); }).catch((e) => console.warn("Archer check failed", e))
         .finally(() => syncNow().catch((e) => console.warn("Sync failed", e)));
     };
-    const later = () => { clearTimeout(timer); timer = setTimeout(sync, 5000); };
+    const later = (e) => { if (e.detail?.cloud === false) return; clearTimeout(timer); timer = setTimeout(sync, 5000); }; // a plotted arrow changes nothing the cloud copy holds
     const seen = () => document.visibilityState === "visible" && sync();
-    const received = () => { setAthletesTick((n) => n + 1); if (!["range", "review", "planner"].includes(screenRef.current)) setDataTick((n) => n + 1); }; // the planner re-reads its plan itself, so its open sheet stays open
+    const received = () => { setAthletesTick((n) => n + 1); if (!KEEPS_INPUT.includes(screenRef.current)) setDataTick((n) => n + 1); }; // the planner re-reads its plan itself, so its open sheet stays open
     sync();
     window.addEventListener("racm-change", later);
     window.addEventListener("online", sync);

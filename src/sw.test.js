@@ -1,0 +1,54 @@
+// The offline helper (public/sw.js), run against a fake network and cache. Run with: npm test
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const code = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
+const run = async ({ network, saved = {}, wait = 3000, mode = "no-cors" }) => {
+  const on = {}, cache = new Map(Object.entries(saved));
+  const caches = { match: async (r) => cache.get(r.url ?? r), open: async () => ({ put: async (r, v) => cache.set(r.url ?? r, v),
+    addAll: async (files) => { for (const f of files) cache.set(f, await network(f)); } }) };
+  new Function("self", "caches", "fetch", "location", "setTimeout", code)(
+    { addEventListener: (k, f) => (on[k] = f) }, caches, network, { origin: "https://x.test" }, (f, ms) => setTimeout(f, ms * (wait / 3000)));
+  let answer, after;
+  on.fetch({ request: { url: "https://x.test/app.js", method: "GET", mode }, respondWith: (p) => (answer = p), waitUntil: (p) => (after = p) });
+  return { answer: await answer, after, cache };
+};
+const res = (body, ok = true) => ({ ok, body, clone() { return this; } });
+const later = (v, ms) => () => new Promise((r) => setTimeout(() => r(v), ms));
+
+test("a quick answer is used and saved", async () => {
+  const r = await run({ network: async () => res("new"), saved: { "https://x.test/app.js": res("old") } });
+  assert.equal(r.answer.body, "new");
+  assert.equal(r.cache.get("https://x.test/app.js").body, "new");
+});
+
+test("a slow network gives the saved copy, then refreshes it", async () => {
+  const r = await run({ network: later(res("new"), 40), saved: { "https://x.test/app.js": res("old") }, wait: 5 });
+  assert.equal(r.answer.body, "old");
+  await r.after;
+  assert.equal(r.cache.get("https://x.test/app.js").body, "new");
+});
+
+test("with nothing saved, a slow network is waited for", async () => {
+  assert.equal((await run({ network: later(res("new"), 30), wait: 5 })).answer.body, "new");
+});
+
+test("an error answer or no connection falls back to the saved copy", async () => {
+  const saved = { "https://x.test/app.js": res("old") };
+  assert.equal((await run({ network: async () => res("gone", false), saved })).answer.body, "old");
+  assert.equal((await run({ network: async () => { throw new TypeError("offline"); }, saved })).answer.body, "old");
+  assert.equal((await run({ network: async () => res("gone", false) })).answer.body, "gone");
+});
+
+const html = () => ({ ok: true, body: "page", clone() { return this; }, text: async () => '<script src="./assets/new.js"></script>' });
+
+test("a page is saved only with the files it names", async () => {
+  const good = await run({ mode: "navigate", network: async (u) => (String(u).startsWith("https") ? html() : res("script")) });
+  await good.after;
+  assert.deepEqual([good.cache.get("./assets/new.js").body, good.cache.get("https://x.test/app.js").body], ["script", "page"]);
+  const old = { "https://x.test/app.js": res("old page") };
+  const bad = await run({ mode: "navigate", saved: old, network: async (u) => { if (String(u).startsWith("https")) return html(); throw new TypeError("signal lost"); } });
+  await bad.after;
+  assert.equal(bad.cache.get("https://x.test/app.js").body, "old page");
+});

@@ -2,7 +2,7 @@
 // range sessions it plots, and the coach's app shows them live and copies finished ones into the coach's records.
 // Only archers aged 18 or over can be invited: the owner's rule is no children's data on a server.
 import { api, token, userId, hash, isAdult } from "./sync.js";
-import { finish } from "./range.js";
+import { finish, shotIn } from "./range.js";
 import { PULSE } from "./readiness.js";
 import { getAthletes, getSessions, saveSession } from "./storage.js";
 
@@ -50,7 +50,7 @@ export const uploadSessions = async (live, sessions) => {
   const link = myLink();
   if (!link) return 0;
   const sent = get(SENT, {});
-  const all = [live, ...sessions.map((x) => x.range)].filter((x) => x?.session_id && x.athlete_id === link.athlete_id);
+  const all = [live, ...sessions.map(shotIn)].filter((x) => x?.session_id && x.athlete_id === link.athlete_id);
   const rows = all.filter((x) => sent[x.session_id] !== hash(JSON.stringify(x)));
   if (!rows.length) return 0;
   await rest("archer_sessions?on_conflict=archer_id,session_id", {
@@ -69,7 +69,7 @@ export const latestNote = async (after = 0) => (await rest(`coach_notes?select=i
 export const waiting = (live, sessions) => {
   const link = myLink(), sent = get(SENT, {});
   if (!link) return 0;
-  return [live, ...sessions.map((x) => x.range)].filter((x) => x?.session_id && x.athlete_id === link.athlete_id && sent[x.session_id] !== hash(JSON.stringify(x))).length;
+  return [live, ...sessions.map(shotIn)].filter((x) => x?.session_id && x.athlete_id === link.athlete_id && sent[x.session_id] !== hash(JSON.stringify(x))).length;
 };
 
 // ── Coach's side ────────────────────────────────────────────────────────────────────────────────────────
@@ -148,15 +148,37 @@ export const cleanSession = (d, athlete) => {
         return {
           arrow: j + 1, plot_ms: Number.isFinite(a?.plot_ms) ? a.plot_ms : d.start_ms, score: SCORES.has(String(a?.score)) ? String(a.score) : null,
           x: y == null ? null : x, y: x == null ? null : y, feel: num(a?.feel, 1, 5), notes: text(a?.notes, 300), ...(spot != null && { spot: Math.round(spot) }),
+          ...(d.tuning && { kind: a?.kind === "bare" ? "bare" : "fletched" }),
         };
       }),
     })),
     post: { rating: num(post.rating, 1, 10), effort: num(post.effort, 1, 10), ...Object.fromEntries(PULSE.map((k) => [k, num(post[k], 1, 5)])) }, coach_notes: text(d.coach_notes, 1000),
+    ...(d.tuning && typeof d.tuning === "object" && { tuning: { hand: d.tuning.hand === "left" ? "left" : "right", plunger: text(d.tuning.plunger, 40), point: text(d.tuning.point, 40), nock: text(d.tuning.nock, 40) } }),
   };
 };
 
 // Rows from archer_sessions, newest first. A row counts as live while unfinished and touched in the last 30 minutes.
-export const fetchArcherRows = () => rest(`archer_sessions?select=archer_id,session_id,athlete_id,data,updated_at,ended_by_coach&coach_id=eq.${userId()}&order=updated_at.desc&limit=60`);
+// The board asks every 5 seconds, so each pass first reads only who changed when (a few KB), then downloads the sessions
+// that did. No clock is compared: a row is fetched again when the server's updated_at differs from the one held.
+const COLUMNS = "archer_id,session_id,athlete_id,updated_at,ended_by_coach";
+const rowsOf = (extra, columns = `${COLUMNS},data`) => rest(`archer_sessions?select=${columns}&coach_id=eq.${userId()}${extra}&order=updated_at.desc&limit=60`);
+const rowKey = (r) => `${r.archer_id} ${r.session_id}`;
+let held = { owner: "", rows: new Map() };
+export const fetchArcherRows = async () => {
+  const owner = userId();
+  if (held.owner !== owner) held = { owner, rows: new Map() };
+  let list = held.rows.size ? await rowsOf("", COLUMNS) : null;
+  const changed = list?.filter((r) => held.rows.get(rowKey(r))?.updated_at !== r.updated_at);
+  if (!list || changed.length > 8) list = await rowsOf(""); // first pass, or much to catch up on: one full read
+  else if (changed.length) {
+    const ids = changed.map((r) => JSON.stringify(r.session_id)).join(","); // quoted: ids hold the archer's name
+    const fresh = new Map((await rowsOf(`&session_id=in.(${encodeURIComponent(ids)})`)).map((r) => [rowKey(r), r]));
+    list = list.map((r) => fresh.get(rowKey(r)) || r);
+  }
+  const rows = list.map((r) => ("data" in r ? r : held.rows.get(rowKey(r)) && { ...held.rows.get(rowKey(r)), ...r })).filter(Boolean);
+  held = { owner, rows: new Map(rows.map((r) => [rowKey(r), r])) };
+  return rows;
+};
 const sessionsOf = (rows, athletes) =>
   rows.filter((r) => !r.ended_by_coach).map((r) => ({ row: r, athlete: athletes.find((a) => a.id === r.athlete_id) }))
     .filter((x) => x.athlete && isLinked(x.athlete.id))
@@ -177,7 +199,7 @@ export const watching = () => rest("rpc/watching", { method: "POST", body: {} })
 // Copies each finished session the coach doesn't have yet into the coach's own sessions. Returns how many.
 export const importFinished = (rows, { athletes, sessions, saveSession }) => {
   let n = 0;
-  const have = new Set(sessions.map((x) => x.range?.session_id).filter(Boolean));
+  const have = new Set(sessions.map((x) => shotIn(x)?.session_id).filter(Boolean));
   for (const r of rows) {
     const athlete = athletes.find((a) => a.id === r.athlete_id);
     if (!athlete || !isLinked(athlete.id) || have.has(r.session_id) || r.ended_by_coach) continue;

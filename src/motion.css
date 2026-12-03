@@ -1,6 +1,6 @@
 /* ERA Lab motion. One rule decides everything here: motion only where it tells the coach something.
    Arriving on a screen, a panel opening, a result landing, the archer's group changing between periods.
-   Anything done dozens of times a session stays instant: plotting arrows, the score pad, ends, session filters.
+   The one exception is the short rise when a screen opens (entrance.js). Work done dozens of times a session stays instant: plotting arrows, the score pad, ends, session filters.
    Only transform, opacity and filter move (and an SVG ring's size and place).
    Reduced motion (Android "Remove animations", iOS "Reduce motion") keeps the fades and drops all movement. */
 :root {
@@ -21,22 +21,14 @@
 @keyframes fade { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes grow-y { from { transform: scaleY(0); } }
 @keyframes shake { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
 @keyframes dot-in { from { opacity: 0; transform: scale(.6); } }
 
-/* Screens: a coach switches stages dozens of times a session, so a screen only fades in, quickly and all at once. */
+/* Screens: the whole screen fades in quickly; its first blocks rise one after another (entrance.js, anime.js). */
 .screen { animation: fade var(--t-screen) var(--ease-out) both; }
 .coach-avatar { animation: pop var(--t-m) var(--ease-out) 80ms both; }
 .lock-card { animation: pop var(--t-m) var(--ease-out) both; }
-
-/* Home arrives as a sequence: the banner first, then the first five rows 35 ms apart. Rows past the fifth are already below the fold. */
-.hero > * { animation: rise var(--t-s) var(--ease-out) both; }
-.hero > :nth-child(2) { animation-delay: 35ms; }
-.list > :nth-child(-n+5) { animation: rise var(--t-s) var(--ease-out) both; }
-.list > :nth-child(2) { animation-delay: 35ms; }
-.list > :nth-child(3) { animation-delay: 70ms; }
-.list > :nth-child(4) { animation-delay: 105ms; }
-.list > :nth-child(5) { animation-delay: 140ms; }
 
 /* The stage bar marks where you are with a bar that grows from the centre of the active stage. */
 .stage-btn.active { position: relative; }
@@ -82,7 +74,8 @@ input, select, textarea { transition: border-color var(--t-xs) var(--ease-out); 
 [dir="rtl"] .st-stack i, [dir="rtl"] .rd-stack i, [dir="rtl"] .st-bar em, [dir="rtl"] .st-weeks .d i, [dir="rtl"] .rp-paper .rd-bar em { transform-origin: right center; }
 .st-stack i, .rp-paper .rd-stack i { animation: grow-x var(--t-l) var(--ease-out) both; }
 .st-bar em, .st-weeks .d i, .rp-paper .rd-bar em { animation: grow-x var(--t-l) var(--ease-out) 60ms both; }
-.st-find li, .rp-paper .rd-find li { animation: rise-small var(--t-s) var(--ease-out) both; }
+.rp-paper .rd-find li { animation: rise-small var(--t-s) var(--ease-out) both; }
+.st-find li { animation: fade var(--t-s) var(--ease-out) both; } /* the card around them already rises (entrance.js) */
 .st-find li:nth-child(2), .rp-paper .rd-find li:nth-child(2) { animation-delay: 40ms; }
 .st-find li:nth-child(3), .rp-paper .rd-find li:nth-child(3) { animation-delay: 80ms; }
 .st-find li:nth-child(n+4), .rp-paper .rd-find li:nth-child(n+4) { animation-delay: 120ms; }
@@ -101,6 +94,7 @@ input, select, textarea { transition: border-color var(--t-xs) var(--ease-out); 
   @keyframes drop { from { opacity: 0; } }
   @keyframes pop { from { opacity: 0; } }
   @keyframes grow-x { from { opacity: 0; } }
+  @keyframes grow-y { from { opacity: 0; } }
   @keyframes shake { from { opacity: 1; } }
   @keyframes dot-in { from { opacity: 0; } }
   *, *::before, *::after { animation-delay: 0ms !important; scroll-behavior: auto !important; }

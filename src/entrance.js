@@ -1,0 +1,20 @@
+import { useLayoutEffect } from "react";
+import { animate, cubicBezier } from "animejs";
+
+// Blocks of the screen just opened rise in one after another. Keyed on the screen, so a sync redraw never replays it.
+// From the fifth block on they arrive together, so a lower block never appears before one above it. Timing matches motion.css: --t-s, --ease-out, 35 ms steps.
+export function useEntrance(key, skip = false) {
+  useLayoutEffect(() => {
+    if (skip) return;
+    const blocks = [...document.querySelectorAll(".main-area .screen:not(.legal) > *")]
+      .flatMap((el) => (el.matches(".hero, .list") ? [...el.children] : [el]));
+    if (!blocks.length) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches; // fade kept, movement dropped
+    const run = animate(blocks, {
+      opacity: { from: 0 }, ...(still ? {} : { translateY: { from: 8 } }),
+      duration: 280, delay: still ? 0 : (_, i) => Math.min(i, 4) * 35, ease: cubicBezier(0.16, 1, 0.3, 1),
+      onComplete: (a) => a.revert(), // a leftover transform would trap the fixed sheets and pop-ups inside a card
+    });
+    return () => { run.revert(); };
+  }, [key, skip]);
+}

@@ -95,7 +95,7 @@ const call = async (path, { method = "GET", body, token, prefer } = {}, f = fetc
   const text = await res.text();
   if (!res.ok) {
     let j = {}; try { j = JSON.parse(text); } catch { /* not JSON: a proxy or outage page */ }
-    const e = new Error(j.msg || j.message || j.error_description || `HTTP ${res.status}`); e.status = res.status; e.code = j.error_code || j.code; throw e;
+    const e = new Error(j.msg || j.message || j.error_description || `HTTP ${res.status}`); e.status = res.status; e.code = j.error_code || j.code; e.oauth = j.error; throw e;
   }
   return text ? JSON.parse(text) : null;
 };
@@ -202,16 +202,33 @@ export const finishLinkSignIn = async () => {
   keep({ user, access_token: h.get("access_token"), refresh_token: h.get("refresh_token"), expires_in: Number(h.get("expires_in")) || 3600 }, { recovery: h.get("type") === "recovery" });
   return true;
 };
+// Supabase's own words for "this sign-in is over". Anything else (a blocked network page, a rate limit, an outage)
+// keeps the coach signed in, and the next request tries again.
+const DEAD = new Set(["refresh_token_not_found", "refresh_token_already_used", "session_not_found", "session_expired", "user_not_found", "user_banned"]);
+let renewing = null; // one renewal in progress, shared by every request that needs it
 export const token = async (f) => {
   const a = get(AUTH, null);
   if (!a) throw new Error("Not signed in");
   if (Date.now() < a.expires - 60_000) return a.token;
+  if (renewing?.refresh !== a.refresh) {
+    const mine = { refresh: a.refresh };
+    mine.done = renew(a, f).finally(() => { if (renewing === mine) renewing = null; });
+    renewing = mine;
+  }
+  return renewing.done;
+};
+const renew = async (a, f) => {
+  // Another tab may have renewed, or the coach signed out, while the request was out: the stored sign-in then wins.
+  const moved = () => get(AUTH, null)?.refresh !== a.refresh;
+  const current = () => { const now = get(AUTH, null); if (!now) throw new Error("Not signed in"); return now.token; };
   let s;
   try { s = await call("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: a.refresh } }, f); }
   catch (e) {
-    if (e.status >= 400 && e.status < 500 && e.status !== 429) { localStorage.removeItem(AUTH); globalThis.dispatchEvent?.(new Event("racm-signed-out")); } // refused, not offline
+    if (moved()) return current();
+    if (DEAD.has(e.code) || e.oauth === "invalid_grant") { localStorage.removeItem(AUTH); globalThis.dispatchEvent?.(new Event("racm-signed-out")); }
     throw e;
   }
+  if (moved()) return current();
   put(AUTH, { ...a, token: s.access_token, refresh: s.refresh_token, expires: Date.now() + s.expires_in * 1000, aal: claims(s.access_token).aal || a.aal });
   return s.access_token;
 };

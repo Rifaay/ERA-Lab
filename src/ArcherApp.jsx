@@ -13,6 +13,7 @@ import { LockSettings } from "./DeviceLock";
 import { hasPin } from "./lock";
 import Logo from "./Logo";
 import Icon from "./icons";
+import { useEntrance } from "./entrance";
 
 const TABS = [["range", "target"], ["plan", "calendar"], ["results", "chart"], ["me", "archer"]];
 
@@ -80,6 +81,8 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
     document.addEventListener("visibilitychange", seen);
     return () => { clearTimeout(timer); window.removeEventListener("racm-change", soon); window.removeEventListener("online", send); document.removeEventListener("visibilitychange", seen); };
   }, []);
+
+  useEntrance(`${tab} ${me}`, tab === "range");
 
   const ctx = { selectedId: link.athlete_id, setSelectedId: () => {}, lang, setLang, archer: true };
   const leave = async () => {

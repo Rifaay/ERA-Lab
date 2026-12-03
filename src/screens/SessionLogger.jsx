@@ -1,3 +1,5 @@
+import { shotIn } from "../range";
+import { TuningVerdict } from "../TuningViews";
 import { useState } from "react";
 import { getAthletes, getSessions, saveSession, deleteSession, uid } from "../storage";
 import Icon from "../icons";
@@ -71,8 +73,8 @@ export default function SessionLogger({ lang, tr, selectedId }) {
 
   const handleDelete = async (id) => {
     const x = getSessions().find((q) => q.id === id);
-    if (x?.fromArcher && x.range?.session_id && configured && signedIn()) {
-      try { await forgetArcherSession(x.range.session_id); } catch { window.alert(tr.sync.offline); return; } // kept here, or it would come back
+    if (x?.fromArcher && shotIn(x)?.session_id && configured && signedIn()) {
+      try { await forgetArcherSession(shotIn(x).session_id); } catch { window.alert(tr.sync.offline); return; } // kept here, or it would come back
     }
     deleteSession(id);
     setSessions(getSessions().filter((x) => x.athleteId === selectedId).reverse().slice(0, 12));
@@ -190,6 +192,7 @@ export default function SessionLogger({ lang, tr, selectedId }) {
                   <button className="del-btn" onClick={() => handleDelete(sess.id)}><Icon name="x" size={16} /></button>
                 </span>
               </div>
+              {sess.test && <TuningVerdict tr={tr} s={sess.test} />}
               {sess.notes && <p style={{ fontSize: 11, color: "var(--txm)", marginTop: 4 }}>{sess.notes}</p>}
               {videos === sess.id && sess.range.ends.filter((e) => e.arrows.length).map((e) => <EndVideo key={e.end} tr={tr} athlete={athlete} sessionId={sess.range.session_id} end={e.end} />)}
             </div>

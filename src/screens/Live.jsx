@@ -1,3 +1,5 @@
+import { shotIn } from "../range";
+import { TuningVerdict } from "../TuningViews";
 import { useEffect, useRef, useState } from "react";
 import { getAthletes, getSessions, deleteSession } from "../storage";
 import { signedIn, configured } from "../sync";
@@ -31,7 +33,7 @@ function Face({ s }) {
     <svg className="live-face" viewBox="-104 -104 208 208" aria-hidden="true">
       {Array.from({ length: n }, (_, i) => <circle key={i} r={(100 * (n - i)) / n} fill={RING_FILL[10 - n + i]} stroke={10 - n + i < 2 ? "#222" : 10 - n + i < 4 ? "#bbb" : "#111"} strokeWidth=".6" />)}
       {ends.flatMap((e, k) => e.arrows.filter((a) => a.x != null).map((a) => (
-        <circle key={`${k}-${a.arrow}`} className={k === last ? "live-new" : undefined} cx={a.x * 100} cy={-a.y * 100} r={k === last ? 5 : 3.2} fill={k === last ? "#00e0c6" : "#fff"} fillOpacity={k === last ? 1 : 0.55} stroke="#000" strokeWidth={k === last ? 1.4 : 0.7} />
+        <circle key={`${k}-${a.arrow}`} className={k === last ? "live-new" : undefined} cx={a.x * 100} cy={-a.y * 100} r={k === last ? 5 : 3.2} {...(a.kind === "bare" ? BARE_DOT : { fill: k === last ? "#00e0c6" : "#fff", fillOpacity: k === last ? 1 : 0.55, stroke: "#000", strokeWidth: k === last ? 1.4 : 0.7 })} />
       )))}
     </svg>
   );
@@ -39,6 +41,7 @@ function Face({ s }) {
 
 const ago = (ms, l) => { const sec = Math.max(0, Math.round((Date.now() - ms) / 1000)); return sec < 60 ? l.secAgo.replace("{n}", sec) : l.minAgo.replace("{n}", Math.round(sec / 60)); };
 
+const BARE_DOT = { fill: "#fff", fillOpacity: 0.2, stroke: "#e0007a", strokeWidth: 2.2 }; // a bare shaft: a ring, not a dot
 const endTotal = (e) => e.arrows.reduce((t, a) => t + scoreValue(a.score), 0);
 
 // Coach → Range → Live: every linked archer who is shooting right now, refreshed every few seconds, as small cards
@@ -83,6 +86,7 @@ export default function LiveBoard({ tr, onCopied, onPlot }) {
         <span className="live-mini-head"><b>{athlete.name}</b>{!done && <span className="live-dot" />}</span>
         <span className="live-mini-total" dir="ltr"><CountUp value={sum.total} /><small> / {sum.outOf}</small></span>
         <span className="muted">{done ? l.finishedAt.replace("{t}", new Date(s.end_ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) : `${l.end.replace("{n}", cur.end)} · ${ago(updated, l)}`}</span>
+        {s.tuning && <span className="tn-tag">{tr.tuning.title}</span>}
         {!done && <EndStrip scores={cur.arrows.map((a) => a.score)} />}
       </button>
     );
@@ -114,7 +118,7 @@ function LiveDetail({ tr, item: { athlete, archer, session: s, updated }, live, 
       if (live) await endArcherSession(archer, s.session_id);
       else {
         await removeArcherSession(archer, s.session_id);
-        const copy = getSessions().find((x) => x.range?.session_id === s.session_id);
+        const copy = getSessions().find((x) => shotIn(x)?.session_id === s.session_id);
         if (copy) deleteSession(copy.id);
       }
       onGone(s.session_id);
@@ -133,11 +137,12 @@ function LiveDetail({ tr, item: { athlete, archer, session: s, updated }, live, 
           </div>
         </div>
       </article>
+      {s.tuning && <div className="card"><TuningVerdict tr={tr} s={s} /></div>}
       {live && <NoteBox tr={tr} athlete={athlete} />}
       {ends.map((e, i) => (
         <div key={e.end} className="card live-end-card">
           <div className={`live-end ${i ? "past" : ""}`}><span>{l.end.replace("{n}", e.end)}</span><EndStrip scores={e.arrows.map((a) => a.score)} /><b dir="ltr">{endTotal(e)}</b></div>
-          <EndVideo tr={tr} athlete={athlete} sessionId={s.session_id} end={e.end} />
+          {!s.tuning && <EndVideo tr={tr} athlete={athlete} sessionId={s.session_id} end={e.end} />}
         </div>
       ))}
       <button className="btn-ghost danger" disabled={busy} onClick={stop}>{live ? l.endSession : l.removeSession}</button>

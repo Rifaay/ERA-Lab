@@ -10,13 +10,14 @@ import QuickTag from "../QuickTag";
 import { useApp } from "../context";
 import { ringOf } from "../insights";
 import Icon from "../icons";
-import { FACES, RING_FILL, rings, spotsOf, scoreOf, loupeAt, touchRole,scoreKeys, scoreValue, newSession, record, undoLast, summary, finish } from "../range";
+import { FACES, RING_FILL, rings, spotsOf, scoreOf, loupeAt, touchRole,scoreKeys, scoreValue, newSession, record, undoLast, summary, finish, shotIn } from "../range";
 import Scorecard from "./Scorecard";
 import { scorecardFile, scorecardPdf } from "../scorecardFile";
 import EndVideo from "../EndVideo";
 import { localize } from "../digits";
 import SwipeRow from "../SwipeRow";
 import { PULSE } from "../readiness";
+import { TuningVerdict, TuningSetup, ShaftPicker } from "../TuningViews";
 
 // Stored values stay in English whatever the screen language; labels come from the translations by position.
 const WINDS = ["Calm", "Light", "Moderate", "Strong", "Gusty"];
@@ -24,9 +25,9 @@ const WIND_DIRS = ["Head", "Tail", "From left", "From right", "Variable"];
 const LIGHTS = ["Sunny", "Cloudy", "Indoor", "Floodlights"];
 const ROUTINES = ["Yes", "Partly", "No"];
 const TYPES = ["Technical", "Physical", "Mental", "Competition", "Mixed"];
-const KEPT = ["distance", "face", "perEnd", "type", "place", "light", "bow", "drawWeight", "arrows", "drawLength", "eqNotes"]; // rarely change between sessions
+const KEPT = ["distance", "face", "perEnd", "type", "place", "light", "bow", "drawWeight", "arrows", "drawLength", "eqNotes", "hand", "plunger", "point", "nock"]; // rarely change between sessions
 const BLANK = { distance: "70", face: "122", perEnd: "6", type: "Technical", place: "", wind: "Calm", windFrom: "", temp: "", light: "Sunny",
-  bow: "", drawWeight: "", arrows: "", drawLength: "", eqNotes: "", readiness: null, confidence: null, focus: null, energy: null, sleep: "", goal: "" };
+  bow: "", drawWeight: "", arrows: "", drawLength: "", eqNotes: "", tuning: false, hand: "right", plunger: "", point: "", nock: "", readiness: null, confidence: null, focus: null, energy: null, sleep: "", goal: "" };
 
 // Saves the scorecard rendered (hidden) on the done screen as one standalone, interactive web file.
 const copyOf = (host, lang) => { host = host.cloneNode(true); localize(host, lang); return host.innerHTML; }; // the hidden original stays as React drew it
@@ -186,7 +187,7 @@ function Target({ face, label, zoomOut, arrows, pick, onHit }) {
       ))}
       {arrows.map((a, i) => (a.x == null || (aim && i === pick) ? null : (
         <g key={i}>
-          <circle cx={a.x * 100} cy={rest(a) - a.y * 100} r={(i === pick ? 4.5 : 3.4) / Math.sqrt(view.k)} fill={i === pick ? "#00e0c6" : "#00b8a3"} stroke="#000" strokeWidth={1 / Math.sqrt(view.k)} />
+          <circle cx={a.x * 100} cy={rest(a) - a.y * 100} r={(i === pick ? 4.5 : 3.4) / Math.sqrt(view.k)} {...(a.kind === "bare" ? { fill: i === pick ? "#00e0c6" : "#fff", fillOpacity: i === pick ? 0.6 : 0.2, stroke: "#e0007a", strokeWidth: 2.2 / Math.sqrt(view.k) } : { fill: i === pick ? "#00e0c6" : "#00b8a3", stroke: "#000", strokeWidth: 1 / Math.sqrt(view.k) })} />
           <text x={a.x * 100 + 5 / view.k} y={rest(a) - a.y * 100 - 5 / view.k} fontSize={8 / Math.sqrt(view.k)} fill="#000" fontFamily="monospace">{a.arrow}</text>
         </g>
       )))}
@@ -236,7 +237,7 @@ export default function Range({ tr, lang, selectedId }) {
   const [pdfBusy, setPdfBusy] = useState(false);
   const savePdf = async () => {
     setPdfBusy(true);
-    try { await scorecardPdf(copyOf(cardRef.current, lang), { lang, title: `Scorecard ${savedEntry.range.session_id}` }); }
+    try { await scorecardPdf(copyOf(cardRef.current, lang), { lang, title: `Scorecard ${shotIn(savedEntry).session_id}` }); }
     catch (e) { console.warn("PDF failed", e); window.alert(r.pdfFailed); }
     setPdfBusy(false);
   };
@@ -271,12 +272,15 @@ export default function Range({ tr, lang, selectedId }) {
   const start = () => {
     const s = newSession({ athlete, setup });
     const store = getRange();
-    saveRange({ live: s, setups: { ...store.setups, [athlete.id]: Object.fromEntries(KEPT.map((k) => [k, setup[k]])) } });
+    // a tuning test is shot close up on a small face: that distance and face aren't the archer's usual ones
+    const kept = (k) => (setup.tuning && (k === "distance" || k === "face") ? store.setups?.[athlete.id]?.[k] ?? BLANK[k] : setup[k]);
+    saveRange({ live: s, setups: { ...store.setups, [athlete.id]: Object.fromEntries(KEPT.map((k) => [k, kept(k)])) } });
     setLive(s); setView(0); setPick(null); setSavedEntry(null); setStep("range");
   };
   const hit = (h) => {
     const out = change((s) => {
-      const o = record(s, view, pick, h);
+      // a newly plotted arrow takes the shaft chosen; moving or re-scoring one keeps its label
+      const o = record(s, view, pick, s.tuning && pick == null ? { ...h, kind: s.shaft || "fletched" } : h);
       if (!o.refused) o.linked = linkClip(s, o.view, pick != null ? pick : s.ends[o.view].arrows.length - 1);
       return o;
     });
@@ -296,9 +300,10 @@ export default function Range({ tr, lang, selectedId }) {
   };
   const save = () => {
     const entry = finish(structuredClone(live), uid());
-    delete entry.range.pendingClip; // a clip still waiting stays in the library without an arrow
+    delete shotIn(entry).pendingClip; // a clip still waiting stays in the library without an arrow
+    delete shotIn(entry).shaft;
     saveSession(entry);
-    const reviews = getReviews(), fresh = refreshShots(reviews, entry.range); // clips take their arrows' final scores
+    const reviews = getReviews(), fresh = refreshShots(reviews, shotIn(entry)); // clips take their arrows' final scores
     fresh.forEach((x, i) => { if (x !== reviews[i]) saveReview(x); });
     setTagId(null);
     saveRange({ ...getRange(), live: null });
@@ -351,6 +356,8 @@ export default function Range({ tr, lang, selectedId }) {
         </div>
       </div>
 
+      <TuningSetup tr={tr} setup={setup} set={set} athleteId={athlete.id} />
+
       <details className="card rg-fold">
         <summary>{r.checkIn}</summary>
         <div className="form">
@@ -396,15 +403,15 @@ export default function Range({ tr, lang, selectedId }) {
       {header}
       <div className="card">
         <p className="success-msg">{r.saved}</p>
-        <p style={{ margin: "10px 0" }}>{archer || PHONE ? r.pdfNote : r.fileNote}</p>
+        {savedEntry.test ? <TuningVerdict tr={tr} s={savedEntry.test} /> : <p style={{ margin: "10px 0" }}>{archer || PHONE ? r.pdfNote : r.fileNote}</p>}
         <div className="btn-row">
           <button className="btn-primary" onClick={savePdf} disabled={pdfBusy}><Icon name="download" size={18} />{pdfBusy ? r.pdfMaking : r.pdf}</button>
           {/* a phone opens the downloaded web file in viewers that drop its design (and print it plain): there, the PDF only */}
-          {!archer && !PHONE && <button className="btn-ghost" onClick={() => downloadScorecard(cardRef.current, savedEntry.range, lang)}>{r.file}</button>}
+          {!archer && !PHONE && <button className="btn-ghost" onClick={() => downloadScorecard(cardRef.current, shotIn(savedEntry), lang)}>{r.file}</button>}
           <button className="btn-ghost" onClick={() => setStep("setup")}>{r.newSession}</button>
         </div>
       </div>
-      <div hidden ref={cardRef}><Scorecard s={savedEntry.range} tr={tr} lang={lang} /></div>
+      <div hidden ref={cardRef}><Scorecard s={shotIn(savedEntry)} tr={tr} lang={lang} /></div>
     </div>
   );
 
@@ -418,6 +425,7 @@ export default function Range({ tr, lang, selectedId }) {
     return (
       <div className="screen" key={step}>
         {header}
+        {live.tuning && <div className="card"><TuningVerdict tr={tr} s={live} /></div>}
         <div className="card">
           <h3>{r.summary}</h3>
           <div className="rg-total">{sum.total}<span> / {sum.outOf} · {sum.arrows} {r.arrowsWord} · {r.avg} {sum.avg == null ? "–" : sum.avg.toFixed(2)}</span></div>
@@ -474,13 +482,15 @@ export default function Range({ tr, lang, selectedId }) {
           : e.arrows.length >= per ? fill(r.hintFull, { n: e.end, m: e.end + 1 })
           : fill(r.hintPlot, { n: e.arrows.length + 1, per })}
       </p>
-      <div className="rg-film">
+      {live.tuning && <ShaftPicker tr={tr} s={live} picked={pick != null ? e.arrows[pick] : null}
+        onPick={(kind) => change((s) => { if (pick != null) s.ends[view].arrows[pick].kind = kind; else s.shaft = kind; })} />}
+      {!live.tuning && <div className="rg-film">
         <button className="btn-ghost rg-rec" onClick={() => setFilming(true)}><span className="dot" />{live.pendingClip ? r.recordAgain : r.record}</button>
         {live.pendingClip && (
           <p className="rg-pending" role="status">{r.clipWaitingLong}
             <button className="link-btn" onClick={() => change((s) => { delete s.pendingClip; })}>{r.dontLink}</button></p>
         )}
-      </div>
+      </div>}
       <Target face={face} label={r.faces[face] || face} zoomOut={r.zoomOut} arrows={e.arrows} pick={pick} onHit={hit} />
       {tagId && <QuickTag key={tagId} id={tagId} tr={tr} onClose={() => setTagId(null)} />}
       {filming && <Recorder tr={tr} onDone={clipDone} onClose={() => setFilming(false)} />}
@@ -490,6 +500,7 @@ export default function Range({ tr, lang, selectedId }) {
         <button className={`btn-ghost ${pad ? "active" : ""}`} aria-expanded={pad} onClick={() => setPad(!pad)}>{r.scoreOnly}</button>
       </div>
       {pad && <div className="rg-pad">{scoreKeys(face).map((k) => <button key={k} className="btn-ghost" onClick={() => hit({ score: k })}>{k}</button>)}</div>}
+      {live.tuning && <div className="card"><TuningVerdict tr={tr} s={live} /></div>}
 
       <div className="card">
         <h3>{!shown ? r.lastArrow : pick != null ? fill(r.pickedArrow, { n: shown.arrow }) : `${r.lastArrow} (A${shown.arrow})`}</h3>
@@ -504,7 +515,7 @@ export default function Range({ tr, lang, selectedId }) {
           <div><label>{r.endFocus}</label><Scale n={5} value={e.focus} onChange={(v) => change((s) => { s.ends[view].focus = v; })} /></div>
           <div><label>{r.routine}</label><Choice values={ROUTINES} labels={r.routines} value={e.routine || ""} onChange={(v) => change((s) => { s.ends[view].routine = v || null; })} /></div>
           <label>{r.endNote}<input value={e.notes} onChange={(ev) => change((s) => { s.ends[view].notes = ev.target.value; })} /></label>
-          {!archer && <EndVideo tr={tr} athlete={athlete} sessionId={live.session_id} end={e.end} />}
+          {!archer && !live.tuning && <EndVideo tr={tr} athlete={athlete} sessionId={live.session_id} end={e.end} />}
         </div>
       </div>
       <button className="btn-primary rg-wide" onClick={() => setStep("review")}>{r.finish}</button>

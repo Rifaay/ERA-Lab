@@ -86,3 +86,36 @@ test("the pulse answers reach the coach, clamped to 1 to 5", () => {
   const c = A.cleanSession({ ...shot(), post: { rating: 7, execution: 4, freedom: 99, reset: "x" } }, adult);
   assert.deepEqual([c.post.rating, c.post.execution, c.post.freedom, c.post.reset, c.post.body], [7, 4, 5, null, null]); // 99 is clamped to 5, text becomes null
 });
+
+test("the live board downloads a session only when it changed", async () => {
+  mem = new Map(); signIn();
+  let cloud = [{ archer_id: "r1", session_id: "s1", athlete_id: "a1", updated_at: "1", ended_by_coach: null, data: { v: 1 } },
+    { archer_id: "r2", session_id: 's2 "x",y', athlete_id: "a2", updated_at: "1", ended_by_coach: null, data: { v: 2 } }];
+  const asked = [];
+  globalThis.fetch = async (url) => {
+    const u = new URL(url, "http://x"), full = u.searchParams.get("select").includes("data"), only = u.searchParams.get("session_id");
+    asked.push(full ? (only ? `some ${only}` : "all") : "list");
+    const rows = cloud.filter((r) => !only || only.includes(JSON.stringify(r.session_id))).map(({ data, ...r }) => (full ? { ...r, data } : r));
+    return { ok: true, status: 200, text: async () => JSON.stringify(rows) };
+  };
+  assert.deepEqual((await A.fetchArcherRows()).map((r) => r.data.v), [1, 2]);
+  assert.deepEqual((await A.fetchArcherRows()).map((r) => r.data.v), [1, 2]);
+  cloud[1] = { ...cloud[1], updated_at: "2", data: { v: 3 } };
+  assert.deepEqual((await A.fetchArcherRows()).map((r) => r.data.v), [1, 3]);
+  cloud = [cloud[1]]; // discarded on the archer's phone
+  assert.deepEqual((await A.fetchArcherRows()).map((r) => r.data.v), [3]);
+  assert.deepEqual(asked, ["all", "list", "list", `some in.(${JSON.stringify('s2 "x",y')})`, "list"]);
+});
+
+test("a bare-shaft test keeps its labels on the way to the coach, and is copied once as a test", () => {
+  const s = newSession({ athlete: adult, setup: { distance: "18", face: "40", perEnd: "3", type: "Technical", tuning: true, hand: "left" }, now: 5000 });
+  record(s, 0, null, { x: 0.1, y: 0.1, score: "9", kind: "bare" }, 6000);
+  const c = A.cleanSession({ ...s, end_ms: 9000 }, adult);
+  assert.deepEqual([c.tuning.hand, c.ends[0].arrows[0].kind], ["left", "bare"]);
+  assert.equal("kind" in A.cleanSession(shot(), adult).ends[0].arrows[0], false);
+  mem = new Map(); mem.set("racm_invites", JSON.stringify([{ athlete_id: "a1", claimed_by: "r1" }]));
+  const saved = [], rows = [{ athlete_id: "a1", session_id: s.session_id, data: { ...s, end_ms: 9000 } }];
+  assert.equal(A.importFinished(rows, { athletes: [adult], sessions: saved, saveSession: (x) => saved.push(x) }), 1);
+  assert.deepEqual([saved[0].score, saved[0].test.session_id, "range" in saved[0]], ["", s.session_id, false]);
+  assert.equal(A.importFinished(rows, { athletes: [adult], sessions: saved, saveSession: (x) => saved.push(x) }), 0);
+});

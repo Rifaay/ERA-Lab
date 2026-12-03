@@ -4,28 +4,41 @@ const CACHE = "racm-v2";
 
 // Cache the app as it installs, so it opens offline even if this first visit is the only one with a connection.
 // The script and stylesheet names change with every release, so they are read from the page itself.
-self.addEventListener("install", (e) => e.waitUntil((async () => {
-  const page = await fetch("./", { cache: "no-cache" });
+// A page is saved only after the files it names: a saved page without its script would open blank with no signal.
+const savePage = async (key, page) => {
   const files = [...new Set([...(await page.clone().text()).matchAll(/(?:src|href)="\.\/([^"]+)"/g)].map((m) => "./" + m[1]))]; // a Set: the icon is linked twice and the cache refuses duplicates
   const cache = await caches.open(CACHE);
-  await cache.put("./", page);
   await cache.addAll(files);
+  await cache.put(key, page);
+};
+
+self.addEventListener("install", (e) => e.waitUntil((async () => {
+  await savePage("./", await fetch("./", { cache: "no-cache" }));
   self.skipWaiting();
 })()));
 self.addEventListener("activate", (e) =>
   e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 
+const WAIT_MS = 3000; // weak signal: after this long the saved copy opens, if there is one
+
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return; // fonts and anything else: the browser handles it
-  // Network first, so a new release shows up as soon as there is a connection; the cached copy is the offline fallback.
+  // Network first, so a new release shows up as soon as there is a connection; the saved copy is the fallback when the
+  // network fails, answers with an error, or takes too long. With nothing saved, the network is waited for.
   // The page itself is always revalidated: otherwise the browser's own cache can keep serving an old release.
-  const ask = e.request.mode === "navigate" ? fetch(url.href, { cache: "no-cache" }) : fetch(e.request);
-  e.respondWith(
-    ask
-      .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return res; })
-      .catch(() => caches.match(e.request).then((hit) => hit || caches.match("./")))
-  );
+  const page = e.request.mode === "navigate";
+  const saved = () => caches.match(e.request).then((hit) => hit || (page ? caches.match("./") : undefined));
+  const net = page ? fetch(url.href, { cache: "no-cache" }) : fetch(e.request);
+  // a slow answer still arrives after the saved copy was used, and refreshes it for next time
+  e.waitUntil(net.then((res) => {
+    if (!res.ok) return;
+    const copy = res.clone();
+    return page ? savePage(e.request, copy) : caches.open(CACHE).then((c) => c.put(e.request, copy));
+  }).catch(() => {}));
+  const answer = net.then(async (res) => (res.ok ? res : (await saved()) || res), async (err) => { const hit = await saved(); if (hit) return hit; throw err; });
+  const slow = new Promise((done) => setTimeout(done, WAIT_MS)).then(saved).then((hit) => hit || answer);
+  e.respondWith(Promise.race([answer, slow]));
 });
 
 // Notifications from the ERA Lab server (supabase/functions/notify). Tapping one opens the app, or brings it forward.

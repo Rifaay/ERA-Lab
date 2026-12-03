@@ -31,7 +31,7 @@ await db.exec(`
   create function net.http_post(url text, headers jsonb, body jsonb) returns bigint language sql as $$ insert into net.calls values (url, headers, body); select 1::bigint $$;
   create schema cron; create function cron.schedule(n text, s text, c text) returns bigint language sql as $$ select 1::bigint $$;
 `);
-for (const m of ["0001_records.sql", "0002_reviews_and_ping.sql", "0003_require_second_step.sql", "0004_archers.sql", "0005_roles.sql", "0006_push.sql", "0007_watching.sql", "0008_coach_notes.sql", "0009_end_session.sql", "0010_unlinked_sessions.sql", "0011_delete_account.sql", "0012_claim_limit.sql"])
+for (const m of ["0001_records.sql", "0002_reviews_and_ping.sql", "0003_require_second_step.sql", "0004_archers.sql", "0005_roles.sql", "0006_push.sql", "0007_watching.sql", "0008_coach_notes.sql", "0009_end_session.sql", "0010_unlinked_sessions.sql", "0011_delete_account.sql", "0012_claim_limit.sql", "0013_record_cap.sql"])
   await db.exec(readFileSync(new URL(`./migrations/${m}`, import.meta.url), "utf8").replace(/^create extension .*$/gm, ""));
 
 // Every test starts from an empty table with both coaches present, even if an earlier one failed midway.
@@ -352,4 +352,13 @@ test("10 wrong invite codes in an hour lock guessing; the right code is then ref
   assert.equal((await claim(R)).rows.length, 1, "a rolled-back run left nothing behind: the real code still works");
   // anyone can't read the attempts
   await assert.rejects(as(R, "select * from claim_attempts", [], "aal1"), /permission denied/);
+});
+
+test("an account holds at most 20,000 records; saving one it already has still works at the ceiling", async () => {
+  const fill = (n) => db.query(`insert into records (coach_id, kind, id, data) select $1, 'sessions', 'n' || i, '{}' from generate_series(1, $2::int) i`, [A, n]);
+  await fill(20000);
+  await assert.rejects(as(A, insertAthlete), /record limit reached/);
+  const upsert = `insert into records (kind, id, data) values ('sessions', 'n1', '{"a":1}') on conflict (coach_id, kind, id) do update set data = excluded.data returning id`;
+  assert.equal((await as(A, upsert)).rows.length, 1);
+  assert.equal((await as(B, insertAthlete)).rows.length, 1, "another account has its own ceiling");
 });

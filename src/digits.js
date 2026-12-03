@@ -3,7 +3,7 @@
 // Left alone: anything typed (inputs), codes and keys the reader must copy exactly, emails, links and file names,
 // and scores, totals and live figures, which stay Western digits in both languages so they read at a glance.
 const AR = "٠١٢٣٤٥٦٧٨٩";
-export const FIGURES = ".stat-num, .row-fig, .cycle-fig, .rg-tot, .rg-total, .live-total, .live-mini-total, .res-big, .res-score, .score-btn, .endstrip, .progress-pct";
+export const FIGURES = ".stat-num, .row-fig, .cycle-fig, .rg-tot, .rg-total, .live-total, .live-mini-total, .res-big, .res-score, .score-btn, .endstrip, .progress-pct, .db-kpis b, .db-weeks em, .db-meter b";
 export const SKIP = `input, textarea, code, script, style, .invite-code, .code-input, .acct-qr, [data-latin], ${FIGURES}`;
 const exact = (t) => /@|https?:|\.(mp4|mov|webm|json|html|csv)\b/i.test(t);
 export const toArabic = (t) => (exact(t) ? t : t.replace(/\d/g, (d) => AR[d]));

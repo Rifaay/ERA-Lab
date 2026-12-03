@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { sharedPlans, loadSharedPlans } from "../archer";
 import { getSessions } from "../storage";
-import { summary } from "../range";
+import { summary, shotIn } from "../range";
 import { isoDay, planWeek } from "../stats";
 import { dayFilled, COLORS } from "../plan";
 
@@ -57,8 +57,8 @@ export default function ArcherPlan({ tr, lang, onStart }) {
       {plan.year === year && day(today, true)}
       {plan.year === year && d.targets?.[planWeek(today)]?.arrows > 0 && (() => {
         const w = planWeek(today), target = d.targets[w].arrows;
-        const shot = getSessions().filter((s) => s.range && planWeek(isoDay(new Date(s.range.start_ms))) === w && isoDay(new Date(s.range.start_ms)).slice(0, 4) === today.slice(0, 4))
-          .reduce((t, s) => t + summary(s.range).arrows, 0);
+        const shot = getSessions().filter((s) => shotIn(s) && planWeek(isoDay(new Date(shotIn(s).start_ms))) === w && isoDay(new Date(shotIn(s).start_ms)).slice(0, 4) === today.slice(0, 4))
+          .reduce((t, s) => t + summary(shotIn(s)).arrows, 0);
         return <div className="card"><p><b>{fill(p.weekDone, { done: shot, n: target })}</b></p><div className="progress-track"><div className="progress-fill" style={{ transform: `scaleX(${Math.min(1, shot / target)})` }} /></div></div>;
       })()}
       {comps.length > 0 && <div className="card">

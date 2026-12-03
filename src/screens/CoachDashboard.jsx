@@ -1,9 +1,9 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { getAthletes, getSessions, getAssessments, getGoals, getPlans } from "../storage";
-import { isoDay } from "../stats";
-import { dayFilled } from "../plan";
+import { isoDay, addDays } from "../stats";
+import { dayFilled, shotByDay } from "../plan";
 import { roster } from "../insights";
-import { readinessBoard } from "../readiness";
+import { readinessBoard, band } from "../readiness";
 import { readyText } from "../readinessText";
 import Icon from "../icons";
 import EndStrip from "../EndStrip";
@@ -11,12 +11,21 @@ import EndStrip from "../EndStrip";
 const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 const one = (n) => n.toFixed(1), two = (n) => n.toFixed(2);
 
-// Today: who is shooting now, who needs the coach and why, and what is planned today. Everyone else is in Archers.
+// Today: the coach's dashboard of every archer. Who is shooting now, the team's arrows, each archer's readiness on one
+// shared scale (those who need the coach first, with why), and what is planned today.
 export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo, onPlan, onNew, onLive, onAll }) {
   const h = tr.home, t = tr.today;
-  const { need, total, board } = useMemo(() => {
+  const [sort, setSort] = useState("need");
+  const { need, total, board, rows, weeks } = useMemo(() => {
     const athletes = getAthletes(), sessions = getSessions(), assessments = getAssessments();
-    return { ...roster(athletes, { sessions, assessments, goals: getGoals() }), total: athletes.length, board: readinessBoard(athletes, { sessions, assessments, plans: getPlans() }, isoDay(new Date())) };
+    const today = isoDay(new Date()), split = roster(athletes, { sessions, assessments, goals: getGoals() });
+    const days = Object.fromEntries(athletes.map((a) => [a.id, shotByDay(sessions, a.id)]));
+    const span = (byDay, end, n) => { let t = 0; for (let i = 0; i < n; i++) t += byDay[addDays(end, -i)] || 0; return t; };
+    return {
+      ...split, total: athletes.length, board: readinessBoard(athletes, { sessions, assessments, plans: getPlans() }, today),
+      rows: [...split.need, ...split.onTrack].map((f) => ({ ...f, week: span(days[f.athlete.id], today, 7) })),
+      weeks: Array.from({ length: 8 }, (_, i) => { const end = addDays(today, -7 * (7 - i)); return { end, n: Object.values(days).reduce((t, d) => t + span(d, end, 7), 0) }; }),
+    };
   }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const planned = useMemo(() => {
     const iso = isoDay(new Date()), year = +iso.slice(0, 4);
@@ -40,6 +49,11 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
       </div>
     </div>
   );
+
+  const scores = rows.map((f) => board[f.athlete.id].score).filter((x) => x != null);
+  const top = Math.max(1, ...weeks.map((w) => w.n));
+  const by = { ready: (f) => board[f.athlete.id].score ?? -1, shot: (f) => f.week };
+  const ordered = sort === "need" ? rows : [...rows].sort((x, y) => by[sort](y) - by[sort](x));
 
   // Each reason names what to do about it, and where.
   const why = (r) => ({
@@ -66,18 +80,50 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
             <Icon name="next" size={18} />
           </button>
         )}
-        {need.length > 0 && <h3>{h.needs}</h3>}
-        {need.map((f) => {
-          const [text, to] = why(f.reasons[0]);
+        <div className="db-kpis">
+          <div><small>{t.kShot}</small><b>{weeks.at(-1).n}</b></div>
+          <div><small>{t.kActive}</small><b>{fill(t.kOf, { n: rows.filter((f) => f.week > 0).length, total })}</b></div>
+          <div><small>{t.kReady}</small><b>{scores.length ? Math.round(scores.reduce((x, y) => x + y, 0) / scores.length) : "–"}</b></div>
+        </div>
+        <figure className="db-weeks">
+          <figcaption>{t.weeks}</figcaption>
+          <div dir="ltr">
+            {weeks.map((w) => (
+              <span key={w.end} role="img" aria-label={fill(t.weekBar, { date: shortDate(w.end), n: w.n })}>
+                <em>{w.n || ""}</em><i style={{ height: `${(w.n / top) * 56}px` }} /><small>{shortDate(w.end)}</small>
+              </span>
+            ))}
+          </div>
+        </figure>
+
+        <h3>{t.team}</h3>
+        <div className="seg db-sort" role="radiogroup" aria-label={t.sort}>
+          {[["need", t.sortNeed], ["ready", t.sortReady], ["shot", t.sortShot]].map(([k, label]) => (
+            <button key={k} type="button" role="radio" aria-checked={sort === k} className={sort === k ? "active" : ""} onClick={() => setSort(k)}>{label}</button>
+          ))}
+        </div>
+        {ordered.map((f) => {
+          const [text, to] = f.reasons.length ? why(f.reasons[0]) : [];
+          // the reason in red may already say when they last shot; not twice
+          const said = f.reasons[0]?.kind === "none" || f.reasons[0]?.kind === "idle";
+          const q = board[f.athlete.id], last = said ? "" : f.lastDays == null ? t.never : f.lastDays <= 0 ? t.today : f.lastDays === 1 ? t.yesterday : fill(t.ago, { n: f.lastDays });
           return (
-            <div key={f.athlete.id} className="row">
+            <div key={f.athlete.id} className="row db-row">
               <button className="row-main" onClick={() => onOpen(f.athlete.id)}>
                 <span className="row-name">{f.athlete.name}</span>
-                <span className="row-why">{text}{f.reasons.length > 1 && ` · ${fill(h.more, { n: f.reasons.length - 1 })}`}</span>
-                {board[f.athlete.id].score != null && <span className="row-line">{[`${tr.readiness.label} ${board[f.athlete.id].score}`, readyText(board[f.athlete.id], tr.readiness).comp].filter(Boolean).join(" · ")}</span>}
+                {text && <span className="row-why">{text}{f.reasons.length > 1 && ` · ${fill(h.more, { n: f.reasons.length - 1 })}`}</span>}
               </button>
-              <button className="btn-ghost small" onClick={() => onGo(f.athlete.id, to)}>{h.act[to]}</button>
-              {f.lastEnd && <span className="row-strip"><EndStrip scores={f.lastEnd} />{fill(h.lastEnd, { date: shortDate(f.lastEndDate) })}</span>}
+              {f.avg != null ? <span className={`row-fig ${f.trend === "down" ? "down" : ""}`} aria-label={`${t.avg} ${f.avg.toFixed(2)}`}>{f.avg.toFixed(2)}{f.trend && <Icon name={f.trend === "up" ? "up" : f.trend === "down" ? "fall" : "flat"} size={20} label={h[f.trend]} />}</span> : <span />}
+              <span className="db-meter">
+                <small>{t.ready}</small>
+                <i aria-hidden="true">{q.score != null && <em className={band(q.score)} style={{ width: `${q.score}%` }} />}</i>
+                <b>{q.score ?? "–"}</b>
+              </span>
+              <span className="db-foot">
+                <span>{[q.score == null ? `${t.ready}: ${t.noReady}` : readyText(q, tr.readiness).comp, fill(t.week, { n: f.week }), last].filter(Boolean).join(" · ")}</span>
+                {text && <button className="btn-ghost small" onClick={() => onGo(f.athlete.id, to)}>{h.act[to]}</button>}
+              </span>
+              {text && f.lastEnd && <span className="row-strip"><EndStrip scores={f.lastEnd} />{fill(h.lastEnd, { date: shortDate(f.lastEndDate) })}</span>}
             </div>
           );
         })}

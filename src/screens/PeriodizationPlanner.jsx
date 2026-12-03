@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { getAthletes, getPlanById, getPlans, savePlan, assignArchers, getSessions, getGoals, getExercises, uid } from "../storage";
+import { getAthletes, getPlanById, getPlans, savePlan, assignArchers, getSessions, getGoals, getExercises, deletePlan, uid } from "../storage";
 import { PHASES, COLORS, MIX, DEFAULT_RULES, rulesOf, autoPlan, compsIn, weekStart, ramadanWeeks, shotByDay, shotByWeek, loadRatio, warnings, dayFilled } from "../plan";
 import { isoDay, planWeek } from "../stats";
 import { saveHtmlFile } from "../scorecardFile";
@@ -36,6 +36,7 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
   const [sel, setSel] = useState(null); // the week open in the editor
   const [comp, setComp] = useState({ name: "", date: "", priority: "A" });
   const [weekOpen, setWeekOpen] = useState(null); // the plan week open in the week view
+  const [name, setName] = useState(null); // the plan's name while it is being changed
   useBackLayer(view === "season" ? null : "view", () => setView("season"));
   useEffect(() => { // data arrived from another device: show it without leaving the view or closing a sheet
     const reread = () => { const p = getPlanById(planId); setPlanState(p && upgrade(p, p.year)); };
@@ -106,6 +107,8 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
     o[path.at(-1)] = v === "" ? undefined : v;
     rebuildWith({ rules: r });
   };
+  const rename = (e) => { e.preventDefault(); if (!name.trim()) return; setPlan({ ...plan, name: name.trim() }); setName(null); };
+  const remove = () => { if (!window.confirm(fill(tr.plans.confirmDelete, { name: plan.name }))) return; deletePlan(plan.id); onBack(); };
   const openWeek = (w) => { setWeekOpen(Math.min(52, Math.max(1, w))); setView("week"); setSel(null); };
   const setDay = (iso, d) => { const days = { ...plan.days }; if (d) days[iso] = d; else delete days[iso]; setPlan({ ...plan, days }); };
   const setRamadan = (w, on) => { const list = on ? [...new Set([...ramadan, w])] : ramadan.filter((x) => x !== w); rebuildWith({ ramadan: list }, list); };
@@ -114,7 +117,12 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
     <div className="screen pz">
       <button className="btn-ghost small pz-back" onClick={view === "season" ? onBack : () => history.back()}><Icon name="prev" size={16} />{view === "season" ? pl.flow.allPlans : pl.backToSeason}</button>
       <div className="pz-head">
-        <h2>{plan.name}</h2>
+        {name == null ? <h2>{plan.name}</h2> : (
+          <form className="pz-rename" onSubmit={rename}>
+            <input value={name} onChange={(e) => setName(e.target.value)} aria-label={pl.flow.nameLabel} autoFocus />
+            <button className="btn-primary small" disabled={!name.trim()}>{pl.flow.saveName}</button>
+          </form>
+        )}
         <button type="button" className="pz-who" onClick={() => setView("send")}>
           {plan.archers.length ? fill(plan.archers.length === 1 ? pl.flow.oneArcher : pl.flow.nArchers, { n: plan.archers.length }) : pl.flow.noArchers} · {year}
         </button>
@@ -148,6 +156,7 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
         <button className="btn-primary wide-btn" onClick={() => setView("cal")}>{pl.cyc.planCal}</button>
         <button className="btn-ghost wide-btn" onClick={() => { build(); setView("cal"); }}>{pl.cyc.fillAuto}</button>
         <p className="muted">{pl.cyc.buildNote}</p>
+        <button className="btn-ghost wide-btn" onClick={() => setView("send")}>{pl.flow.archersSend}</button>
       </>}
 
       {view === "season" && built && <div className="pz-season">
@@ -183,6 +192,13 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
           <button className="btn-ghost small" onClick={() => setView("rules")}>{pl.flow.adjust}</button>
         </div>
       </div>}
+
+      {view === "season" && (
+        <div className="btn-row pz-own">
+          <button className="btn-ghost small" onClick={() => setName(plan.name)}>{pl.flow.rename}</button>
+          <button className="btn-ghost small danger" onClick={remove}>{pl.flow.deletePlan}</button>
+        </div>
+      )}
 
       {view === "comps" && <>
         <div className="card">
@@ -260,6 +276,13 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
       {view === "load" && <LoadView {...{ plan, year, pl, shot, byDay, warns, nowWeek }}
         onDismiss={(key) => setPlan({ ...plan, dismissed: [...(plan.dismissed || []), key] })}
         onRestore={() => setPlan({ ...plan, dismissed: [] })} onOpen={openWeek} />}
+
+      {["cal", "comps", "rules", "load"].includes(view) && (
+        <div className="btn-row pz-done">
+          <button className="btn-primary" onClick={() => history.back()}>{pl.flow.done}</button>
+          <button className="btn-ghost" onClick={() => setView("send")}>{pl.flow.archersSend}</button>
+        </div>
+      )}
 
       {view === "send" && <SendView {...{ plan, year, pl, lang, goals, exercises, shot, ramadan, nowWeek }} onSent={(at) => setPlan({ ...getPlanById(plan.id), sentAt: at })}
         onArchers={(list) => { assignArchers(plan.id, list); setPlanState(upgrade(getPlanById(plan.id), year)); }} />}

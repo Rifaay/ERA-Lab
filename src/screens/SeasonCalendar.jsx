@@ -34,6 +34,7 @@ export function DayEditor({ iso, plan, lang, pl, exercises, comps, onChange, onW
         {links.length > 0 && <ul className="cal-links">{links.map((u, i) => <li key={i}><a href={u} target="_blank" rel="noopener noreferrer" dir="ltr">{u}</a></li>)}</ul>}
         <label>{c.note}<textarea rows={2} value={d.note || ""} onChange={(e) => set({ note: e.target.value })} /></label>
         {dayFilled(d) && <button className="btn-ghost small danger" style={{ alignSelf: "flex-start" }} onClick={() => window.confirm(c.confirmClear) && onChange(null)}>{c.clear}</button>}
+        <button type="button" className="btn-primary wide-btn" onClick={onClose}>{pl.flow.done}</button>
       </div>
     </div>
   );

@@ -248,3 +248,29 @@ test("a record id of __proto__ is an ordinary key and pollutes nothing", () => {
   assert.equal(Object.getPrototypeOf(p.next), null);
   assert.equal({}.n, undefined);
 });
+
+test("requests that find the token expired share one renewal", async () => {
+  const { token } = await import("./sync.js");
+  mem = new Map(); mem.set("racm_auth", JSON.stringify({ email: "c@x", token: "t", refresh: "r1", expires: 0, aal: "aal2" }));
+  let calls = 0;
+  const f = async () => { calls++; await new Promise((r) => setTimeout(r, 5)); return { ok: true, status: 200, text: async () => JSON.stringify({ access_token: "a.e30.s", refresh_token: "r2", expires_in: 3600 }) }; };
+  assert.deepEqual(await Promise.all([token(f), token(f), token(f)]), ["a.e30.s", "a.e30.s", "a.e30.s"]);
+  assert.equal(calls, 1);
+});
+
+test("a blocked network page keeps the coach signed in; another tab's renewal is not signed out", async () => {
+  const { token, account } = await import("./sync.js");
+  const old = () => { mem = new Map(); mem.set("racm_auth", JSON.stringify({ email: "c@x", token: "t", refresh: "r1", expires: 0, aal: "aal2" })); };
+  old();
+  await assert.rejects(token(async () => ({ ok: false, status: 403, text: async () => "<html>blocked</html>" })));
+  assert.equal(account(), "c@x");
+  const f = async () => { // the other tab finishes first, then Supabase refuses this request's old token
+    mem.set("racm_auth", JSON.stringify({ email: "c@x", token: "other", refresh: "r2", expires: Date.now() + 3.6e6, aal: "aal2" }));
+    return { ok: false, status: 400, text: async () => JSON.stringify({ error_code: "refresh_token_already_used" }) };
+  };
+  assert.equal(await token(f), "other");
+  assert.equal(account(), "c@x");
+  old();
+  await assert.rejects(token(async () => ({ ok: false, status: 400, text: async () => JSON.stringify({ error: "invalid_grant" }) })));
+  assert.equal(account(), "");
+});

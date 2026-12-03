@@ -36,7 +36,7 @@ const load = (k, def) => {
 const store = (k, v) => {
   try {
     localStorage.setItem(k, JSON.stringify(v));
-    window.dispatchEvent?.(new Event("racm-change")); // sync.js sends the change to the cloud copy
+    window.dispatchEvent?.(new CustomEvent("racm-change", { detail: { cloud: k !== KEY.range } })); // sync.js sends the change to the cloud copy; the session being shot is not part of it
   } catch (e) {
     window.alert("Could not save: device storage is full. Download a backup and free up space.\nتعذّر الحفظ: مساحة التخزين ممتلئة. نزّل نسخة احتياطية ثم أفرغ مساحة.");
     throw e; // stop the caller from reporting a successful save

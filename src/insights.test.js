@@ -58,3 +58,11 @@ test("arrow values map to the target's colours", () => {
   assert.deepEqual(["X", "10", "9", "8", "7", "6", "5", "4", "3", "2", "1", "M"].map(ringOf),
     ["gold", "gold", "gold", "red", "red", "blue", "blue", "black", "black", "white", "white", "white"]);
 });
+
+test("averages are compared only with the last session at the same distance", () => {
+  const s = (n, distance, score) => ({ athleteId: "a", date: day(n), distance, arrows: "10", score });
+  const f = athleteFacts(A, { ...empty, sessions: [s(1, "70", "78"), s(3, "18", "92")] }, now);
+  assert.deepEqual([kinds(f), f.trend, f.prevAvg], [[], null, undefined]);
+  const g = athleteFacts(A, { ...empty, sessions: [s(1, "70", "70"), s(3, "18", "92"), s(9, "70", "80")] }, now);
+  assert.deepEqual([kinds(g), g.trend, g.reasons[0].from, g.reasons[0].to], [["score"], "down", 8, 7]);
+});

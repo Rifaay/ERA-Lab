@@ -796,3 +796,43 @@ button.row:hover .row-name { color: var(--blue); }
 .cy-paint { position: static; }
 .cy-paint.on { position: sticky; top: 0; }
 .cy-paint.on .cy-palette { flex-basis: 100%; width: 100%; }
+.pz-rename { display: flex; gap: 8px; }
+.pz-rename input { flex: 1; min-width: 0; }
+.pz-own { margin-top: 20px; justify-content: space-between; }
+/* The way on stays reachable under a season of 52 weeks. */
+.pz-done { position: sticky; bottom: 0; z-index: 5; margin: 16px 0 0; padding: 10px 0; background: var(--bg); }
+.pz-done > * { flex: 1; }
+/* Bare-shaft test (TuningViews.jsx): two large choices at the thumb; fletched is a dot, bare a ring, as on the face. */
+.tn-pick > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tn-pick button { min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--white); color: var(--black); border: 2px solid var(--edge); border-radius: var(--r-md); font: 700 16px var(--font-head); text-transform: uppercase; cursor: pointer; }
+.tn-pick button.on { border-color: var(--black); background: var(--yellow); }
+.tn-pick i { width: 14px; height: 14px; border-radius: 50%; background: #00b8a3; border: 1.5px solid #000; }
+.tn-pick .bare i { background: transparent; border: 3px solid #e0007a; }
+.tn-verdict { display: grid; gap: 8px; margin-top: 6px; }
+.tn-verdict ol, .tn-how { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+.tn-source { font-size: 12px; }
+.tn-tag { font-size: 12px; font-weight: 700; }
+/* ── Home dashboard: the team's arrows, then every archer on one readiness scale ── */
+.db-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+.db-kpis > div { display: grid; align-content: space-between; gap: 4px; padding: 12px; background: var(--g50); border-radius: var(--r-md); }
+.db-kpis small { font-size: 12px; color: var(--g600); }
+.db-kpis b { font: 800 26px/1 var(--font-head); font-variant-numeric: tabular-nums; }
+.db-weeks { margin: 16px auto 0; }
+.db-weeks figcaption { font-size: 13px; color: var(--g600); margin-bottom: 6px; }
+.db-weeks > div { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; align-items: end; }
+.db-weeks span { display: grid; justify-items: center; align-content: end; gap: 3px; min-width: 0; }
+.db-weeks em { font: 600 11px var(--font-body); font-style: normal; font-variant-numeric: tabular-nums; }
+.db-weeks i { width: 100%; min-height: 2px; background: var(--g300); border-radius: 3px 3px 0 0; transform-origin: bottom; animation: grow-y var(--t-l) var(--ease-out) both; }
+.db-weeks span:last-child i { background: var(--blue); }
+.db-weeks small { font-size: 10px; color: var(--g500); white-space: nowrap; }
+.db-sort { margin-bottom: 4px; }
+.db-row .row-fig { font-size: 22px; }
+.db-meter { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr 3ch; gap: 10px; align-items: center; font-size: 12px; color: var(--g600); }
+.db-meter i { height: 10px; background: var(--g100); border-radius: 3px; overflow: hidden; }
+/* Length carries the score; colour only repeats its band, and the number is always written. */
+.db-meter em { display: block; height: 100%; background: var(--blue); transform-origin: left; animation: grow-x var(--t-l) var(--ease-out) both; }
+[dir="rtl"] .db-meter em { transform-origin: right; }
+.db-meter em.low { background: var(--red-text); }
+.db-meter em.building { background: var(--g500); }
+.db-meter b { font: 800 18px var(--font-head); color: var(--black); text-align: end; font-variant-numeric: tabular-nums; }
+.db-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--g500); }

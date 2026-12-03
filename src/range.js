@@ -41,6 +41,8 @@ export const newSession = ({ athlete, setup, now = Date.now() }) => {
       sleep_h: num(setup.sleep), goal: setup.goal || "",
     },
     ends: [newEnd(1)], post: {}, coach_notes: "",
+    // A bare-shaft test (tuning.js): every arrow is labelled fletched or bare, and the setup being tested is kept with it.
+    ...(setup.tuning && { tuning: { hand: setup.hand === "left" ? "left" : "right", plunger: setup.plunger || "", point: setup.point || "", nock: setup.nock || "" } }),
   };
 };
 
@@ -120,6 +122,8 @@ export const scorecard = (s) => {
   };
 };
 
+export const shotIn = (entry) => entry.range || entry.test;
+
 // Closes the session and returns the entry the Sessions screen, dashboard and report already understand.
 // The full session rides along in `range`, so backups, the Labeller file and athlete deletion all cover it.
 export const finish = (s, id, now = Date.now()) => {
@@ -130,11 +134,13 @@ export const finish = (s, id, now = Date.now()) => {
     id, athleteId: s.athlete_id, date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`,
     type: s.type, duration: String(Math.max(1, Math.round((s.end_ms - s.start_ms) / 60000))),
     arrows: String(sum.arrows), distance: String(s.context.distance_m), round: "",
-    score: String(sum.total), outOf: String(sum.outOf),
+    // A tuning test's arrows count as volume, but not as scores: it is shot to read the setup. So it carries no score and
+    // is kept as `test`, not `range`, which every average, flag and plot reads.
+    score: s.tuning ? "" : String(sum.total), outOf: s.tuning ? "" : String(sum.outOf),
     condition: [s.context.wind, s.context.wind_from].filter(Boolean).join(", "),
     quality: s.post?.rating ? String(Math.ceil(s.post.rating / 2)) : "", // the logger's quality is 1 to 5; the range rating is 1 to 10
     archerReport: s.mental_pre?.goal || "", domains: [], notes: s.coach_notes || "", ramadan: false,
-    range: s,
+    ...(s.tuning ? { test: s } : { range: s }),
   };
 };
 

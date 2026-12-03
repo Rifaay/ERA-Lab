@@ -20,7 +20,9 @@ export function athleteFacts(athlete, { sessions, assessments, goals }, now = ne
   const lastDays = last ? daysSince(last.date, now) : null;
   const month = mine.filter((s) => daysSince(s.date, now) <= 30);
   const scored = mine.filter((s) => arrowAvg(s) != null);
-  const avg = scored[0] ? arrowAvg(scored[0]) : null, prevAvg = scored[1] ? arrowAvg(scored[1]) : null;
+  // An average only compares with the last session shot at the same distance: 9.2 at 18 m and 7.8 at 70 m is no drop.
+  const before = scored.slice(1).find((s) => String(s.distance || "") === String(scored[0].distance || ""));
+  const avg = scored[0] ? arrowAvg(scored[0]) : null, prevAvg = before ? arrowAvg(before) : null;
   const rubrics = assessments.filter((a) => a.athleteId === athlete.id).sort((a, b) => b.date.localeCompare(a.date));
   const rubric = rubricAvg(rubrics[0]), prevRubric = rubricAvg(rubrics[1]);
   const open = goals.filter((g) => g.athleteId === athlete.id && !g.completed);
