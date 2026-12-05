@@ -3,7 +3,8 @@ import App from './App.jsx'
 import Welcome from './Welcome.jsx'
 import ArcherApp from './ArcherApp.jsx'
 import { t } from './i18n'
-import { account, loadRole, finishLinkSignIn, configured, awayTooLong, markSeen, signOut } from './sync'
+import { account, loadRole, finishLinkSignIn, configured, awayTooLong, markSeen, signOut, signedIn, otherAccount } from './sync'
+import OtherAccount from './OtherAccount.jsx'
 import { myLink, inviteFrom } from './archer'
 import { getUi, setUi, appRole } from './ui'
 import { watchDigits } from './digits'
@@ -17,7 +18,7 @@ export default function Root() {
   const [open, setOpen] = useState('') // the coach arrives on their profile after an emailed link
   const [ready, setReady] = useState(false)
   useEffect(() => watchDigits(lang), [lang, ready])
-  useEffect(() => { // back after more than 45 minutes away: signed out (the device lock and the data stay as they are)
+  useEffect(() => { // back after more than 12 hours away (a day with a range session open): signed out (the device lock and the data stay as they are)
     const back = () => { if (awayTooLong()) signOut(); markSeen() }
     const shown = () => (document.visibilityState === 'hidden' ? markSeen() : back())
     const beat = setInterval(() => document.visibilityState === 'visible' && markSeen(), 60_000)
@@ -37,7 +38,8 @@ export default function Root() {
   }, [])
   useEffect(() => { // signed out (here, on another device, or the session ran out): back to the sign-in page
     window.addEventListener('racm-signed-out', again)
-    return () => window.removeEventListener('racm-signed-out', again)
+    window.addEventListener('racm-owner', again) // a sync found another account's records here
+    return () => { window.removeEventListener('racm-signed-out', again); window.removeEventListener('racm-owner', again) }
   }, [])
   if (!ready) return null
   const tr = t[lang], who = appRole(configured)
@@ -46,6 +48,7 @@ export default function Root() {
       ? <ArcherApp tr={tr} lang={lang} setLang={setLang} onLeft={again} />
       : <Welcome tr={tr} lang={lang} setLang={setLang} start="archer" onDone={again} />
   }
+  if (who === 'coach' && signedIn() && otherAccount()) return <OtherAccount tr={tr} lang={lang} setLang={setLang} onDone={again} />
   if (who === 'coach') return <App tr={tr} lang={lang} setLang={setLang} open={open} />
   return <Welcome tr={tr} lang={lang} setLang={setLang} start={getUi().role === 'archer' ? 'archer' : getUi().role === 'coach' ? 'coach' : ''} onDone={again} />
 }

@@ -1,33 +1,25 @@
 import { useState } from "react";
-import { getAthletes, saveAthlete, deleteAthlete, calcAgeBand, calcWACategory, uid } from "../storage";
+import { getAthletes, saveAthlete, deleteAthlete, calcAgeBand, calcWACategory, uid, mergeEdit } from "../storage";
 import { configured, signedIn } from "../sync";
-import { linkOf, unlink } from "../archer";
+import { linkOf, unlink, canInvite, queueUnlink } from "../archer";
 
 const BLANK = { id: "", name: "", dob: "", gender: "male", discipline: "recurve", stage: "0", startDate: "", focusArea: ["technical"], coachNotes: "", notes: "" };
 
 export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
   const p = tr.profile;
   const [athletes, setAthletes] = useState(getAthletes);
-  const [form, setForm] = useState(() => {
-    const a = getAthletes().find((x) => x.id === selectedId);
-    return a ? { ...a } : { ...BLANK };
-  });
+  const formFor = (id, list) => { const a = list.find((x) => x.id === id); return a ? { ...a } : { ...BLANK }; };
+  const [form, setForm] = useState(() => formFor(selectedId, getAthletes()));
+  const [opened, setOpened] = useState(form); // as read: only what is changed here is written over newer data
   const [saved, setSaved] = useState(false);
+  const load = (f) => { setForm(f); setOpened(f); };
 
   const refresh = () => { setAthletes(getAthletes()); };
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
-  // Sync form when selectedId changes (controlled from App)
-  const currentFormId = form.id;
-  if (selectedId !== currentFormId) {
-    const found = athletes.find((a) => a.id === selectedId);
-    if (found) {
-      // Defer state update
-      setTimeout(() => setForm({ ...found }), 0);
-    } else {
-      setTimeout(() => setForm({ ...BLANK }), 0);
-    }
-  }
+  // Another archer chosen outside this screen: show theirs. Once per change, also when that archer no longer exists.
+  const [shown, setShown] = useState(selectedId);
+  if (shown !== selectedId) { setShown(selectedId); load(formFor(selectedId, athletes)); }
 
   const ageBand  = calcAgeBand(form.dob);
   const waCategory = calcWACategory(form.discipline, form.gender, ageBand);
@@ -35,10 +27,15 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
   const handleSave = () => {
     if (!form.name.trim()) return;
     const id = form.id || uid();
-    const updated = { ...form, id, ageBand: ageBand || form.ageBand };
+    const edited = { ...form, id, ageBand: ageBand || form.ageBand };
+    const updated = mergeEdit(getAthletes().find((x) => x.id === id), opened, edited);
+    if (linkOf(id) && !canInvite(updated)) { // only adults may be linked: the coach says so before anything is removed
+      if (!window.confirm(p.confirmMinor)) return;
+      queueUnlink(id);
+    }
     saveAthlete(updated);
     refresh();
-    setForm({ ...updated });
+    load({ ...updated });
     onSelect(id);
     onSaved();
     setSaved(true);
@@ -53,13 +50,13 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
     }
     deleteAthlete(form.id);
     refresh();
-    setForm({ ...BLANK });
+    load({ ...BLANK });
     onSelect("");
     onSaved();
   };
 
   const handleNew = () => {
-    setForm({ ...BLANK });
+    load({ ...BLANK });
     onSelect("");
   };
 

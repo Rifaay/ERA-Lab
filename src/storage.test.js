@@ -138,3 +138,9 @@ test("plans belong to the coach: older one-archer plans read as plans with that 
   s.deletePlan(group.id);
   assert.equal(s.getPlans().length, 0);
 });
+
+test("saving a form writes only what it changed over the newest record", () => {
+  const opened = { id: "a", name: "Old", notes: "", focus: ["x"] }, newest = { id: "a", name: "Renamed elsewhere", notes: "", focus: ["x"] };
+  assert.deepEqual(s.mergeEdit(newest, opened, { ...opened, notes: "typed here" }), { id: "a", name: "Renamed elsewhere", notes: "typed here", focus: ["x"] });
+  assert.deepEqual(s.mergeEdit(undefined, opened, opened), opened);
+});

@@ -3,7 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 let mem = new Map();
-globalThis.localStorage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+globalThis.localStorage = new Proxy({ getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) },
+  { ownKeys: () => [...mem.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) });
 globalThis.window = { alert: () => {} };
 
 const { plan, hash, isAdult, shareable, syncNow, awayTooLong, markSeen, AWAY_MS, signUp, forgetBase } = await import("./sync.js");
@@ -183,7 +184,8 @@ test("a record the cloud hands back with its keys reordered is not a change", ()
   assert.deepEqual([edited.push, edited.conflicts], [["p"], []], "my edit after a reordered echo is a plain push");
 });
 
-test("away more than 45 minutes: sign in again; less, or never noted, or signed out: stay", () => {
+test("away more than 12 hours: sign in again; less, or never noted, or signed out: stay", () => {
+  assert.equal(AWAY_MS, 12 * 3600_000);
   mem = new Map();
   const now = 1_800_000_000_000;
   assert.equal(awayTooLong(now), false);                              // signed out
@@ -273,4 +275,112 @@ test("a blocked network page keeps the coach signed in; another tab's renewal is
   old();
   await assert.rejects(token(async () => ({ ok: false, status: 400, text: async () => JSON.stringify({ error: "invalid_grant" }) })));
   assert.equal(account(), "");
+});
+
+// A cloud of its own per account, for the account-level cases below.
+const account2 = () => {
+  const rows = new Map(), hooks = {};
+  const f = async (url, { method, body }) => {
+    const u = new URL("http://x" + url), out = method === "GET" ? JSON.stringify([...rows.values()]) : "";
+    if (method === "GET") hooks.afterRead?.();
+    if (method === "POST") for (const r of JSON.parse(body)) rows.set(`${r.kind}/${r.id}`, structuredClone(r));
+    if (method === "DELETE" && u.pathname.endsWith("/records")) for (const [k, r] of rows) {
+      const kind = u.searchParams.get("kind") || "", id = u.searchParams.get("id") || "";
+      if (kind.startsWith("neq.") ? r.kind !== kind.slice(4) : (!kind || `eq.${r.kind}` === kind) && (!id || `eq.${r.id}` === id)) rows.delete(k);
+    }
+    return { ok: true, status: 200, text: async () => out };
+  };
+  return { rows, f, hooks };
+};
+const asUser = (uid) => mem.set("racm_auth", JSON.stringify({ email: `${uid}@x`, token: "t", refresh: "r", expires: Date.now() + 3.6e6, uid, aal: "aal2", role: "coach" }));
+
+test("exercises made for everyone sync; one made for a child does not", () => {
+  const lists = Object.fromEntries(["athletes", "sessions", "assessments", "plans", "goals", "progressLogs", "checkIns", "exercises", "goalTemplates", "reviews"].map((k) => [k, []]));
+  lists.settings = {}; lists.athletes = [child]; lists.exercises = [{ id: "all", athleteId: "" }, { id: "kid", athleteId: "c1" }];
+  assert.deepEqual(Object.keys(shareable(lists, today).exercises), ["all"]);
+});
+
+test("another account on a device with records syncs nothing until it takes the device over", async () => {
+  const { otherAccount, takeOver } = await import("./sync.js");
+  const c = account2(); mem = new Map(); asUser("coachA");
+  st.saveAthlete(adult); await syncNow(c.f, today);
+  const b = account2(); asUser("coachB");
+  await assert.rejects(syncNow(b.f, today), (e) => e.code === "other_account");
+  assert.equal(b.rows.size, 0);
+  assert.equal(otherAccount(), true);
+  await takeOver();
+  assert.deepEqual([otherAccount(), st.getAthletes().length], [false, 0]);
+  await syncNow(b.f, today);
+  assert.equal([...b.rows.keys()].some((k) => k.startsWith("athletes/")), false);
+  mem = new Map(); asUser("coachB"); st.saveAthlete(adult); // a device that never had another account just uploads
+  await syncNow(b.f, today);
+  assert.equal(b.rows.has("athletes/a1"), true);
+});
+
+test("deleting the cloud copy deletes nothing on other devices and nothing comes back until asked", async () => {
+  const { deleteCloudCopy, paused, resumeSync } = await import("./sync.js");
+  const c = account2(), one = new Map(), two = new Map();
+  mem = one; asUser("u1"); st.saveAthlete(adult); await syncNow(c.f, today);
+  mem = two; asUser("u1"); await syncNow(c.f, today);
+  assert.equal(st.getAthletes().length, 1);
+  mem = one; globalThis.fetch = c.f; await deleteCloudCopy(c.f); await syncNow(c.f, today);
+  assert.deepEqual([c.rows.has("athletes/a1"), paused()], [false, true]);
+  mem = two; await syncNow(c.f, today);
+  assert.deepEqual([st.getAthletes().length, c.rows.has("athletes/a1"), paused()], [1, false, true]);
+  resumeSync(); await syncNow(c.f, today);
+  assert.equal(c.rows.has("athletes/a1"), true);
+});
+
+test("an unreadable list comes back from the cloud instead of being deleted there", async () => {
+  const c = account2(); mem = new Map(); asUser("u1");
+  st.saveAthlete(adult); st.saveAthlete({ id: "a2", name: "Second", dob: "1991-01-01" }); await syncNow(c.f, today);
+  mem.set("racm_athletes", "{broken");
+  st.saveAthlete({ id: "a3", name: "Added after", dob: "1992-01-01" });
+  await syncNow(c.f, today);
+  assert.deepEqual(st.getAthletes().map((a) => a.id).sort(), ["a1", "a2", "a3"]);
+  assert.equal(c.rows.size >= 3, true);
+});
+
+test("an edit made while a sync waits for the network is kept, and the cloud's version set aside", async () => {
+  const { conflicts } = await import("./sync.js");
+  const c = account2(); mem = new Map(); asUser("u1"); st.saveAthlete(adult); await syncNow(c.f, today);
+  c.rows.set("athletes/a1", { kind: "athletes", id: "a1", data: { ...adult, name: "From the other device" } });
+  c.hooks.afterRead = () => { c.hooks.afterRead = null; st.saveAthlete({ ...adult, name: "Typed during sync" }); };
+  await syncNow(c.f, today);
+  assert.equal(st.getAthletes()[0].name, "Typed during sync");
+  await syncNow(c.f, today);
+  assert.equal(c.rows.get("athletes/a1").data.name, "Typed during sync");
+  assert.equal(conflicts().at(-1).data.name, "From the other device");
+});
+
+test("sign out everywhere fails openly with no connection; a dead session still signs out here", async () => {
+  const { signOut, account } = await import("./sync.js");
+  mem = new Map(); asUser("u1");
+  globalThis.fetch = async () => { throw new TypeError("offline"); };
+  await assert.rejects(signOut(true));
+  assert.equal(account(), "u1@x");
+  await signOut(false);
+  assert.equal(account(), "");
+  asUser("u1"); globalThis.fetch = async () => ({ ok: false, status: 403, text: async () => JSON.stringify({ error_code: "session_not_found" }) });
+  await signOut(true);
+  assert.equal(account(), "");
+});
+
+test("an open range session keeps the sign-in for a day", async () => {
+  const { OPEN_SESSION_AWAY_MS } = await import("./sync.js");
+  mem = new Map(); asUser("u1"); markSeen(0 + 1);
+  assert.equal(OPEN_SESSION_AWAY_MS, 24 * 3600_000);
+  assert.equal(awayTooLong(AWAY_MS + 2), true);
+  mem.set("racm_range", JSON.stringify({ live: { session_id: "s" } }));
+  assert.equal(awayTooLong(AWAY_MS + 2), false);
+  assert.equal(awayTooLong(OPEN_SESSION_AWAY_MS + 2), true);
+});
+
+test("a damaged athlete list is restored before anything else is compared, so their records stay in the cloud", async () => {
+  const c = account2(); mem = new Map(); asUser("u1");
+  st.saveAthlete(adult); st.saveSession({ id: "s1", athleteId: "a1", date: "2026-11-01", arrows: "6" }); await syncNow(c.f, today);
+  mem.set("racm_athletes", "{broken");
+  await syncNow(c.f, today);
+  assert.deepEqual([c.rows.get("sessions/s1").data.private, c.rows.get("athletes/a1").data.name], [undefined, "Adult Archer"]);
+  assert.deepEqual([st.getAthletes().map((a) => a.id), st.getSessions().map((x) => x.id)], [["a1"], ["s1"]]);
 });

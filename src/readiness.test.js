@@ -105,3 +105,9 @@ test("bands and the board", () => {
   assert.equal(b.a.next.name, "Nationals"); // a follows the plan, z does not
   assert.equal(b.z.next, null);
 });
+
+test("load is not judged in the first two weeks, and a short steady history reads as steady", () => {
+  const first = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [day(i), 100]));
+  assert.equal(loadPillar(first(7), null, today, null), null);
+  assert.equal(loadPillar(first(14), null, today, null).ratio, 1);
+});

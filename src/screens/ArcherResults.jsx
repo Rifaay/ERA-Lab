@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { getSessions, deleteSession } from "../storage";
+import { getSessions, deleteSession, testsOf } from "../storage";
 import { dropUpload, sharedPlans } from "../archer";
 import { readiness } from "../readiness";
 import { readyText } from "../readinessText";
 import { isoDay } from "../stats";
-import { summary } from "../range";
+import { summary, shotIn } from "../range";
 import SwipeRow from "../SwipeRow";
 import Stats from "./Stats";
+import { PastTest } from "../TuningViews";
 
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 const DAYS = { week: 7, month: 30 };
@@ -25,13 +26,14 @@ export default function ArcherResults({ tr, lang, selectedId }) {
   const cur = d ? pick(now - d * 864e5, now + 1) : all, prev = d ? pick(now - 2 * d * 864e5, now - d * 864e5) : [];
   const sum = (list) => { const arrows = list.flatMap((s) => s.range.ends); return summary({ ends: arrows }); };
   const a = sum(cur), b = sum(prev), diff = a.avg != null && b.avg != null ? a.avg - b.avg : null;
-  const remove = async (s) => {
-    if (!window.confirm(x.confirmDel)) return false;
-    deleteSession(s.id); dropUpload(s.range.session_id).catch(() => {}); // off the coach's board too; offline, it drops off later
+  const remove = async (s, ask = x.confirmDel) => {
+    if (!window.confirm(ask)) return false;
+    deleteSession(s.id); dropUpload(shotIn(s).session_id).catch(() => {}); // off the coach's board too; offline, it drops off later
     setTick((n) => n + 1);
   };
   const today = isoDay(new Date()), rd = readiness({ id: selectedId }, { sessions: getSessions(), plan: sharedPlans().find((p) => p.year === +today.slice(0, 4))?.data }, today), rt = readyText(rd, tr.readiness);
   const day = (ms) => new Date(ms).toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short" });
+  const tests = testsOf(selectedId);
 
   if (charts) return <>
     <div className="backbar"><button className="btn-ghost small" onClick={() => setCharts(false)}>{x.title}</button></div>
@@ -70,6 +72,15 @@ export default function ArcherResults({ tr, lang, selectedId }) {
           );
         })}
       </div>
+      {tests.length > 0 && <div className="res-tests">
+        <h3 className="settings-group">{tr.tuning.past}</h3>
+        {tests.slice(0, 10).map((s) => (
+          <SwipeRow key={s.id} label={x.del} onDelete={() => remove(s, tr.tuning.del)}>
+            <PastTest tr={tr} s={s} title={`${day(s.test.start_ms)} · ${s.test.context.distance_m} m`} />
+          </SwipeRow>
+        ))}
+        <p className="muted swipe-hint">{x.swipe}</p>
+      </div>}
       {all.length > 0 && <><p className="muted swipe-hint">{x.swipe}</p><button className="btn-ghost" onClick={() => setCharts(true)}>{x.charts}</button></>}
     </div>
   );

@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 const code = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
 const run = async ({ network, saved = {}, wait = 3000, mode = "no-cors" }) => {
   const on = {}, cache = new Map(Object.entries(saved));
-  const caches = { match: async (r) => cache.get(r.url ?? r), open: async () => ({ put: async (r, v) => cache.set(r.url ?? r, v),
+  const caches = { match: async (r) => cache.get(r.url ?? r), open: async () => ({ put: async (r, v) => cache.set(r.url ?? r, v), match: async (r) => cache.get(r.url ?? r), delete: async (r) => cache.delete(r),
     addAll: async (files) => { for (const f of files) cache.set(f, await network(f)); } }) };
   new Function("self", "caches", "fetch", "location", "setTimeout", code)(
     { addEventListener: (k, f) => (on[k] = f) }, caches, network, { origin: "https://x.test" }, (f, ms) => setTimeout(f, ms * (wait / 3000)));
@@ -51,4 +51,12 @@ test("a page is saved only with the files it names", async () => {
   const bad = await run({ mode: "navigate", saved: old, network: async (u) => { if (String(u).startsWith("https")) return html(); throw new TypeError("signal lost"); } });
   await bad.after;
   assert.equal(bad.cache.get("https://x.test/app.js").body, "old page");
+});
+
+test("a new release removes the old script and stylesheet, and nothing else", async () => {
+  const page = (js) => ({ ok: true, body: js, clone() { return this; }, text: async () => `<script src="./assets/${js}"></script>` });
+  const saved = { "https://x.test/app.js": page("index-old.js"), "./assets/index-old.js": res("old"), "./assets/jspdf-1.js": res("lazy") };
+  const r = await run({ mode: "navigate", saved, network: async (u) => (String(u).startsWith("https") ? page("index-new.js") : res("new")) });
+  await r.after;
+  assert.deepEqual([r.cache.has("./assets/index-old.js"), r.cache.has("./assets/jspdf-1.js"), r.cache.has("./assets/index-new.js")], [false, true, true]);
 });

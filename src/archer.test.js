@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 let mem = new Map();
 globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+globalThis.window = {};
 const { newSession, record, finish } = await import("./range.js");
 const A = await import("./archer.js");
 
@@ -118,4 +119,43 @@ test("a bare-shaft test keeps its labels on the way to the coach, and is copied 
   assert.equal(A.importFinished(rows, { athletes: [adult], sessions: saved, saveSession: (x) => saved.push(x) }), 1);
   assert.deepEqual([saved[0].score, saved[0].test.session_id, "range" in saved[0]], ["", s.session_id, false]);
   assert.equal(A.importFinished(rows, { athletes: [adult], sessions: saved, saveSession: (x) => saved.push(x) }), 0);
+});
+
+const restOf = (handle) => { globalThis.fetch = async (url, o = {}) => { const out = handle(new URL(url, "http://x"), o); return { ok: true, status: 200, text: async () => JSON.stringify(out ?? []) }; }; };
+
+test("finished sessions beyond the newest 60 are still copied", async () => {
+  mem = new Map(); signIn(); mem.set("racm_athletes", JSON.stringify([adult]));
+  const all = Array.from({ length: 70 }, (_, i) => { const s = shot(); s.session_id = `old-${i}`; s.end_ms = 9000; return { archer_id: "r1", athlete_id: "a1", session_id: s.session_id, updated_at: String(100 - i), data: s }; });
+  restOf((u) => {
+    if (u.pathname.endsWith("/invites")) return [{ athlete_id: "a1", claimed_by: "r1" }];
+    const only = u.searchParams.get("session_id"), offset = +u.searchParams.get("offset") || 0, limit = +u.searchParams.get("limit") || 60;
+    return all.filter((r) => !only || only.includes(JSON.stringify(r.session_id))).slice(offset, offset + limit);
+  });
+  assert.equal((await A.pullArchers()).copied, 70);
+});
+
+test("a linked archer is unlinked for being under 18 only once the coach has confirmed it", async () => {
+  mem = new Map(); signIn(); mem.set("racm_athletes", JSON.stringify([{ id: "a1", name: "Young", dob: "2015-01-01" }]));
+  let linked = true; const deleted = [];
+  restOf((u, o) => {
+    if (o.method === "DELETE") { deleted.push(u.pathname.split("/").pop()); if (u.pathname.endsWith("/invites")) linked = false; return null; }
+    return u.pathname.endsWith("/invites") && linked ? [{ athlete_id: "a1", claimed_by: "r1" }] : [];
+  });
+  await A.pullArchers();
+  assert.deepEqual(deleted, [], "a typo or an old backup alone deletes nothing");
+  A.queueUnlink("a1");
+  await A.pullArchers();
+  assert.deepEqual(deleted.sort(), ["archer_sessions", "invites", "shared_plans"]);
+});
+
+test("if the search for older sessions fails, the newest are still read and copied", async () => {
+  mem = new Map(); signIn(); mem.set("racm_auth", JSON.stringify({ email: "x@y", token: "t", refresh: "r", expires: Date.now() + 3.6e6, uid: "other", aal: "aal2" }));
+  mem.set("racm_athletes", JSON.stringify([adult]));
+  const s = shot(); s.end_ms = 9000;
+  globalThis.fetch = async (url) => {
+    if (url.includes("end_ms")) return { ok: false, status: 400, text: async () => "{}" };
+    const out = url.includes("/invites") ? [{ athlete_id: "a1", claimed_by: "r1" }] : [{ archer_id: "r1", athlete_id: "a1", session_id: s.session_id, updated_at: "1", data: s }];
+    return { ok: true, status: 200, text: async () => JSON.stringify(out) };
+  };
+  assert.equal((await A.pullArchers()).copied, 1);
 });

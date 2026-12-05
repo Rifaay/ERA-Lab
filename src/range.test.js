@@ -123,3 +123,11 @@ test("touches on the target: one plots, two together zoom, a late or off-face on
   assert.equal(touchRole({ others: 1, onFace: false, aimingMs: 80 }), "ignore", "a finger holding the phone beside the face");
   assert.equal(touchRole({ others: 2, onFace: true, aimingMs: 80 }), "ignore");
 });
+
+test("two sessions started in the same minute get different ids", () => {
+  const make = () => newSession({ athlete: { id: "a", name: "Test Archer" }, setup: { distance: "18", face: "40", perEnd: "3", type: "Technical" }, now: 1000 });
+  const a = make(), b = make();
+  assert.notEqual(a.session_id, b.session_id);
+  assert.ok(a.session_id.endsWith("_TestArcher"));
+  assert.ok(newSession({ athlete: { id: "a", name: "x".repeat(300) }, setup: {}, now: 1000 }).session_id.length <= 120);
+});

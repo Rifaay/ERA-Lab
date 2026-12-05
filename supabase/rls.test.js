@@ -1,7 +1,7 @@
 // Runs the real migration on an in-process Postgres and tries to reach another coach's data. Run with: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
 const A = "00000000-0000-0000-0000-00000000000a";
@@ -31,7 +31,7 @@ await db.exec(`
   create function net.http_post(url text, headers jsonb, body jsonb) returns bigint language sql as $$ insert into net.calls values (url, headers, body); select 1::bigint $$;
   create schema cron; create function cron.schedule(n text, s text, c text) returns bigint language sql as $$ select 1::bigint $$;
 `);
-for (const m of ["0001_records.sql", "0002_reviews_and_ping.sql", "0003_require_second_step.sql", "0004_archers.sql", "0005_roles.sql", "0006_push.sql", "0007_watching.sql", "0008_coach_notes.sql", "0009_end_session.sql", "0010_unlinked_sessions.sql", "0011_delete_account.sql", "0012_claim_limit.sql", "0013_record_cap.sql"])
+for (const m of readdirSync(new URL("./migrations/", import.meta.url)).filter((f) => f.endsWith(".sql")).sort())
   await db.exec(readFileSync(new URL(`./migrations/${m}`, import.meta.url), "utf8").replace(/^create extension .*$/gm, ""));
 
 // Every test starts from an empty table with both coaches present, even if an earlier one failed midway.
@@ -195,16 +195,16 @@ test("an archer's account can't act as a coach, even with both sign-in steps; a 
 
 // ── Notifications ───────────────────────────────────────────────────────────────────────────────────────
 const P256 = "B".repeat(87), AUTHK = "a".repeat(22);
-const phone = (who, prefs = "{}") => db.query(`insert into push_subs (user_id, endpoint, p256dh, auth, prefs) values ($1, $2, $3, $4, $5)`, [who, `https://push.example/${who}`, P256, AUTHK, prefs]);
+const phone = (who, prefs = "{}") => db.query(`insert into push_subs (user_id, endpoint, p256dh, auth, prefs) values ($1, $2, $3, $4, $5)`, [who, `https://fcm.googleapis.com/fcm/send/${who}`, P256, AUTHK, prefs]);
 const calls = async () => (await db.query("select body from net.calls")).rows.map((r) => r.body);
 
 test("each account sees and changes only its own phones; push keys and the secret check are out of reach", async () => {
   await phone(A);
-  const mine = `insert into push_subs (endpoint, p256dh, auth) values ('https://push.example/r', '${P256}', '${AUTHK}') returning user_id`;
+  const mine = `insert into push_subs (endpoint, p256dh, auth) values ('https://fcm.googleapis.com/fcm/send/r', '${P256}', '${AUTHK}') returning user_id`;
   assert.equal((await as(R, mine, [], "aal1")).rows[0].user_id, R, "an archer signs up a phone without the second step");
   assert.equal((await as(B, "select * from push_subs")).rows.length, 0);
   assert.equal((await as(B, "delete from push_subs")).affectedRows, 0);
-  await assert.rejects(as(B, `insert into push_subs (user_id, endpoint, p256dh, auth) values ('${A}', 'https://x', '${P256}', '${AUTHK}')`), /row-level security/);
+  await assert.rejects(as(B, `insert into push_subs (user_id, endpoint, p256dh, auth) values ('${A}', 'https://fcm.googleapis.com/x', '${P256}', '${AUTHK}')`), /row-level security/);
   await assert.rejects(as(null, "select * from push_subs"), /permission denied/);
   await assert.rejects(as(A, "select * from push_keys"), /permission denied/);
   await assert.rejects(as(A, "select public.notify_secret_ok('x')"), /permission denied/);
@@ -361,4 +361,25 @@ test("an account holds at most 20,000 records; saving one it already has still w
   const upsert = `insert into records (kind, id, data) values ('sessions', 'n1', '{"a":1}') on conflict (coach_id, kind, id) do update set data = excluded.data returning id`;
   assert.equal((await as(A, upsert)).rows.length, 1);
   assert.equal((await as(B, insertAthlete)).rows.length, 1, "another account has its own ceiling");
+});
+
+const sub1 = (url) => `insert into push_subs (endpoint, p256dh, auth) values ('${url}', '${P256}', '${AUTHK}')`;
+
+test("notifications: a coach needs both steps; only the browsers' push services; ten phones, the oldest making room", async () => {
+  await assert.rejects(as(A, sub1("https://fcm.googleapis.com/fcm/send/a"), [], "aal1"), /row-level security/);
+  await as(A, sub1("https://fcm.googleapis.com/fcm/send/a"));
+  await as(R, sub1("https://web.push.apple.com/abc"), [], "aal1");
+  for (const ok of ["https://updates.push.services.mozilla.com/wpush/v2/x", "https://wns2-am3p.notify.windows.com/w/?t=1"]) await as(A, sub1(ok));
+  for (const bad of ["https://victim.example/x", "https://fcm.googleapis.com.evil.test/x", "https://push.apple.com.evil.test/x"]) await assert.rejects(as(A, sub1(bad)), /push_subs_known_service/);
+  for (let i = 0; i < 12; i++) await db.query(`insert into push_subs (user_id, endpoint, p256dh, auth, updated_at) values ($1, $2, $3, $4, now() + $5 * interval '1 second')`, [A, `https://fcm.googleapis.com/fcm/send/${i}`, P256, AUTHK, i]);
+  const left = (await db.query("select endpoint from push_subs where user_id = $1", [A])).rows.map((r) => r.endpoint);
+  assert.deepEqual([left.length, left.includes("https://fcm.googleapis.com/fcm/send/0"), left.includes("https://fcm.googleapis.com/fcm/send/11")], [10, false, true]);
+});
+
+test("invites and archer sessions have a ceiling per account; saving an existing session still works there", async () => {
+  await db.query(`insert into invites (coach_id, code, athlete_id, name) select $1, 'AAAAA' || substr('ABCDEFGHJK', 1 + i / 100, 1) || substr('ABCDEFGHJK', 1 + (i / 10) % 10, 1) || substr('ABCDEFGHJK', 1 + i % 10, 1), 'a' || i, 'n' from generate_series(0, 499) i`, [A]);
+  await assert.rejects(db.query(`insert into invites (coach_id, code, athlete_id, name) values ($1, 'BBBBBBBB', 'z', 'n')`, [A]), /invite limit/);
+  await db.query(`insert into archer_sessions (archer_id, session_id, coach_id, athlete_id, data) select $1, 's' || i, $2, 'a1', '{}' from generate_series(1, 2000) i`, [R, A]);
+  await assert.rejects(db.query(`insert into archer_sessions (archer_id, session_id, coach_id, athlete_id, data) values ($1, 'one-more', $2, 'a1', '{}')`, [R, A]), /session limit/);
+  await db.query(`update archer_sessions set data = '{"x":1}' where session_id = 's1'`);
 });

@@ -25,14 +25,15 @@ const newEnd = (n) => ({ end: n, focus: null, routine: null, notes: "", arrows: 
 
 export const newSession = ({ athlete, setup, now = Date.now() }) => {
   const d = new Date(now), p = (n) => String(n).padStart(2, "0");
+  const tail = [...crypto.getRandomValues(new Uint8Array(3))].map((b) => b.toString(36).padStart(2, "0")).join(""); // two in one minute must differ
   const num = (v) => (v === "" || v == null ? null : +v);
   return {
     schema: "racm.session.v1",
-    session_id: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}_${athlete.name.replace(/\s+/g, "")}`,
+    session_id: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${tail}_${athlete.name.replace(/\s+/g, "").slice(0, 80)}`, // 120 at most, or uploads are refused
     athlete: athlete.name, athlete_id: athlete.id, type: setup.type,
     start_ms: now, end_ms: null, tz_offset_min: -d.getTimezoneOffset(),
     context: {
-      distance_m: Math.min(150, Math.max(1, Math.round(+setup.distance) || 70)), face: setup.face, arrows_per_end: Math.min(12, Math.max(1, Math.round(+setup.perEnd) || 6)), place: setup.place || "",
+      distance_m: Math.min(150, Math.max(1, Math.round(+setup.distance) || 70)), face: setup.face, arrows_per_end: Math.min(12, Math.max(setup.tuning ? 6 : 1, Math.round(+setup.perEnd) || 6)), // a test round needs three of each place: setup.place || "",
       wind: setup.wind || null, wind_from: setup.windFrom || null, temp_c: num(setup.temp), light: setup.light || "",
     },
     equipment: { bow: setup.bow || "", draw_weight_lb: num(setup.drawWeight), arrows: setup.arrows || "", draw_length_in: num(setup.drawLength), notes: setup.eqNotes || "" },
@@ -42,7 +43,7 @@ export const newSession = ({ athlete, setup, now = Date.now() }) => {
     },
     ends: [newEnd(1)], post: {}, coach_notes: "",
     // A bare-shaft test (tuning.js): every arrow is labelled fletched or bare, and the setup being tested is kept with it.
-    ...(setup.tuning && { tuning: { hand: setup.hand === "left" ? "left" : "right", plunger: setup.plunger || "", point: setup.point || "", nock: setup.nock || "" } }),
+    ...(setup.tuning && { tuning: { hand: setup.hand === "left" ? "left" : "right", bow: setup.style === "barebow" ? "barebow" : "recurve", plunger: setup.plunger || "", point: setup.point || "", nock: setup.nock || "" } }),
   };
 };
 
@@ -65,7 +66,7 @@ export const record = (s, view, pick, hit, now = Date.now()) => {
     const last = Math.max(0, ...s.ends.flatMap((x) => x.arrows.map((b) => b.plot_ms || 0)));
     if (now - last < 400) return { view, refused: "double" }; // two arrows are never recorded within half a second
     if (e.arrows.length >= s.context.arrows_per_end) {
-      if (view < s.ends.length - 1) return { view, refused: "full" };
+      if (view < s.ends.length - 1 || s.tuning) return { view, refused: "full" }; // a test round is ended on purpose, so its change is noted
       s.ends.push(newEnd(s.ends.length + 1)); view = s.ends.length - 1; e = s.ends[view];
     }
     a = { arrow: e.arrows.length + 1, plot_ms: now, score: null, x: null, y: null, feel: null, notes: "" };

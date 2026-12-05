@@ -8,6 +8,15 @@ import { turnOff } from "./push";
 import { claim, loadLink, myLink, INVITE_RE } from "./archer";
 import { getUi, setUi } from "./ui";
 
+export function WelcomeTop({ tr, lang, setLang }) {
+  return (
+    <header className="welcome-top">
+      <span className="brand"><span className="logo-tile"><Logo size={36} /></span><span className="wordmark">ERA LAB</span></span>
+      <button className="lang-toggle" onClick={() => setLang(lang === "en" ? "ar" : "en")} aria-label={tr.shell.language}>{tr.langToggle}</button>
+    </header>
+  );
+}
+
 // The sign-in page on a device nobody is signed in to. Signing in needs no role: the account says whether this is a
 // coach or an archer and the right app opens. Creating an account asks which. With a cloud copy configured, everyone signs in or
 // creates an account first; only a build with no cloud copy opens straight into the device-only app. An archer also needs the coach's invite code.
@@ -40,10 +49,7 @@ export default function Welcome({ tr, lang, setLang, onDone }) {
 
   return (
     <main className="welcome" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
-      <header className="welcome-top">
-        <span className="brand"><span className="logo-tile"><Logo size={36} /></span><span className="wordmark">ERA LAB</span></span>
-        <button className="lang-toggle" onClick={() => setLang(lang === "en" ? "ar" : "en")} aria-label={tr.shell.language}>{tr.langToggle}</button>
-      </header>
+      <WelcomeTop tr={tr} lang={lang} setLang={setLang} />
       {legal && <div className="welcome-body">
         <div className="backbar"><button className="btn-ghost small" onClick={() => setLegal(false)}><Icon name="prev" size={16} />{tr.sync.back}</button></div>
         <Legal lang={lang} />

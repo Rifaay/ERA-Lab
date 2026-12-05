@@ -17,7 +17,7 @@ import EndVideo from "../EndVideo";
 import { localize } from "../digits";
 import SwipeRow from "../SwipeRow";
 import { PULSE } from "../readiness";
-import { TuningVerdict, TuningSetup, ShaftPicker } from "../TuningViews";
+import { TuningVerdict, TuningSetup, TuningRound, ShaftPicker } from "../TuningViews";
 
 // Stored values stay in English whatever the screen language; labels come from the translations by position.
 const WINDS = ["Calm", "Light", "Moderate", "Strong", "Gusty"];
@@ -25,9 +25,9 @@ const WIND_DIRS = ["Head", "Tail", "From left", "From right", "Variable"];
 const LIGHTS = ["Sunny", "Cloudy", "Indoor", "Floodlights"];
 const ROUTINES = ["Yes", "Partly", "No"];
 const TYPES = ["Technical", "Physical", "Mental", "Competition", "Mixed"];
-const KEPT = ["distance", "face", "perEnd", "type", "place", "light", "bow", "drawWeight", "arrows", "drawLength", "eqNotes", "hand", "plunger", "point", "nock"]; // rarely change between sessions
+const KEPT = ["distance", "face", "perEnd", "type", "place", "light", "bow", "drawWeight", "arrows", "drawLength", "eqNotes", "hand", "style", "plunger", "point", "nock"]; // rarely change between sessions
 const BLANK = { distance: "70", face: "122", perEnd: "6", type: "Technical", place: "", wind: "Calm", windFrom: "", temp: "", light: "Sunny",
-  bow: "", drawWeight: "", arrows: "", drawLength: "", eqNotes: "", tuning: false, hand: "right", plunger: "", point: "", nock: "", readiness: null, confidence: null, focus: null, energy: null, sleep: "", goal: "" };
+  bow: "", drawWeight: "", arrows: "", drawLength: "", eqNotes: "", tuning: false, hand: "right", style: "recurve", plunger: "", point: "", nock: "", readiness: null, confidence: null, focus: null, energy: null, sleep: "", goal: "" };
 
 // Saves the scorecard rendered (hidden) on the done screen as one standalone, interactive web file.
 const copyOf = (host, lang) => { host = host.cloneNode(true); localize(host, lang); return host.innerHTML; }; // the hidden original stays as React drew it
@@ -273,7 +273,7 @@ export default function Range({ tr, lang, selectedId }) {
     const s = newSession({ athlete, setup });
     const store = getRange();
     // a tuning test is shot close up on a small face: that distance and face aren't the archer's usual ones
-    const kept = (k) => (setup.tuning && (k === "distance" || k === "face") ? store.setups?.[athlete.id]?.[k] ?? BLANK[k] : setup[k]);
+    const kept = (k) => (setup.tuning && (k === "distance" || k === "face" || k === "perEnd") ? store.setups?.[athlete.id]?.[k] ?? BLANK[k] : setup[k]);
     saveRange({ live: s, setups: { ...store.setups, [athlete.id]: Object.fromEntries(KEPT.map((k) => [k, kept(k)])) } });
     setLive(s); setView(0); setPick(null); setSavedEntry(null); setStep("range");
   };
@@ -284,7 +284,7 @@ export default function Range({ tr, lang, selectedId }) {
       if (!o.refused) o.linked = linkClip(s, o.view, pick != null ? pick : s.ends[o.view].arrows.length - 1);
       return o;
     });
-    if (out.refused) { say(out.refused === "double" ? r.refusedDouble : r.refusedFull); return; }
+    if (out.refused) { say(out.refused === "double" ? r.refusedDouble : live.tuning ? tr.tuning.roundFull : r.refusedFull); return; }
     setView(out.view); setPick(null); navigator.vibrate?.(30);
     if (out.linked) { setTagId(out.linked); say(r.clipLinked); }
   };
@@ -356,7 +356,7 @@ export default function Range({ tr, lang, selectedId }) {
         </div>
       </div>
 
-      <TuningSetup tr={tr} setup={setup} set={set} athleteId={athlete.id} />
+      <TuningSetup tr={tr} setup={setup} set={set} athlete={athlete} />
 
       <details className="card rg-fold">
         <summary>{r.checkIn}</summary>
@@ -479,10 +479,10 @@ export default function Range({ tr, lang, selectedId }) {
       </div>
       <p className="rg-hint" role="status">
         {pick != null ? fill(r.hintPicked, { n: e.arrows[pick].arrow })
-          : e.arrows.length >= per ? fill(r.hintFull, { n: e.end, m: e.end + 1 })
+          : e.arrows.length >= per ? (live.tuning ? tr.tuning.roundFull : fill(r.hintFull, { n: e.end, m: e.end + 1 }))
           : fill(r.hintPlot, { n: e.arrows.length + 1, per })}
       </p>
-      {live.tuning && <ShaftPicker tr={tr} s={live} picked={pick != null ? e.arrows[pick] : null}
+      {live.tuning && <ShaftPicker tr={tr} s={live} end={e} picked={pick != null ? e.arrows[pick] : null}
         onPick={(kind) => change((s) => { if (pick != null) s.ends[view].arrows[pick].kind = kind; else s.shaft = kind; })} />}
       {!live.tuning && <div className="rg-film">
         <button className="btn-ghost rg-rec" onClick={() => setFilming(true)}><span className="dot" />{live.pendingClip ? r.recordAgain : r.record}</button>
@@ -500,7 +500,7 @@ export default function Range({ tr, lang, selectedId }) {
         <button className={`btn-ghost ${pad ? "active" : ""}`} aria-expanded={pad} onClick={() => setPad(!pad)}>{r.scoreOnly}</button>
       </div>
       {pad && <div className="rg-pad">{scoreKeys(face).map((k) => <button key={k} className="btn-ghost" onClick={() => hit({ score: k })}>{k}</button>)}</div>}
-      {live.tuning && <div className="card"><TuningVerdict tr={tr} s={live} /></div>}
+      {live.tuning && <TuningRound key={e.end} tr={tr} s={live} view={view} onChanges={(list) => change((s) => { s.ends[view].changes = list; })} onNext={nextEnd} />}
 
       <div className="card">
         <h3>{!shown ? r.lastArrow : pick != null ? fill(r.pickedArrow, { n: shown.arrow }) : `${r.lastArrow} (A${shown.arrow})`}</h3>

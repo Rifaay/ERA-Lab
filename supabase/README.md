@@ -84,7 +84,7 @@ for the table. Both run with `npm test`.
 ## Notifications (migration 0006, function `notify`)
 
 - Phones turn them on in Settings → Notifications (coach) or Me → Notifications (archer). Each phone leaves a push
-  subscription in `push_subs`; turning off or signing out removes it. The 45-minute sign-out keeps it, so the coach still
+  subscription in `push_subs`; turning off or signing out removes it. The sign-out after time away keeps it, so the coach still
   hears about archers while the app is closed.
 - Coach: an archer joined, started shooting, finished (score and arrows). Archer: a season plan sent from the planner's
   Send tab, and a reminder at 07:00 local time on days with training planned.
@@ -98,4 +98,7 @@ for the table. Both run with `npm test`.
 - iPhone: only the app added to the Home Screen (iOS 16.4 or later) can receive them.
 
 ## Record cap (migration 0013)
-Not run yet. Run `migrations/0013_record_cap.sql` in the SQL Editor: it limits each account to 20,000 records and 100 MB.
+Run on 2026-12-03 in the SQL Editor. `migrations/0013_record_cap.sql` limits each account to 20,000 records and 100 MB.
+
+## Limits and notification rules (migration 0014)
+Not run yet. Paste the contents of `migrations/0014_limits_and_push.sql` into the SQL Editor and press Run.

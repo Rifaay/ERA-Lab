@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   deleteAccount, account, signedIn, resetting, role, loadRole, passwordProblem, signIn, signUp, resendSignup, sendReset, setPassword, verifyEmailCode,
-  factors, enrollApp, verifyApp, verifyAny, signOut, syncNow, deleteCloudCopy, lastSync, conflicts,
+  factors, enrollApp, verifyApp, verifyAny, signOut, syncNow, deleteCloudCopy, lastSync, conflicts, paused, resumeSync,
 } from "../sync";
 import { digits } from "../lock";
 import { turnOff } from "../push";
@@ -55,7 +55,7 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
     setBusy(false);
   };
   const weak = (p) => ({ short: s.short, email: s.emailInPw, common: s.common })[passwordProblem(p, email)] || "";
-  const report = (r) => setMsg(s.done.replace("{sent}", r.sent).replace("{received}", r.received));
+  const report = (r) => setMsg(r.paused ? s.paused : s.done.replace("{sent}", r.sent).replace("{received}", r.received));
   // An archer's account can't be used as a coach's, or the other way round: the two apps keep different data. Signed in
   // from the wrong app (an archer who tapped "continue without an account" lands in the coach's), this device switches
   // to the account's own app, still signed in; it used to sign out and leave the archer stuck in the coach's app.
@@ -77,7 +77,11 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
     return () => { live = false; };
   }, [stage, app]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const out = async (everywhere) => { await turnOff(); await signOut(everywhere); setApp(null); setBackup(null); setCode(""); setPw(""); setChanging(false); refresh(); };
+  const out = async (everywhere) => {
+    // "Everywhere" goes first: if the server isn't reached it fails with this phone still signed in and still notified.
+    if (everywhere) { await signOut(true); await turnOff(); } else { await turnOff(); await signOut(false); }
+    setApp(null); setBackup(null); setCode(""); setPw(""); setChanging(false); refresh();
+  };
   const msgs = <>
     {msg && <p className="success-msg" role="status">{msg}</p>}
     {err && <p className="error-msg" role="alert">{err}</p>}
@@ -244,6 +248,7 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
         <p className="acct-ok">✓ {s.twoStep}</p>
         <p className="muted">{lastSync() ? s.last.replace("{when}", new Date(lastSync()).toLocaleString()) : s.never}</p>
         <p className="muted">{s.minors}</p>
+        {paused() && <p className="error-msg" role="status">{s.paused} <button type="button" className="link-btn" disabled={busy} onClick={() => run(async () => { resumeSync(); report(await syncNow()); refresh(); })}>{s.resume}</button></p>}
         {kept > 0 && <p className="muted">{s.conflicts.replace("{n}", kept)}</p>}
       </>}
       <div className="btn-row">

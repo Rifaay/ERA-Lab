@@ -15,6 +15,10 @@ const KEY = {
   range:         "racm_range", // {live: the session being shot, setups: {athleteId: last setup}}
 };
 
+const DAMAGED = "racm_damaged";
+export const damaged = () => { try { return JSON.parse(localStorage.getItem(DAMAGED)) || []; } catch { return []; } };
+export const repaired = (kind) => { if (damaged().includes(kind)) localStorage.setItem(DAMAGED, JSON.stringify(damaged().filter((x) => x !== kind))); };
+
 const load = (k, def) => {
   const raw = localStorage.getItem(k);
   const fallback = JSON.parse(def);
@@ -27,6 +31,9 @@ const load = (k, def) => {
     // Move the bad value aside so the next save can't overwrite it. Remove first: a copy could exceed the quota.
     localStorage.removeItem(k);
     localStorage.setItem(`${k}_corrupt`, raw);
+    // sync.js must not read the empty list as "everything was deleted": it takes the cloud's copy back instead
+    const kind = Object.keys(KEY).find((x) => KEY[x] === k);
+    if (kind) localStorage.setItem(DAMAGED, JSON.stringify([...new Set([...damaged(), kind])]));
     console.error(`Unreadable data in ${k}, moved to ${k}_corrupt`, e);
     window.alert(`Some saved data could not be read and was set aside (${k}).\nتعذّرت قراءة بعض البيانات المحفوظة وتم عزلها.`);
     return fallback;
@@ -83,6 +90,9 @@ export const getRange  = () => load(KEY.range, "{}");
 export const saveRange = (r) => store(KEY.range, r);
 
 // ── Video reviews ─────────────────────────────────────────────────────────
+// An athlete's bare-shaft tests, newest first.
+export const testsOf = (athleteId) => getSessions().filter((x) => x.athleteId === athleteId && x.test).sort((a, b) => b.test.start_ms - a.test.start_ms);
+
 export const getReviews = () => load(KEY.reviews, "[]");
 export const saveReview = (r) => upsert(KEY.reviews, r); // saving a clip again replaces its record
 export const deleteReview = (id) => store(KEY.reviews, getReviews().filter((r) => r.id !== id));
@@ -235,6 +245,18 @@ export const importBackup = (jsonString) => {
     throw e;
   }
 };
+
+// Another account is taking this device over: every record and clip goes; the sign-in, the PIN and the language stay.
+const OF_THE_DEVICE = ["racm_auth", "racm_lock", "racm_ui", "racm_seen"];
+export const clearRecords = () => {
+  for (const k of Object.keys(localStorage)) if (k.startsWith("racm_") && !OF_THE_DEVICE.includes(k)) localStorage.removeItem(k);
+  return clearClips().catch((e) => console.error("Could not clear the clips", e));
+};
+
+// A form saved after newer data arrived: only what the person changed since opening it is written over the newest record.
+export const mergeEdit = (newest, opened, form) => (newest
+  ? { ...newest, ...Object.fromEntries(Object.entries(form).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(opened?.[k]))) }
+  : form);
 
 // Only RACM's keys: localStorage is shared with anything else on this origin.
 export const clearAllData = () => {

@@ -4,6 +4,7 @@
 import { api, token, userId, hash, isAdult } from "./sync.js";
 import { finish, shotIn } from "./range.js";
 import { PULSE } from "./readiness.js";
+import { CHANGES } from "./tuning.js";
 import { getAthletes, getSessions, saveSession } from "./storage.js";
 
 const LINK = "racm_link", SENT = "racm_uploaded", INVITES = "racm_invites", PLANS = "racm_shared_plans";
@@ -125,6 +126,9 @@ export const unlink = async (athleteId) => {
 // own archer profile whatever the file claims. Returns null when it isn't a range session.
 const num = (v, lo, hi) => (typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null);
 const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
+// The changes an archer noted after a round of a bare-shaft test: only known fixes and directions get through.
+const cleanChanges = (list) => (Array.isArray(list) ? list : []).filter((c) => Object.hasOwn(CHANGES, c?.fix) && CHANGES[c.fix].dirs.includes(c.dir)).slice(0, 6)
+  .map((c) => ({ fix: c.fix, dir: c.dir, amount: num(c.amount, 0, 1000), note: text(c.note, 200) }));
 const SCORES = new Set(["X", "M", "10", "9", "8", "7", "6", "5", "4", "3", "2", "1"]);
 export const cleanSession = (d, athlete) => {
   if (!d || d.schema !== "racm.session.v1" || !Array.isArray(d.ends) || d.ends.length > 80 || typeof d.context !== "object" || !d.context) return null;
@@ -143,6 +147,7 @@ export const cleanSession = (d, athlete) => {
     mental_pre: { readiness: num(mp.readiness, 1, 10), confidence: num(mp.confidence, 1, 10), focus: num(mp.focus, 1, 10), energy: num(mp.energy, 1, 10), sleep_h: num(mp.sleep_h, 0, 24), goal: text(mp.goal, 300) },
     ends: d.ends.map((e, i) => ({
       end: i + 1, focus: num(e?.focus, 1, 5), routine: text(e?.routine, 20) || null, notes: text(e?.notes, 500),
+      ...(d.tuning && e?.changes?.length && { changes: cleanChanges(e.changes) }),
       arrows: (Array.isArray(e?.arrows) ? e.arrows : []).slice(0, 12).map((a, j) => {
         const x = num(a?.x, -1.08, 1.08), y = num(a?.y, -1.08, 1.08), spot = num(a?.spot, 0, 2);
         return {
@@ -153,7 +158,7 @@ export const cleanSession = (d, athlete) => {
       }),
     })),
     post: { rating: num(post.rating, 1, 10), effort: num(post.effort, 1, 10), ...Object.fromEntries(PULSE.map((k) => [k, num(post[k], 1, 5)])) }, coach_notes: text(d.coach_notes, 1000),
-    ...(d.tuning && typeof d.tuning === "object" && { tuning: { hand: d.tuning.hand === "left" ? "left" : "right", plunger: text(d.tuning.plunger, 40), point: text(d.tuning.point, 40), nock: text(d.tuning.nock, 40) } }),
+    ...(d.tuning && typeof d.tuning === "object" && { tuning: { hand: d.tuning.hand === "left" ? "left" : "right", bow: d.tuning.bow === "barebow" ? "barebow" : "recurve", plunger: text(d.tuning.plunger, 40), point: text(d.tuning.point, 40), nock: text(d.tuning.nock, 40) } }),
   };
 };
 
@@ -161,7 +166,8 @@ export const cleanSession = (d, athlete) => {
 // The board asks every 5 seconds, so each pass first reads only who changed when (a few KB), then downloads the sessions
 // that did. No clock is compared: a row is fetched again when the server's updated_at differs from the one held.
 const COLUMNS = "archer_id,session_id,athlete_id,updated_at,ended_by_coach";
-const rowsOf = (extra, columns = `${COLUMNS},data`) => rest(`archer_sessions?select=${columns}&coach_id=eq.${userId()}${extra}&order=updated_at.desc&limit=60`);
+const rowsOf = (extra, columns = `${COLUMNS},data`, limit = 60) => rest(`archer_sessions?select=${columns}&coach_id=eq.${userId()}${extra}&order=updated_at.desc&limit=${limit}`);
+const onlyThese = (ids) => `&session_id=in.(${encodeURIComponent(ids.map((id) => JSON.stringify(id)).join(","))})`; // quoted: ids hold the archer's name
 const rowKey = (r) => `${r.archer_id} ${r.session_id}`;
 let held = { owner: "", rows: new Map() };
 export const fetchArcherRows = async () => {
@@ -171,8 +177,7 @@ export const fetchArcherRows = async () => {
   const changed = list?.filter((r) => held.rows.get(rowKey(r))?.updated_at !== r.updated_at);
   if (!list || changed.length > 8) list = await rowsOf(""); // first pass, or much to catch up on: one full read
   else if (changed.length) {
-    const ids = changed.map((r) => JSON.stringify(r.session_id)).join(","); // quoted: ids hold the archer's name
-    const fresh = new Map((await rowsOf(`&session_id=in.(${encodeURIComponent(ids)})`)).map((r) => [rowKey(r), r]));
+    const fresh = new Map((await rowsOf(onlyThese(changed.map((r) => r.session_id)))).map((r) => [rowKey(r), r]));
     list = list.map((r) => fresh.get(rowKey(r)) || r);
   }
   const rows = list.map((r) => ("data" in r ? r : held.rows.get(rowKey(r)) && { ...held.rows.get(rowKey(r)), ...r })).filter(Boolean);
@@ -213,9 +218,39 @@ export const importFinished = (rows, { athletes, sessions, saveSession }) => {
 
 // One pass for the coach: who is linked, what their phones have sent, and finished sessions copied into the coach's
 // own records. Returns the rows and how many sessions were copied.
+// The board reads only the newest rows. Once per app start, every finished session the coach doesn't have yet is fetched
+// too, so one that fell behind the newest 60 while the app was closed isn't lost.
+let caughtUp = "";
+const olderRows = async () => {
+  const have = new Set(getSessions().map((x) => shotIn(x)?.session_id)), missing = [];
+  for (let from = 0; ; from += 1000) {
+    const page = await rowsOf(`&ended_by_coach=is.null&data->>end_ms=not.is.null&offset=${from}`, "session_id,athlete_id", 1000) || [];
+    missing.push(...page.filter((r) => !have.has(r.session_id) && isLinked(r.athlete_id)));
+    if (page.length < 1000) break;
+  }
+  const out = [];
+  for (let i = 0; i < missing.length; i += 20) out.push(...await rowsOf(onlyThese(missing.slice(i, i + 20).map((r) => r.session_id))));
+  return out;
+};
+// Only adults may be linked. When the coach saves a linked archer as under 18 and confirms it, the unlink waits here
+// until the cloud is reached: it removes that archer's rows there; what was already copied to the coach stays.
+const TO_UNLINK = "racm_unlink";
+export const queueUnlink = (athleteId) => put(TO_UNLINK, [...new Set([...get(TO_UNLINK, []), athleteId])]);
+const unlinkQueued = async () => {
+  for (const id of get(TO_UNLINK, [])) {
+    const a = getAthletes().find((x) => x.id === id);
+    try { if (a && !canInvite(a) && linkOf(id)) await unlink(id); } catch (e) { console.warn("Unlink waits for a connection", e); continue; }
+    put(TO_UNLINK, get(TO_UNLINK, []).filter((x) => x !== id));
+  }
+};
 export const pullArchers = async () => {
   await refreshInvites();
-  if (!invites().some((i) => i.claimed_by)) return { rows: [], copied: 0 };
+  if (!invites().some((i) => i.claimed_by)) { await unlinkQueued(); return { rows: [], copied: 0 }; }
+  // if the search for older ones fails, the newest are still read; it is tried again next time
+  const older = caughtUp === userId() ? [] : await olderRows().catch((e) => { console.warn("Older sessions not read", e); return null; });
   const rows = await fetchArcherRows();
-  return { rows, copied: importFinished(rows, { athletes: getAthletes(), sessions: getSessions(), saveSession }) };
+  const copied = importFinished([...rows, ...(older || [])], { athletes: getAthletes(), sessions: getSessions(), saveSession });
+  if (older) caughtUp = userId();
+  await unlinkQueued();
+  return { rows, copied };
 };

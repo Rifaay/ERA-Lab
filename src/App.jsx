@@ -43,9 +43,9 @@ const CENTER = "range";
 const HUB = ["archer", "session", "rubric", "goals"]; // one archer's page: one switch between its four views
 const stageOf = (screen) => STAGES.find((s) => s.screens.includes(screen));
 const SCREENS = STAGES.flatMap((s) => s.screens);
-// Screens holding something the coach is typing or has open: new cloud data must not redraw them. They read it the next
-// time they are opened.
-const KEEPS_INPUT = ["range", "review", "planner", "plans", "session", "rubric", "goals", "exercises", "profile", "settings", "live", "archer", "roster", "report"];
+// New cloud data redraws the screen, so it shows what arrived, unless the coach has typed or tapped something on it.
+// These three never redraw: they save as work is done (Range, the planner and its day sheets, video review).
+const KEEPS_INPUT = ["range", "review", "planner"];
 // Screens about one archer. With none chosen they show the list of archers instead of a dead end.
 const NEEDS_ARCHER = ["archer", "session"]; // the rest work for every archer, or ask for one where it matters
 // Screens with no tabs of their own get a way back: screen → where "back" goes.
@@ -74,6 +74,9 @@ export default function App({ tr, lang, setLang, open }) {
     lastIn.current[stageOf(screen).key] = screen;
     setUi({ screen, selectedId });
   }, [screen, selectedId]);
+  const touched = useRef(false); // something typed or tapped on the screen now open
+  useEffect(() => { touched.current = false; }, [screen, selectedId]);
+  const touch = () => { touched.current = true; };
   const screenRef = useRef(screen);
   useEffect(() => { screenRef.current = screen; }, [screen]);
   useEffect(() => {
@@ -112,7 +115,7 @@ export default function App({ tr, lang, setLang, open }) {
     };
     const later = (e) => { if (e.detail?.cloud === false) return; clearTimeout(timer); timer = setTimeout(sync, 5000); }; // a plotted arrow changes nothing the cloud copy holds
     const seen = () => document.visibilityState === "visible" && sync();
-    const received = () => { setAthletesTick((n) => n + 1); if (!KEEPS_INPUT.includes(screenRef.current)) setDataTick((n) => n + 1); }; // the planner re-reads its plan itself, so its open sheet stays open
+    const received = () => { setAthletesTick((n) => n + 1); if (!KEEPS_INPUT.includes(screenRef.current) && !touched.current) setDataTick((n) => n + 1); }; // the planner re-reads its plan itself, so its open sheet stays open
     sync();
     window.addEventListener("racm-change", later);
     window.addEventListener("online", sync);
@@ -146,7 +149,7 @@ export default function App({ tr, lang, setLang, open }) {
         </header>
 
         <div className="app-body">
-          <div className="main-area">
+          <div className="main-area" onClickCapture={touch} onInputCapture={touch} onChangeCapture={touch}>
             {subs.length > 1 && (
               <nav className="subnav" aria-label={tr.stages[stage.key]}>
                 {subs.map((s) => <button key={s} className={screen === s ? "active" : ""} aria-current={screen === s ? "page" : undefined} onClick={() => go(s)}>{tr.nav[s]}</button>)}

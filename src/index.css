@@ -836,3 +836,11 @@ button.row:hover .row-name { color: var(--blue); }
 .db-meter em.building { background: var(--g500); }
 .db-meter b { font: 800 18px var(--font-head); color: var(--black); text-align: end; font-variant-numeric: tabular-nums; }
 .db-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--g500); }
+.tn-history { display: grid; gap: 6px; margin-top: 10px; }
+.tn-history ol, .tn-history ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.tn-history li { display: grid; gap: 2px; padding-bottom: 6px; border-bottom: 1px solid var(--g200); }
+.tn-history b.further { color: var(--red-text); }
+.tn-change { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.res-tests details { padding: 12px 0; border-top: 1px solid var(--g200); }
+.res-tests summary { cursor: pointer; font-weight: 600; }
+.welcome .btn-ghost:disabled { opacity: .45; cursor: default; } /* erase stays visibly off until the backup is taken */

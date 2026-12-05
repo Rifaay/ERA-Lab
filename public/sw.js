@@ -5,11 +5,17 @@ const CACHE = "racm-v2";
 // Cache the app as it installs, so it opens offline even if this first visit is the only one with a connection.
 // The script and stylesheet names change with every release, so they are read from the page itself.
 // A page is saved only after the files it names: a saved page without its script would open blank with no signal.
+// When a release replaces a saved page, the old script and stylesheet go. Files loaded on demand (the PDF maker, the
+// body tracker) aren't named in the page and are left alone.
+// shortcut: those on-demand files of old releases stay cached; list them at build time if the storage ever matters.
+const named = (html) => [...new Set([...html.matchAll(/(?:src|href)="\.\/([^"]+)"/g)].map((m) => "./" + m[1]))]; // a Set: the icon is linked twice and the cache refuses duplicates
 const savePage = async (key, page) => {
-  const files = [...new Set([...(await page.clone().text()).matchAll(/(?:src|href)="\.\/([^"]+)"/g)].map((m) => "./" + m[1]))]; // a Set: the icon is linked twice and the cache refuses duplicates
+  const files = named(await page.clone().text());
   const cache = await caches.open(CACHE);
+  const old = await cache.match(key), was = old ? named(await old.text()) : [];
   await cache.addAll(files);
   await cache.put(key, page);
+  for (const f of was) if (!files.includes(f) && /\/index-[^/]+\.(js|css)$/.test(f)) await cache.delete(f);
 };
 
 self.addEventListener("install", (e) => e.waitUntil((async () => {

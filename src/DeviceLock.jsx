@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { digits, canLock, hasPin, pinOk, setPin, removePin, checkPin, lockAfter, setLockAfter, lockNow, LOCK_EVENT } from "./lock";
 import { clearAllData } from "./storage";
+import { leaveDevice } from "./push";
 import Logo from "./Logo";
 
 // Wraps the whole app. With a PIN set, nothing is drawn until it is typed. Later locks (time away, "Lock now") cover the
@@ -46,7 +47,7 @@ function LockScreen({ onOpen }) {
   };
   const forgot = () => {
     if (!window.confirm("Forgot your PIN? The only way in is to erase ERA Lab's data on this device. Archers in your cloud copy or a backup file can be brought back after.\n\nنسيت الرمز؟ الطريقة الوحيدة هي مسح بيانات ERA Lab على هذا الجهاز. يمكن استعادة الرماة من النسخة السحابية أو ملف النسخة الاحتياطية بعد ذلك.")) return;
-    Promise.resolve(clearAllData()).finally(() => location.reload()); // the clips are erased before the page goes
+    leaveDevice().then(() => clearAllData()).finally(() => location.reload()); // the clips are erased before the page goes
   };
   const secs = Math.ceil(wait / 1000);
   return (

@@ -6,11 +6,13 @@ import { LockSettings } from "../DeviceLock";
 import { hasPin } from "../lock";
 import { configured, signedIn, forgetBase } from "../sync";
 import { getErrors, clearErrors, downloadErrors } from "../errors";
-import { getSettings, saveSettings, exportBackup, importBackup, storageUsageKB, clearAllData } from "../storage";
+import { getSettings, saveSettings, exportBackup, importBackup, storageUsageKB, clearAllData, mergeEdit } from "../storage";
+import { leaveDevice } from "../push";
 
 export default function Settings({ tr, onDataCleared, onGo }) {
   const s = tr.settings;
   const [settings, setSettings] = useState(getSettings);
+  const [opened, setOpened] = useState(getSettings); // as read: only what is changed here is written over newer data
   const [saved, setSaved] = useState(false);
   const [restoreMsg, setRestoreMsg] = useState("");
   const [usageKB, setUsageKB] = useState(storageUsageKB);
@@ -26,7 +28,8 @@ export default function Settings({ tr, onDataCleared, onGo }) {
   const set = (k, v) => setSettings((x) => ({ ...x, [k]: v }));
 
   const handleSave = () => {
-    saveSettings(settings);
+    const next = mergeEdit(getSettings(), opened, settings);
+    saveSettings(next); setSettings(next); setOpened(next);
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };
@@ -36,7 +39,7 @@ export default function Settings({ tr, onDataCleared, onGo }) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (ev) => {
-      try { importBackup(ev.target.result); forgetBase(); setSettings(getSettings()); setRestoreMsg(s.restoreSuccess); setUsageKB(storageUsageKB()); onDataCleared && onDataCleared(); }
+      try { importBackup(ev.target.result); forgetBase(); setSettings(getSettings()); setOpened(getSettings()); setRestoreMsg(s.restoreSuccess); setUsageKB(storageUsageKB()); onDataCleared && onDataCleared(); }
       catch { setRestoreMsg(s.restoreError); }
       setTimeout(() => setRestoreMsg(""), 3000);
     };
@@ -44,9 +47,10 @@ export default function Settings({ tr, onDataCleared, onGo }) {
     e.target.value = "";
   };
 
-  const handleClearAll = () => {
+  const handleClearAll = async () => {
     if (confirmText !== s.confirmWord) return;
-    clearAllData();
+    await leaveDevice();
+    await clearAllData();
     setConfirmText("");
     setUsageKB(0);
     onDataCleared && onDataCleared();

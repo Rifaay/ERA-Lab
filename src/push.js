@@ -1,7 +1,7 @@
 // Phone notifications (web push). This phone subscribes with the server's public key and leaves the subscription in
 // push_subs, with which kinds it wants; the server (supabase/functions/notify) sends them. On iPhone this only works
 // in the app opened from the Home Screen.
-import { api, token, userId, role } from "./sync.js";
+import { api, token, userId, role, signOut } from "./sync.js";
 import { KINDS } from "../supabase/functions/notify/messages.js";
 
 const PUSH = "racm_push";
@@ -42,6 +42,13 @@ export const setKind = async (kind, on, lang) => {
   if (!sub) { localStorage.removeItem(PUSH); throw Object.assign(new Error("gone"), { code: "gone" }); } // the phone dropped it
   await save(sub, { ...get()?.prefs, [kind]: on }, lang);
 };
+
+// Before this device is erased: stop its notifications and end its sign-in on the server. Offline or slow, erasing
+// goes ahead after a few seconds anyway.
+export const leaveDevice = () => Promise.race([
+  turnOff().then(() => (userId() ? signOut() : null)).catch(() => {}),
+  new Promise((done) => setTimeout(done, 5000)),
+]);
 
 // This phone stops getting them. Also run on signing out, so the next person on this phone doesn't get yours.
 export const turnOff = async () => {

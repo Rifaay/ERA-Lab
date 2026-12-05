@@ -27,7 +27,11 @@ export const nextComp = (plan, today) => {
 // Near a competition the ratio should sit lower (taper). The plan's own "too high" ratio is where the score reaches 0.
 export function loadPillar(byDay, plan, today, comp) {
   const sum = (n) => { let t = 0; for (let i = 0; i < n; i++) t += byDay[addDays(today, -i)] || 0; return t; };
-  const acute = sum(7), chronic = sum(28) / 4;
+  // The comparison needs history: nothing under two weeks, and a shorter history than four weeks counts only its own days.
+  const first = Object.keys(byDay).filter((d) => d <= today && byDay[d]).sort()[0];
+  const span = first ? Math.min(28, daysBetween(first, today) + 1) : 0;
+  if (span < 14) return null;
+  const acute = sum(7), chronic = (sum(span) / span) * 7;
   if (!chronic) return null;
   const ratio = acute / chronic, high = rulesOf(plan).warn.acwrHigh;
   const taper = comp && comp.days <= TAPER_DAYS;

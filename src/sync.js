@@ -4,7 +4,7 @@
 // wins and the other version is kept in racm_sync_conflicts (it goes into the backup file).
 // Athletes under 18, or with no birth date, and everything about them never leave the device: the owner's rule is no
 // children's data on a server until guardian consent is settled.
-import { readKind, writeKind } from "./storage.js";
+import { readKind, writeKind, damaged, repaired, getRange, clearRecords } from "./storage.js";
 import { qrImage } from "./qr.js";
 import { UPDATED } from "./legal.js";
 
@@ -14,7 +14,7 @@ const KEY = env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
 export const configured = Boolean(URL_ && KEY);
 
 export const KINDS = ["athletes", "sessions", "assessments", "plans", "goals", "progressLogs", "checkIns", "exercises", "goalTemplates", "reviews", "settings"];
-const AUTH = "racm_auth", STATE = "racm_sync", CONFLICTS = "racm_sync_conflicts";
+const AUTH = "racm_auth", STATE = "racm_sync", CONFLICTS = "racm_sync_conflicts", OWNER = "racm_owner"; // OWNER: whose records are on this device
 
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -45,6 +45,7 @@ export const shareable = (lists, today) => {
   const goals = new Set(lists.goals.filter((g) => adults.has(g.athleteId)).map((g) => g.id));
   const ok = (kind, x) => {
     if (kind === "athletes") return adults.has(x.id);
+    if (kind === "exercises" && !x.athleteId) return true; // the coach's library, made for no one archer
     if (kind === "progressLogs" || kind === "checkIns") return goals.has(x.goalId);
     if ("athleteId" in x) return adults.has(x.athleteId);
     return true; // exercises, goal templates, settings
@@ -121,6 +122,7 @@ export const signedIn = () => get(AUTH, null)?.aal === "aal2"; // both steps don
 export const resetting = () => Boolean(get(AUTH, null)?.recovery);
 const here = () => location.href.split("#")[0];
 const keep = (s, extra = {}) => {
+  if (!get(OWNER, "") && get(STATE, {}).user) put(OWNER, get(STATE, {}).user); // a device that synced before this rule
   if (get(STATE, {}).user !== s.user.id) { // another account (or the same email after deleting): compare from scratch,
     put(STATE, { user: s.user.id, base: {} }); // and drop the last archer's coach link so this one doesn't upload into it
     for (const k of ["racm_link", "racm_uploaded", "racm_shared_plans"]) localStorage.removeItem(k);
@@ -234,18 +236,23 @@ const renew = async (a, f) => {
 };
 // everywhere: also ends the sessions on the coach's other devices (a lost phone).
 export const signOut = async (everywhere = false) => {
-  try { await call(`/auth/v1/logout?scope=${everywhere ? "global" : "local"}`, { method: "POST", token: await token() }); } catch { /* offline or expired: forget it here anyway */ }
+  try { await call(`/auth/v1/logout?scope=${everywhere ? "global" : "local"}`, { method: "POST", token: await token() }); }
+  catch (e) {
+    // "Everywhere" is for a lost phone: if the server wasn't reached, say so. A session that is already over still ends here.
+    if (everywhere && (e instanceof TypeError || e.status >= 500 || e.status === 429)) throw e;
+  }
   localStorage.removeItem(AUTH);
   globalThis.dispatchEvent?.(new Event("racm-signed-out"));
 };
-// Away from the app for more than 45 minutes (closed, or in the background): sign in again. The app notes the time
+// Away from the app for more than 12 hours (closed, or in the background): sign in again. The app notes the time
 // every minute while it is open and whenever it is hidden, so a phone that kills the app still leaves a recent time.
-export const AWAY_MS = 45 * 60_000;
+export const AWAY_MS = 12 * 3600_000;
+export const OPEN_SESSION_AWAY_MS = 24 * 3600_000; // an unfinished range session holds the sign-in, up to a day
 const SEEN = "racm_seen";
 export const markSeen = (now = Date.now()) => { try { localStorage.setItem(SEEN, String(now)); } catch { /* storage full */ } };
 export const awayTooLong = (now = Date.now()) => {
   const seen = Number(localStorage.getItem(SEEN));
-  return Boolean(account()) && seen > 0 && now - seen > AWAY_MS; // no time noted yet (first open after this update): stay in
+  return Boolean(account()) && seen > 0 && now - seen > (getRange().live ? OPEN_SESSION_AWAY_MS : AWAY_MS); // no time noted yet (first open after this update): stay in
 };
 
 // Erases this login and, through the database's cascades (migrations/0011), everything the cloud keeps for it.
@@ -257,11 +264,29 @@ export const deleteAccount = async () => {
 };
 // Erases this coach's whole cloud copy: their records, their archers' uploaded sessions, invites and shared plans, and
 // this account's phone subscriptions. The device keeps its data. (Quick notes clear themselves after two days.)
-export const deleteCloudCopy = async () => {
-  const t = await token(), me = get(STATE, {}).user || userId();
-  for (const path of [`records?coach_id=eq.${me}`, `archer_sessions?coach_id=eq.${me}`, `shared_plans?coach_id=eq.${me}`, `invites?coach_id=eq.${me}`, `push_subs?user_id=eq.${me}`])
-    await call(`/rest/v1/${path}`, { method: "DELETE", token: t });
-  forgetBase();
+export const deleteCloudCopy = async (f) => {
+  const t = await token(f), me = get(STATE, {}).user || userId(), at = new Date().toISOString();
+  // A mark goes up first and stays: a coach's other devices then know the records weren't deleted one by one, keep
+  // theirs, and stop syncing until asked. `range` is a kind the database accepts and sync never reads as records.
+  await call("/rest/v1/records?on_conflict=coach_id,kind,id", { method: "POST", body: [{ kind: "range", id: "cleared", data: { at } }], token: t, prefer: "resolution=merge-duplicates,return=minimal" }, f);
+  for (const path of [`records?coach_id=eq.${me}&kind=neq.range`, `archer_sessions?coach_id=eq.${me}`, `shared_plans?coach_id=eq.${me}`, `invites?coach_id=eq.${me}`, `push_subs?user_id=eq.${me}`])
+    await call(`/rest/v1/${path}`, { method: "DELETE", token: t }, f);
+  put(STATE, { ...get(STATE, {}), base: {}, cleared: at, paused: true });
+};
+export const paused = () => Boolean(get(STATE, {}).paused);
+export const resumeSync = () => put(STATE, { ...get(STATE, {}), paused: false });
+
+// This device holds records another account put here. Nothing syncs until the new account takes the device over
+// (its records are erased) or signs out again.
+const hasRecords = () => KINDS.some((k) => k !== "settings" && readKind(k).length > 0);
+export const otherAccount = () => {
+  const owner = get(OWNER, ""), me = userId();
+  return Boolean(role() !== "archer" && owner && me && owner !== me && hasRecords());
+};
+export const takeOver = async () => {
+  await clearRecords();
+  put(STATE, { user: userId(), base: {} });
+  put(OWNER, userId());
 };
 // The next sync compares from scratch: nothing missing here is taken as deleted here. After a restore, records on the
 // coach's other devices are merged back instead of deleted everywhere.
@@ -280,12 +305,38 @@ let running = null;
 // One sync at a time in this tab. shortcut: two open tabs can sync at once; the next sync settles it.
 export const syncNow = (f = fetch, today) => (running ||= runSync(f, today).finally(() => { running = null; }));
 
+// A kind as stored, by record id.
+const byId = (kind, list) => new Map(kind === "settings" ? [["main", { ...list, id: "main" }]] : list.map((x) => [x.id, x]));
+
 const runSync = async (f, today) => {
+  if (otherAccount()) { globalThis.dispatchEvent?.(new Event("racm-owner")); throw Object.assign(new Error("This device holds another account's records"), { code: "other_account" }); }
   const t = await token(f);
-  const lists = Object.fromEntries(KINDS.map((k) => [k, readKind(k)]));
-  const local = shareable(lists, today);
+  if (userId()) put(OWNER, userId());
   const remote = Object.fromEntries(KINDS.map((k) => [k, Object.create(null)]));
-  for (const r of await pullAll(t, f)) if (remote[r.kind]) remote[r.kind][r.id] = r.data;
+  const rows = await pullAll(t, f);
+  for (const r of rows) if (remote[r.kind]) remote[r.kind][r.id] = r.data;
+
+  const mark = rows.find((r) => r.kind === "range" && r.id === "cleared")?.data?.at; // see deleteCloudCopy
+  if (mark && mark !== get(STATE, {}).cleared) {
+    const synced = Object.values(get(STATE, {}).base || {}).some((b) => Object.keys(b).length);
+    put(STATE, { ...get(STATE, {}), base: {}, cleared: mark, paused: synced }); // a device new to this account just carries on
+  }
+  if (paused()) return { sent: 0, received: 0, conflicts: get(CONFLICTS, []).length, paused: true };
+
+  const lists = Object.fromEntries(KINDS.map((k) => [k, readKind(k)])); // reading also finds a list that can't be read
+  // A list that couldn't be read gets the cloud's copy back first, and is forgotten as synced. Only then are the lists
+  // compared: with athletes missing, their records would look private and be replaced in the cloud by empty stubs.
+  for (const kind of damaged()) {
+    if (!KINDS.includes(kind)) { repaired(kind); continue; }
+    const cloud = Object.values(remote[kind]).filter((x) => x?.private !== true);
+    if (kind === "settings") { if (cloud[0]) writeKind(kind, (({ id, ...s }) => s)(cloud[0])); } // eslint-disable-line no-unused-vars
+    else { const here = readKind(kind), have = new Set(here.map((x) => x.id)); writeKind(kind, [...here, ...cloud.filter((x) => !have.has(x.id))]); }
+    const s = get(STATE, { base: {} });
+    put(STATE, { ...s, base: { ...s.base, [kind]: {} } });
+    repaired(kind);
+    lists[kind] = readKind(kind);
+  }
+  const local = shareable(lists, today);
 
   const state = get(STATE, { base: {} });
   const base = { ...state.base };
@@ -303,19 +354,26 @@ const runSync = async (f, today) => {
     const p = plan(local[kind], remote[kind], was);
     for (const id of p.conflicts) kept.push({ kind, id, data: remote[kind][id], at: new Date().toISOString() });
 
-    const rows = p.push.map((id) => ({ kind, id, data: local[kind][id] }));
-    for (let i = 0; i < rows.length; i += 200) {
-      await call("/rest/v1/records?on_conflict=coach_id,kind,id", { method: "POST", body: rows.slice(i, i + 200), token: t, prefer: "resolution=merge-duplicates,return=minimal" }, f);
+    const up = p.push.map((id) => ({ kind, id, data: local[kind][id] }));
+    for (let i = 0; i < up.length; i += 200) {
+      await call("/rest/v1/records?on_conflict=coach_id,kind,id", { method: "POST", body: up.slice(i, i + 200), token: t, prefer: "resolution=merge-duplicates,return=minimal" }, f);
     }
     for (const id of p.drop) await call(`/rest/v1/records?kind=eq.${kind}&id=eq.${encodeURIComponent(id)}`, { method: "DELETE", token: t }, f);
-    sent += rows.length + p.drop.length;
+    sent += up.length + p.drop.length;
 
-    if (p.take.length || p.remove.length) {
-      changedHere += p.take.length + p.remove.length;
+    // A record saved here while the network was busy stays. Its old base stays too, so the next sync sees both sides
+    // changed: this device wins and the cloud's version is kept aside.
+    const incoming = [...p.take, ...p.remove];
+    const before = byId(kind, incoming.length ? lists[kind] : []), now = byId(kind, incoming.length ? readKind(kind) : []);
+    const moved = new Set(incoming.filter((id) => JSON.stringify(now.get(id)) !== JSON.stringify(before.get(id))));
+    for (const id of moved) { if (was[id]) p.next[id] = was[id]; else delete p.next[id]; }
+    const take = p.take.filter((id) => !moved.has(id)), remove = p.remove.filter((id) => !moved.has(id));
+    if (take.length || remove.length) {
+      changedHere += take.length + remove.length;
       if (kind === "settings") writeKind(kind, (({ id, ...s }) => s)(remote.settings.main)); // eslint-disable-line no-unused-vars
       else {
-        const gone = new Set([...p.take, ...p.remove]);
-        writeKind(kind, [...readKind(kind).filter((x) => !gone.has(x.id)), ...p.take.map((id) => remote[kind][id])]); // read again: the coach may have saved something while the network was busy
+        const gone = new Set([...take, ...remove]);
+        writeKind(kind, [...readKind(kind).filter((x) => !gone.has(x.id)), ...take.map((id) => remote[kind][id])]); // read again: the coach may have saved something while the network was busy
       }
     }
     base[kind] = p.next;
