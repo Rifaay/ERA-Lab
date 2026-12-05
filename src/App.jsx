@@ -179,7 +179,7 @@ export default function App({ tr, lang, setLang, open }) {
               <div className="screen">
                 <h2>{selected.name}</h2>
                 <div className="card"><p>{tr.live.ownPhone.replace("{name}", selected.name)}</p>
-                  <div className="btn-row" style={{ marginTop: 12 }}><button className="btn-primary" onClick={() => go("live")}>{tr.live.watch}</button><button className="btn-ghost" onClick={() => setSelectedId("")}>{tr.live.someoneElse}</button></div></div>
+                  <div className="btn-row" style={{ marginTop: 12 }}><button className="btn-primary" onClick={() => go("live")}>{tr.live.watch}</button></div></div>
               </div>
             )}
             {screen === "dashboard" && <CoachDashboard   tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onPlan={openPlan} onGo={(id, to) => { setSelectedId(id); go(to); }} onNew={newArcher} onLive={() => go("live")} onAll={() => go("roster")} />}

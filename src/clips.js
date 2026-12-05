@@ -18,10 +18,11 @@ export const clipName = (archerName, at, mime) => {
 
 // The review record a phone clip starts with. It is the same record the Labeller writes, so Statistics, the archer
 // screen and the computer's full analysis all read it; `quick` marks tags made on the phone.
+// No athlete: a free clip. It keeps an empty athleteId (so it never syncs) and the mark that stops anything filling it in.
 export const quickReview = ({ id, athlete, at, shot = null }) => {
   const d = new Date(at);
   return {
-    id, athleteId: athlete.id, athlete: athlete.name, date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    id, athleteId: athlete?.id || "", athlete: athlete?.name || "", ...(!athlete && { free: true }), date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
     cameraAngle: "", verdict: null, faults: [], notes: "", holdS: null, phasesMarked: 0, shot, savedAt: new Date(at).toISOString(), quick: true,
   };
 };

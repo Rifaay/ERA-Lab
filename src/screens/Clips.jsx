@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { getAthletes, getReviews, saveReview, deleteReview, getSessions, getRange } from "../storage";
+import { getAthletes, getReviews, saveReview, deleteReview, getSessions, getRange, saveRange } from "../storage";
 import { FAULTS, quickReview, suggestShot, arrowChoices } from "../clips";
-import { listClips, getClip, putClip, deleteClip, updateClip, hasClipStore } from "../clipStore";
+import { saveFilmed } from "../saveFilmed";
+import Recorder from "../Recorder";
+import Sheet, { closeSheet } from "../Sheet";
+import { Who } from "./Range";
+import { listClips, listSnaps, getClip, putClip, deleteClip, updateClip, hasClipStore } from "../clipStore";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import Scorecard from "./Scorecard";
@@ -10,7 +14,7 @@ import { localize } from "../digits";
 import { useApp } from "../context";
 import QuickTag from "../QuickTag";
 import Icon from "../icons";
-import { setUi } from "../ui";
+import { getUi, setUi } from "../ui";
 import SwipeRow from "../SwipeRow";
 import { isoDay } from "../stats";
 
@@ -75,7 +79,11 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
   const athletes = getAthletes();
   const athlete = athletes.find((a) => a.id === selectedId);
   const [clips, setClips] = useState(() => (hasClipStore() ? null : []));
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(() => getUi().openClip || null); // set when saving or giving a clip changed whose are listed
+  useEffect(() => { if (getUi().openClip) setUi({ openClip: "" }); }, []);
+  const [asking, setAsking] = useState(false); // "who are you filming?"
+  const [filming, setFilming] = useState(null); // { athlete } while the camera is up; athlete null: a free clip
+  const [onlyFree, setOnlyFree] = useState(() => !selectedId && !!getUi().freeClips);
   const [space, setSpace] = useState(null);
   const [busy, setBusy] = useState(false);
   const [, setTick] = useState(0); // review records live in storage; this re-reads them after a change
@@ -91,7 +99,10 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
   }, []);
 
   const reviews = Object.fromEntries(getReviews().map((r) => [r.id, r]));
-  const mine = (clips || []).filter((x) => !athlete || x.athleteId === selectedId); // no archer chosen: everyone's clips
+  const hasFree = (clips || []).some((x) => x.free), free = onlyFree && !athlete && hasFree;
+  const mine = (clips || []).filter((x) => (athlete ? x.athleteId === selectedId : !free || x.free)); // no archer chosen: everyone's clips
+  // Whose clips are listed. Choosing another archer remounts this screen, so what must outlast that is kept in ui.
+  const showWhose = (id, justFree = false) => { setUi({ freeClips: justFree }); setOnlyFree(justFree); setSelectedId(id); };
   const withClips = athletes.filter((a) => (clips || []).some((x) => x.athleteId === a.id));
   const isDone = (x) => { const rv = reviews[x.id]; return !!(rv && (rv.verdict || rv.faults?.length || rv.phasesMarked)); };
   const todo = mine.filter((x) => !isDone(x)).length;
@@ -108,6 +119,30 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
     const rv = reviews[clip.id];
     if (rv && !rv.shot && !rv.verdict && !rv.faults.length) deleteReview(rv.id); // an empty record goes with its video
     setOpen(null); load();
+  };
+
+  // The pick stays here, not in the selected archer: changing that remounts this screen and would drop the camera.
+  const pickFilmed = (a) => { setFilming({ athlete: a }); closeSheet(); };
+  const filmed = async (rec) => {
+    const { athlete: a } = filming;
+    setFilming(null);
+    let id;
+    try { id = await saveFilmed(a, rec); } catch (e) { window.alert(`${tr.range.clipFailed}\n${e.message}`); return; }
+    const range = getRange(); // their session open in the Range: the clip waits for the next arrow, as it does there
+    if (a && range.live?.athlete_id === a.id) saveRange({ ...range, live: { ...range.live, pendingClip: id } });
+    if (athlete ? athlete.id !== a?.id : free && a) { setUi({ openClip: id }); showWhose(a?.id || ""); return; } // this list would hide it
+    await load(); setOpen(id);
+  };
+  // A free clip given to an archer: it is theirs from here on. Its file name keeps "Free": the name is its key.
+  const assign = async (clip, athleteId) => {
+    const a = athletes.find((x) => x.id === athleteId), rv = reviews[clip.id];
+    if (!a) return;
+    await updateClip(clip.id, { athleteId: a.id, free: false });
+    const { free: _, ...rest } = rv || quickReview({ id: clip.id, athlete: a, at: clip.recordedAt }); // eslint-disable-line no-unused-vars
+    saveReview({ ...rest, athleteId: a.id, athlete: a.name, savedAt: new Date().toISOString() });
+    for (const snap of await listSnaps()) if (snap.clipId === clip.id) await updateClip(snap.id, { athleteId: a.id }); // stills taken from it, for their report
+    if (free) { setUi({ openClip: clip.id }); showWhose(a.id); return; }
+    await load();
   };
 
   // This archer's range sessions, the one being shot now included, and the arrows that already have a clip.
@@ -176,15 +211,23 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
     <div className="screen clips">
       <h2>{c.title}</h2>
       <div className="clips-actions">
-        <button className="btn-primary" onClick={() => onGo("range")}><span className="rec-dot" />{c.record}</button>
+        <button className="btn-primary" onClick={() => setAsking(true)}><span className="rec-dot" />{c.record}</button>
         <button className="btn-ghost" disabled={busy || !athlete} onClick={() => fileRef.current.click()}><Icon name="import" size={18} />{busy ? c.importing : c.import}</button>
         <input ref={fileRef} type="file" accept="video/*,.mp4,.mov,.m4v,.webm" multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) importFiles(f); }} />
       </div>
       <small className="muted">{athlete ? c.importHint : c.pickToImport}</small>
-      {withClips.length > 0 && (
+      {asking && <Sheet label={c.whoFilm} closeLabel={c.close} lang={lang} onClosed={() => setAsking(false)}>
+        <h3>{c.whoFilm}</h3>
+        <Who label={c.whoFilm} selectedId="" onPick={(id) => pickFilmed(athletes.find((a) => a.id === id))} />
+        <button type="button" className="btn-ghost rg-wide" onClick={() => pickFilmed(null)}>{c.freeLong}</button>
+        <p className="muted">{c.freeHint}</p>
+      </Sheet>}
+      {filming && <Recorder tr={tr} onDone={filmed} onClose={() => setFilming(null)} />}
+      {(withClips.length > 0 || hasFree) && (
         <div className="clips-who" role="tablist" aria-label={c.whose}>
-          <button role="tab" aria-selected={!athlete} className={!athlete ? "on" : ""} onClick={() => setSelectedId("")}>{c.everyone}</button>
-          {withClips.map((a) => <button key={a.id} role="tab" aria-selected={a.id === selectedId} className={a.id === selectedId ? "on" : ""} onClick={() => setSelectedId(a.id)}>{a.name.split(/\s+/)[0]}</button>)}
+          <button role="tab" aria-selected={!athlete && !free} className={!athlete && !free ? "on" : ""} onClick={() => showWhose("")}>{c.everyone}</button>
+          {withClips.map((a) => <button key={a.id} role="tab" aria-selected={a.id === selectedId} className={a.id === selectedId ? "on" : ""} onClick={() => showWhose(a.id)}>{a.name.split(/\s+/)[0]}</button>)}
+          {hasFree && <button role="tab" aria-selected={free} className={free ? "on" : ""} onClick={() => showWhose("", true)}>{c.free}</button>}
         </div>
       )}
 
@@ -216,7 +259,7 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
                   <span className="clip-thumb" aria-hidden="true"><Icon name="play" size={18} /><small>{Math.floor(x.durationS / 60)}:{String(Math.round(x.durationS % 60)).padStart(2, "0")}</small></span>
                   <span className="clip-what">
                     <b>{rv?.shot?.whole ? fill(c.wholeEnd, rv.shot) : rv?.shot ? fill(c.endArrow, { end: rv.shot.end, n: rv.shot.arrow }) : c.noArrow}</b>
-                    <small>{!athlete && `${athletes.find((a) => a.id === x.athleteId)?.name || ""} · `}{when(x.recordedAt)} · {mb(x.size)} MB{!x.savedOut && ` · ${c.onlyHere}`}</small>
+                    <small>{!athlete && `${x.free ? c.free : athletes.find((a) => a.id === x.athleteId)?.name || ""} · `}{when(x.recordedAt)} · {mb(x.size)} MB{!x.savedOut && ` · ${c.onlyHere}`}</small>
                     {tagged ? <small className="clip-tags">{rv.verdict === "good" ? c.good : rv.faults.map((f) => tr.quick.faults[FAULTS.indexOf(f)] || f).join(", ") || c.fault}</small> : <small className="clip-tags none">{c.untagged}</small>}
                   </span>
                   {rv?.shot?.score != null && <span className={`clip-badge ${rv?.verdict || "none"}`}>{rv.shot.score}</span>}
@@ -231,7 +274,15 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
                         <button className="btn-primary small" onClick={() => link(x.id, x.suggest)}><Icon name="check" size={16} />{c.confirm}</button>
                       </div>
                     )}
-                    {rv && (() => {
+                    {x.free && (
+                      <label className="clip-link">{c.giveTo}
+                        <select value="" onChange={(e) => assign(x, e.target.value)}>
+                          <option value="">{c.free}</option>
+                          {athletes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                        </select>
+                      </label>
+                    )}
+                    {rv && !x.free && (() => {
                       const choices = choicesFor(x);
                       return (
                         <label className="clip-link">{c.linkTo}

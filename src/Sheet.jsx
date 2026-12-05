@@ -1,0 +1,33 @@
+// A panel that rises from the bottom (from the side on a computer), above everything on the page.
+import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+
+// The phone's Back gesture closes what is on top (a sheet, then an inner view), not the whole screen.
+// eslint-disable-next-line react-refresh/only-export-components
+export function useBackLayer(layer, onClosed) {
+  const closed = useRef(onClosed);
+  useEffect(() => { closed.current = onClosed; });
+  useEffect(() => {
+    if (!layer) return;
+    if (history.state?.layer !== layer) history.pushState({ ...history.state, layer }, "");
+    const pop = (e) => { if (e.state?.layer !== layer) closed.current(); };
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, [layer]);
+}
+
+// Closing by a button goes through Back too, so the history entry the sheet added is used up.
+// eslint-disable-next-line react-refresh/only-export-components
+export const closeSheet = () => history.back();
+
+export default function Sheet({ label, closeLabel, lang, onClosed, children }) {
+  useBackLayer("sheet", onClosed);
+  const typing = useRef(false);
+  return createPortal(<div className="pz-sheet-wrap" role="dialog" aria-label={label} dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
+    {/* With the keyboard up, a tap outside only puts the keyboard away; the next one closes. */}
+    <button type="button" className="pz-scrim" aria-label={closeLabel}
+      onPointerDown={() => { typing.current = Boolean(document.activeElement?.matches("input, textarea, select")); }}
+      onClick={() => { if (!typing.current) return closeSheet(); typing.current = false; document.activeElement?.blur(); }} />
+    <div className="pz-sheet"><span className="pz-grip" aria-hidden="true" />{children}</div>
+  </div>, document.body);
+}

@@ -384,3 +384,9 @@ test("a damaged athlete list is restored before anything else is compared, so th
   assert.deepEqual([c.rows.get("sessions/s1").data.private, c.rows.get("athletes/a1").data.name], [undefined, "Adult Archer"]);
   assert.deepEqual([st.getAthletes().map((a) => a.id), st.getSessions().map((x) => x.id)], [["a1"], ["s1"]]);
 });
+
+test("a free clip's record never leaves the device", () => {
+  const empty = { athletes: [adult], sessions: [], assessments: [], goals: [], progressLogs: [], checkIns: [], plans: [], exercises: [], goalTemplates: [], settings: {} };
+  const out = shareable({ ...empty, reviews: [{ id: "c.mp4", athleteId: "", free: true }] }, new Date(today));
+  assert.deepEqual(Object.keys(out.reviews), []);
+});

@@ -1,7 +1,7 @@
 // Run with: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { archerOf, reviewFromLabels, reviewFacts } from "./review.js";
+import { archerOf, reviewFromLabels, mergeReview, reviewFacts } from "./review.js";
 
 const athletes = [{ id: "a", name: "Test Archer A" }, { id: "b", name: "Test Archer B" }];
 const sessions = [{ athleteId: "b", range: { session_id: "S1" } }];
@@ -42,4 +42,10 @@ test("review facts count clips, faults and the most common fault for one archer"
   const f = reviewFacts(all, "a");
   assert.deepEqual([f.count, f.faulty, f.topFault, f.avgHold, f.last.id], [3, 2, { name: "Plucked release", count: 2 }, 2.5, "2"]);
   assert.deepEqual([reviewFacts(all, "c").count, reviewFacts(all, "c").topFault], [0, null]);
+});
+
+test("analysing a free clip does not hand it to the archer on screen", () => {
+  const prev = { id: "c.mp4", athleteId: "", athlete: "", free: true, faults: [], notes: "", verdict: null, shot: null };
+  const m = mergeReview(prev, { id: "c.mp4", athleteId: "a1", athlete: "Test Archer", faults: [], notes: "", verdict: null, shot: null });
+  assert.deepEqual([m.athleteId, m.athlete, m.free], ["", "", true]);
 });

@@ -55,3 +55,9 @@ test("a clip from another camera finds its arrow by time, shot by shot or end by
   assert.equal(arrowChoices(sessions, "a1", new Date("2027-01-15T10:00").getTime()).length, 4);
 });
 
+
+test("a free clip belongs to no archer on the roster and says so", () => {
+  const r = quickReview({ id: "c.mp4", athlete: null, at: Date.now() });
+  assert.deepEqual([r.athleteId, r.athlete, r.free], ["", "", true]);
+  assert.equal(quickReview({ id: "d.mp4", athlete: { id: "a1", name: "Test Archer" }, at: Date.now() }).free, undefined);
+});

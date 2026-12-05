@@ -30,7 +30,7 @@ export function reviewFromLabels(labels, ctx) {
 // leave out: the phone's verdict, faults and note when the computer added none, its arrow link, its archer.
 export const mergeReview = (prev, next) => !prev ? next : {
   ...prev, ...next,
-  athleteId: prev.athleteId || next.athleteId, shot: next.shot || prev.shot,
+  athleteId: prev.free ? "" : prev.athleteId || next.athleteId, ...(prev.free && { athlete: "" }), shot: next.shot || prev.shot,
   verdict: next.verdict ?? prev.verdict, faults: next.faults?.length ? next.faults : prev.faults, notes: next.notes || prev.notes,
 };
 

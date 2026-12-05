@@ -3,8 +3,8 @@ import { getAthletes, getRange, saveRange, saveSession, getReviews, saveReview, 
 import { dayFilled } from "../plan";
 import { isoDay } from "../stats";
 import { dropUpload } from "../archer";
-import { putClip } from "../clipStore";
-import { clipName, quickReview, shotOf, refreshShots } from "../clips";
+import { saveFilmed } from "../saveFilmed";
+import { shotOf, refreshShots } from "../clips";
 import Recorder from "../Recorder";
 import QuickTag from "../QuickTag";
 import { useApp } from "../context";
@@ -53,18 +53,28 @@ function Scale({ n, value, onChange }) {
   );
 }
 
-function Choice({ values, labels, value, onChange }) {
+function Choice({ values, labels, names, value, onChange, className = "" }) {
   return (
-    <div className="rg-chips">
+    <div className={`rg-chips ${className}`}>
       {values.map((v, i) => (
-        <button key={v} type="button" className={`chip ${value === v ? "active" : ""}`} aria-pressed={value === v} onClick={() => onChange(value === v ? "" : v)}>{labels[i]}</button>
+        <button key={v} type="button" className={`chip ${value === v ? "active" : ""}`} aria-pressed={value === v} aria-label={names?.[i]} onClick={() => onChange(value === v ? "" : v)}>{labels[i]}</button>
       ))}
     </div>
   );
 }
 
-// "Who's shooting?": every archer, those with training planned today first. The coach's app only.
-function Who({ label, selectedId, onPick }) {
+// A target face drawn small, so it is picked by its look rather than read.
+function FaceMark({ face }) {
+  const n = rings(face), spots = spotsOf(face);
+  return (
+    <svg viewBox="-12 -12 24 24" aria-hidden="true">
+      {(spots > 1 ? [-8, 0, 8] : [0]).map((y) => Array.from({ length: n }, (_, i) => <circle key={`${y} ${i}`} cy={y} r={(spots > 1 ? 3.8 : 11.5) * (n - i) / n} fill={RING_FILL[10 - n + i]} />))}
+    </svg>
+  );
+}
+
+// "Who's shooting?" (and "who are you filming?"): every archer, those with training planned today first. The coach's app only.
+export function Who({ label, selectedId, onPick }) {
   const iso = isoDay(new Date()), year = +iso.slice(0, 4);
   const today = new Set(getPlans().filter((p) => p.year === year && dayFilled(p.days?.[iso])).flatMap((p) => p.archers));
   const list = getAthletes().sort((a, b) => Number(today.has(b.id)) - Number(today.has(a.id)) || a.name.localeCompare(b.name));
@@ -251,12 +261,9 @@ export default function Range({ tr, lang, selectedId }) {
   // A finished clip is stored on the phone at once, then waits for the next arrow plotted (or re-scored).
   const clipDone = async ({ blob, mime, recordedAt, durationS }) => {
     setFilming(false);
-    const id = clipName(athlete.name, recordedAt, mime);
-    try {
-      await putClip({ id, athleteId: athlete.id, blob, mime, size: blob.size, durationS, recordedAt, savedOut: false });
-    } catch (e) { window.alert(`${r.clipFailed}\n${e.message}`); return; }
-    navigator.storage?.persist?.(); // ask the browser not to clear ERA Lab's storage when the phone runs low
-    saveReview(quickReview({ id, athlete, at: recordedAt }));
+    let id;
+    try { id = await saveFilmed(athlete, { blob, mime, recordedAt, durationS }); }
+    catch (e) { window.alert(`${r.clipFailed}\n${e.message}`); return; }
     change((s) => { s.pendingClip = id; });
     say(r.clipWaiting);
   };
@@ -343,14 +350,15 @@ export default function Range({ tr, lang, selectedId }) {
     </>
   );
 
+  const last = getRange().setups?.[selectedId], same = !!last && ["distance", "face", "perEnd", "type"].every((k) => last[k] === setup[k]);
   if (step === "setup") return (
-    <div className="screen" key={step}>
+    <div className="screen rg-setup-screen" key={step}>
       {header}
       {!archer && <div className="rg-who-wrap"><label className="rg-who-label">{r.who}</label><Who label={r.who} selectedId={selectedId} onPick={setSelectedId} /></div>}
       <div className="card">
-        <div className="form">
+        <div className="form rg-setup">
           <div><label>{r.distance}</label><Pick values={["18", "30", "50", "70", "90"]} value={setup.distance} onChange={(v) => set("distance", v)} max={150} other={r.other} /></div>
-          <div><label>{r.face}</label><Choice values={FACES} labels={FACES.map((f) => r.faces[f])} value={setup.face} onChange={(v) => v && set("face", v)} /></div>
+          <div><label>{r.face}</label><Choice className="rg-faces" values={FACES} names={FACES.map((f) => r.faces[f])} labels={FACES.map((f) => <><FaceMark face={f} /><small>{r.faceShort[f]}</small></>)} value={setup.face} onChange={(v) => v && set("face", v)} /></div>
           <div><label>{r.perEnd}</label><Pick values={["3", "6"]} value={setup.perEnd} onChange={(v) => set("perEnd", v)} max={12} other={r.other} /></div>
           <div><label>{r.type}</label><Choice values={TYPES} labels={tr.session.types} value={setup.type} onChange={(v) => v && set("type", v)} /></div>
         </div>
@@ -394,7 +402,10 @@ export default function Range({ tr, lang, selectedId }) {
         </div>
       </details>
 
-      <button className="btn-primary rg-wide" onClick={start}>{r.start}</button>
+      <div className="rg-startbar">
+        <p>{same && <b>{r.sameAsLast} · </b>}{fill(r.setupLine, { d: setup.distance, face: r.faceShort[setup.face] || setup.face, n: setup.perEnd, type: tr.session.types[TYPES.indexOf(setup.type)] || setup.type })}</p>
+        <button className="btn-primary rg-wide" onClick={start}>{r.start}</button>
+      </div>
     </div>
   );
 
@@ -463,63 +474,71 @@ export default function Range({ tr, lang, selectedId }) {
     );
   }
 
+  // The strip, the whole face, Miss and Undo fit a phone screen without scrolling; on a computer the face has its own column.
   return (
-    <div className="screen" key={step}>
-      {header}
-      <div className="rg-endbar">
-        <button aria-label={r.prevEnd} disabled={view === 0} onClick={() => { setView(view - 1); setPick(null); }}><Icon name="prev" /></button>
-        <b>{r.end} {e.end}</b>
-        <button aria-label={r.nextEnd} onClick={nextEnd}><Icon name="next" /></button>
-        <span className="rg-tot">{endSum(e)}<small>{r.total} {live.ends.reduce((t, x) => t + endSum(x), 0)}</small></span>
+    <div className={`screen rg-plot ${live.tuning ? "tuning" : ""}`} key={step}>
+      <h2 className="sr-only">{r.title}</h2>
+      <div className="rg-board">
+        <div className="rg-top">
+          <div className="rg-endbar">
+            <button aria-label={r.prevEnd} disabled={view === 0} onClick={() => { setView(view - 1); setPick(null); }}><Icon name="prev" /></button>
+            <b>{r.end} {e.end}</b>
+            <button aria-label={r.nextEnd} onClick={nextEnd}><Icon name="next" /></button>
+            <span className="rg-tot">{endSum(e)}<small>{r.total} {live.ends.reduce((t, x) => t + endSum(x), 0)}</small></span>
+          </div>
+          <div className="rg-arrows">
+            {e.arrows.map((a, i) => (
+              <button key={i} type="button" className={`rg-arrow ${a.score == null ? "ring-none" : `ring-${ringOf(a.score)}`} ${i === pick ? "on" : ""}`} aria-pressed={i === pick} aria-label={`${r.end} ${e.end}, A${a.arrow}: ${a.score ?? ""}`} onClick={() => setPick(pick === i ? null : i)}>{a.score ?? "·"}</button>
+            ))}
+          </div>
+          {/* "how": only the press-and-slide instruction, which a short phone drops once the first arrow is in */}
+          <p className={`rg-hint ${pick == null && e.arrows.length < per && live.ends.some((x) => x.arrows.length) ? "how" : ""}`} role="status">
+            {pick != null ? fill(r.hintPicked, { n: e.arrows[pick].arrow })
+              : e.arrows.length >= per ? (live.tuning ? tr.tuning.roundFull : fill(r.hintFull, { n: e.end, m: e.end + 1 }))
+              : fill(r.hintPlot, { n: e.arrows.length + 1, per })}
+          </p>
+          {live.tuning && <ShaftPicker tr={tr} s={live} end={e} picked={pick != null ? e.arrows[pick] : null}
+            onPick={(kind) => change((s) => { if (pick != null) s.ends[view].arrows[pick].kind = kind; else s.shaft = kind; })} />}
+        </div>
+        <div className="rg-field">
+          <Target face={face} label={r.faces[face] || face} zoomOut={r.zoomOut} arrows={e.arrows} pick={pick} onHit={hit} />
+          <div className="rg-row3">
+            <button className="btn-ghost" onClick={() => hit({ score: "M" })}>{r.miss}</button>
+            <button className="btn-ghost" onClick={undo}>{r.undo}</button>
+            <button className={`btn-ghost ${pad ? "active" : ""}`} aria-expanded={pad} onClick={() => setPad(!pad)}>{r.scoreOnly}</button>
+          </div>
+          {pad && <div className="rg-pad">{scoreKeys(face).map((k) => <button key={k} className="btn-ghost" onClick={() => hit({ score: k })}>{k}</button>)}</div>}
+        </div>
+        <div className="rg-side">
+          {!live.tuning && <div className="rg-film">
+            <button className="btn-ghost rg-rec" onClick={() => setFilming(true)}><span className="dot" />{live.pendingClip ? r.recordAgain : r.record}</button>
+            {live.pendingClip && (
+              <p className="rg-pending" role="status">{r.clipWaitingLong}
+                <button className="link-btn" onClick={() => change((s) => { delete s.pendingClip; })}>{r.dontLink}</button></p>
+            )}
+          </div>}
+          {tagId && <QuickTag key={tagId} id={tagId} tr={tr} onClose={() => setTagId(null)} />}
+          {live.tuning && <TuningRound key={e.end} tr={tr} s={live} view={view} onChanges={(list) => change((s) => { s.ends[view].changes = list; })} onNext={nextEnd} />}
+          <details className="card rg-fold">
+            <summary>{r.details}</summary>
+            <h3>{!shown ? r.lastArrow : pick != null ? fill(r.pickedArrow, { n: shown.arrow }) : `${r.lastArrow} (A${shown.arrow})`}</h3>
+            <div className="form">
+              <div><label>{r.feel}</label><Scale n={5} value={shown?.feel ?? null} onChange={(v) => shown && change((s) => { s.ends[view].arrows[shownIndex].feel = v; })} /></div>
+              <label>{r.arrowNote}<input value={shown?.notes ?? ""} disabled={!shown} placeholder={r.arrowNotePh} onChange={(ev) => change((s) => { s.ends[view].arrows[shownIndex].notes = ev.target.value; })} /></label>
+            </div>
+            <h3 className="rg-endhead">{r.thisEnd}</h3>
+            <div className="form">
+              <div><label>{r.endFocus}</label><Scale n={5} value={e.focus} onChange={(v) => change((s) => { s.ends[view].focus = v; })} /></div>
+              <div><label>{r.routine}</label><Choice values={ROUTINES} labels={r.routines} value={e.routine || ""} onChange={(v) => change((s) => { s.ends[view].routine = v || null; })} /></div>
+              <label>{r.endNote}<input value={e.notes} onChange={(ev) => change((s) => { s.ends[view].notes = ev.target.value; })} /></label>
+              {!archer && !live.tuning && <EndVideo tr={tr} athlete={athlete} sessionId={live.session_id} end={e.end} />}
+            </div>
+          </details>
+          <button className="btn-primary rg-wide" onClick={() => setStep("review")}>{r.finish}</button>
+          <button className="btn-ghost danger rg-wide" onClick={discard}>{r.discard}</button>
+        </div>
       </div>
-      <div className="rg-arrows">
-        {e.arrows.map((a, i) => (
-          <button key={i} type="button" className={`rg-arrow ${a.score == null ? "ring-none" : `ring-${ringOf(a.score)}`} ${i === pick ? "on" : ""}`} aria-pressed={i === pick} aria-label={`${r.end} ${e.end}, A${a.arrow}: ${a.score ?? ""}`} onClick={() => setPick(pick === i ? null : i)}>{a.score ?? "·"}</button>
-        ))}
-      </div>
-      <p className="rg-hint" role="status">
-        {pick != null ? fill(r.hintPicked, { n: e.arrows[pick].arrow })
-          : e.arrows.length >= per ? (live.tuning ? tr.tuning.roundFull : fill(r.hintFull, { n: e.end, m: e.end + 1 }))
-          : fill(r.hintPlot, { n: e.arrows.length + 1, per })}
-      </p>
-      {live.tuning && <ShaftPicker tr={tr} s={live} end={e} picked={pick != null ? e.arrows[pick] : null}
-        onPick={(kind) => change((s) => { if (pick != null) s.ends[view].arrows[pick].kind = kind; else s.shaft = kind; })} />}
-      {!live.tuning && <div className="rg-film">
-        <button className="btn-ghost rg-rec" onClick={() => setFilming(true)}><span className="dot" />{live.pendingClip ? r.recordAgain : r.record}</button>
-        {live.pendingClip && (
-          <p className="rg-pending" role="status">{r.clipWaitingLong}
-            <button className="link-btn" onClick={() => change((s) => { delete s.pendingClip; })}>{r.dontLink}</button></p>
-        )}
-      </div>}
-      <Target face={face} label={r.faces[face] || face} zoomOut={r.zoomOut} arrows={e.arrows} pick={pick} onHit={hit} />
-      {tagId && <QuickTag key={tagId} id={tagId} tr={tr} onClose={() => setTagId(null)} />}
       {filming && <Recorder tr={tr} onDone={clipDone} onClose={() => setFilming(false)} />}
-      <div className="rg-row3">
-        <button className="btn-ghost" onClick={() => hit({ score: "M" })}>{r.miss}</button>
-        <button className="btn-ghost" onClick={undo}>{r.undo}</button>
-        <button className={`btn-ghost ${pad ? "active" : ""}`} aria-expanded={pad} onClick={() => setPad(!pad)}>{r.scoreOnly}</button>
-      </div>
-      {pad && <div className="rg-pad">{scoreKeys(face).map((k) => <button key={k} className="btn-ghost" onClick={() => hit({ score: k })}>{k}</button>)}</div>}
-      {live.tuning && <TuningRound key={e.end} tr={tr} s={live} view={view} onChanges={(list) => change((s) => { s.ends[view].changes = list; })} onNext={nextEnd} />}
-
-      <div className="card">
-        <h3>{!shown ? r.lastArrow : pick != null ? fill(r.pickedArrow, { n: shown.arrow }) : `${r.lastArrow} (A${shown.arrow})`}</h3>
-        <div className="form">
-          <div><label>{r.feel}</label><Scale n={5} value={shown?.feel ?? null} onChange={(v) => shown && change((s) => { s.ends[view].arrows[shownIndex].feel = v; })} /></div>
-          <label>{r.arrowNote}<input value={shown?.notes ?? ""} disabled={!shown} placeholder={r.arrowNotePh} onChange={(ev) => change((s) => { s.ends[view].arrows[shownIndex].notes = ev.target.value; })} /></label>
-        </div>
-      </div>
-      <div className="card">
-        <h3>{r.thisEnd}</h3>
-        <div className="form">
-          <div><label>{r.endFocus}</label><Scale n={5} value={e.focus} onChange={(v) => change((s) => { s.ends[view].focus = v; })} /></div>
-          <div><label>{r.routine}</label><Choice values={ROUTINES} labels={r.routines} value={e.routine || ""} onChange={(v) => change((s) => { s.ends[view].routine = v || null; })} /></div>
-          <label>{r.endNote}<input value={e.notes} onChange={(ev) => change((s) => { s.ends[view].notes = ev.target.value; })} /></label>
-          {!archer && !live.tuning && <EndVideo tr={tr} athlete={athlete} sessionId={live.session_id} end={e.end} />}
-        </div>
-      </div>
-      <button className="btn-primary rg-wide" onClick={() => setStep("review")}>{r.finish}</button>
-      <button className="btn-ghost danger rg-wide" onClick={discard}>{r.discard}</button>
       {note && <div key={note.at} className="rg-toast" role="status">{note.text}</div>}
     </div>
   );

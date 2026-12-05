@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import Sheet, { useBackLayer, closeSheet } from "../Sheet";
 import { getAthletes, getPlanById, getPlans, savePlan, assignArchers, getSessions, getGoals, getExercises, deletePlan, uid } from "../storage";
 import { PHASES, COLORS, MIX, DEFAULT_RULES, rulesOf, autoPlan, compsIn, weekStart, ramadanWeeks, shotByDay, shotByWeek, loadRatio, warnings, dayFilled } from "../plan";
 import { isoDay, planWeek } from "../stats";
@@ -320,33 +320,6 @@ function SeasonChart({ plan, year, lang, pl, comps, nowWeek, onOpen }) {
 // Macrocycle: the season's goal and its phases (painted onto weeks: pick a phase, tap a block's first and last week).
 // Mesocycle: each run of weeks with one phase is a block, with its dates and the goal the coach writes for it.
 // Microcycle: a week opens to its days and its requirements (arrow target, mix, physical and mental sessions).
-// The phone's Back gesture closes what is on top (a day sheet, then an inner view), not the whole planner.
-function useBackLayer(layer, onClosed) {
-  const closed = useRef(onClosed);
-  useEffect(() => { closed.current = onClosed; });
-  useEffect(() => {
-    if (!layer) return;
-    if (history.state?.layer !== layer) history.pushState({ ...history.state, layer }, "");
-    const pop = (e) => { if (e.state?.layer !== layer) closed.current(); };
-    window.addEventListener("popstate", pop);
-    return () => window.removeEventListener("popstate", pop);
-  }, [layer]);
-}
-
-// Closing by a button goes through Back too, so the history entry the sheet added is used up.
-const closeSheet = () => history.back();
-function Sheet({ label, closeLabel, lang, onClosed, children }) {
-  useBackLayer("sheet", onClosed);
-  const typing = useRef(false);
-  return createPortal(<div className="pz-sheet-wrap" role="dialog" aria-label={label} dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
-    {/* With the keyboard up, a tap outside only puts the keyboard away; the next one closes. */}
-    <button type="button" className="pz-scrim" aria-label={closeLabel}
-      onPointerDown={() => { typing.current = Boolean(document.activeElement?.matches("input, textarea, select")); }}
-      onClick={() => { if (!typing.current) return closeSheet(); typing.current = false; document.activeElement?.blur(); }} />
-    <div className="pz-sheet"><span className="pz-grip" aria-hidden="true" />{children}</div>
-  </div>, document.body);
-}
-
 // A day opens as a sheet.
 function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ramadan, goals, edited, today, onPlan, onTouch, onDay, onAuto, onRamadan }) {
   const c = pl.cyc, loc = lang === "ar" ? "ar-EG" : "en-GB";
