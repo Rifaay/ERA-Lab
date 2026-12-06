@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Icon from "../icons";
 import { getAthletes, getAssessments, saveAssessment, uid } from "../storage";
 import { useApp } from "../context";
 import { isoDay } from "../stats";
@@ -19,19 +20,21 @@ const DOMAIN_MAP = {
 };
 
 
-export default function RubricAssessment({ tr, selectedId }) {
+export default function RubricAssessment({ tr, lang, selectedId }) {
   const r = tr.rubric;
   const { setSelectedId } = useApp();
   const athletes = getAthletes();
   const athlete = athletes.find((a) => a.id === selectedId) || null;
   const discipline = athlete?.discipline || "recurve";
 
-  const [tab, setTab] = useState("technical");
+  const [tab, setTabNow] = useState("technical");
+  const [step, setStep] = useState(0); // the one skill on screen, within the domain
   const [date, setDate] = useState(isoDay(new Date()));
   const [scores, setScores] = useState({});
   const [saved, setSaved] = useState(false);
   const [history, setHistory] = useState(() => getAssessments().filter((a) => a.athleteId === selectedId).reverse().slice(0, 5));
 
+  const setTab = (d) => { setTabNow(d); setStep(0); };
   const setScore = (key, val) => setScores((s) => ({ ...s, [key]: val }));
 
   const domainAvg = (domain) => {
@@ -97,31 +100,35 @@ export default function RubricAssessment({ tr, selectedId }) {
           })}
         </div>
 
-        {/* Elements */}
-        <div className="rubric-grid">
-          {elements.map((el) => {
-            const key = `${tab}__${el}`;
-            const cur = scores[key] || 0;
-            return (
-              <div key={el} className="rubric-item">
-                <span className="rubric-label">{(tab === "technical" ? tr.rubric[discipline === "barebow" ? "bareboweElements" : "recurveElements"] : tr.rubric.elements[tab])?.[elements.indexOf(el)] ?? el}</span>
-                <div className="rubric-score">
-                  {[1,2,3,4,5].map((n) => (
-                    <button
-                      key={n}
-                      className={`score-btn ${cur === n ? "selected" : ""}`}
-                      onClick={() => setScore(key, n)}
-                    >{n}</button>
-                  ))}
-                </div>
+        {/* One skill at a time: dots show where you are, Next goes on, the last one saves */}
+        {(() => {
+          const el = elements[step], key = `${tab}__${el}`, cur = scores[key] || 0;
+          const label = (tab === "technical" ? tr.rubric[discipline === "barebow" ? "bareboweElements" : "recurveElements"] : tr.rubric.elements[tab])?.[step] ?? el;
+          const lastDomain = tab === domains[domains.length - 1], last = step === elements.length - 1, final = last && lastDomain;
+          const next = () => { if (!last) setStep(step + 1); else if (!lastDomain) setTab(domains[domains.indexOf(tab) + 1]); };
+          return (
+            <div className="rubric-step">
+              <div className="rubric-dots" role="group" aria-label={`${step + 1} / ${elements.length}`}>
+                {elements.map((e, n) => (
+                  <button key={e} type="button" className={`${n === step ? "on" : ""} ${scores[`${tab}__${e}`] ? "done" : ""}`} aria-label={`${n + 1}`} aria-current={n === step ? "step" : undefined} onClick={() => setStep(n)} />
+                ))}
               </div>
-            );
-          })}
-        </div>
+              <h3 className="rubric-skill">{label}</h3>
+              <div className="rubric-score big">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button key={n} type="button" className={`score-btn ${cur === n ? "selected" : ""}`} aria-pressed={cur === n} onClick={() => setScore(key, n)}>{n}</button>
+                ))}
+              </div>
+              <div className="btn-row rubric-nav">
+                <button type="button" className="btn-ghost" disabled={step === 0} onClick={() => setStep(step - 1)}><Icon name={lang === "ar" ? "next" : "prev"} size={18} />{tr.range.ov.back}</button>
+                {final
+                  ? <button type="button" className="btn-primary" onClick={handleSave}>{r.save}</button>
+                  : <button type="button" className="btn-primary" onClick={next}>{tr.common.next}<Icon name={lang === "ar" ? "prev" : "next"} size={18} /></button>}
+              </div>
+            </div>
+          );
+        })()}
 
-        <div className="btn-row" style={{ marginTop: 12 }}>
-          <button className="btn-primary" onClick={handleSave}>{r.save}</button>
-        </div>
         {saved && <p className="success-msg">{r.saved}</p>}
       </div>
 

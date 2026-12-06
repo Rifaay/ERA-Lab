@@ -11,12 +11,12 @@
 .so-head span { color: var(--g300); font-size: 13px; }
 
 .so-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.so-tiles > div, .so-figs > div { display: grid; align-content: space-between; gap: 2px; min-width: 0; padding: 8px 10px; border: 1.5px solid var(--g200); border-radius: var(--r-md); }
-.so-tiles b, .so-figs b { font: 800 24px/1.1 var(--font-head); font-variant-numeric: tabular-nums; }
+.so-tiles > div, .so-figs > div { display: grid; align-content: space-between; gap: 2px; min-width: 0; padding: 6px 10px; box-shadow: var(--sh); border: 1.5px solid var(--g200); border-radius: var(--r-md); }
+.so-tiles b, .so-figs b { font: 800 20px/1.1 var(--font-head); font-variant-numeric: tabular-nums; }
 .so-tiles small, .so-figs small { color: var(--g600); font-size: 12px; line-height: 1.3; }
 .so-tiles .big { grid-column: 1 / -1; background: var(--black); border-color: var(--black); color: var(--yellow); }
-.so-tiles .big b { font-size: 46px; }
-.so-tiles .big b span { font-size: 22px; color: var(--white); }
+.so-tiles .big b { font-size: 34px; }
+.so-tiles .big b span { font-size: 18px; color: var(--white); }
 .so-tiles .big small { color: var(--g300); }
 
 .so-times { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 0; }

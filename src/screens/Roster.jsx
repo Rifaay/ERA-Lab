@@ -4,7 +4,6 @@ import { roster } from "../insights";
 import { readinessBoard } from "../readiness";
 import { readyText } from "../readinessText";
 import { isoDay } from "../stats";
-import { isLinked } from "../archer";
 import { isAdult } from "../sync";
 import Icon from "../icons";
 
@@ -14,17 +13,17 @@ const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 export default function Roster({ tr, lang, tick, live = [], onOpen, onNew }) {
   const r = tr.roster, h = tr.home;
   const [q, setQ] = useState("");
-  const [show, setShow] = useState("all"); // all | need | linked
-  const { rows, counts, board } = useMemo(() => {
+  const [needOnly, setNeedOnly] = useState(false);
+  const { rows, needN, board } = useMemo(() => {
     const athletes = getAthletes(), sessions = getSessions(), assessments = getAssessments();
     const { need, onTrack } = roster(athletes, { sessions, assessments, goals: getGoals() });
     const all = [...need, ...onTrack];
-    return { board: readinessBoard(athletes, { sessions, assessments, plans: getPlans() }, isoDay(new Date())), rows: all, counts: { all: all.length, need: need.length, linked: all.filter((f) => isLinked(f.athlete.id)).length } };
+    return { board: readinessBoard(athletes, { sessions, assessments, plans: getPlans() }, isoDay(new Date())), rows: all, needN: need.length };
   }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const shooting = new Set(live.map((x) => x.athlete.id));
   const shown = rows.filter((f) => f.athlete.name.toLowerCase().includes(q.trim().toLowerCase())
-    && (show === "all" || (show === "need" ? f.reasons.length : isLinked(f.athlete.id))));
+    && (!needOnly || f.reasons.length));
   const line = (f) => {
     if (shooting.has(f.athlete.id)) return r.live;
     if (f.reasons.length) return null;
@@ -38,20 +37,20 @@ export default function Roster({ tr, lang, tick, live = [], onOpen, onNew }) {
 
   return (
     <div className="screen">
-      <div className="picker-search roster-search">
-        <Icon name="search" size={18} />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={r.search} aria-label={r.search} />
-      </div>
-      <div className="seg roster-filter" role="tablist">
-        {["all", "need", "linked"].map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={show === k} className={show === k ? "active" : ""} onClick={() => setShow(k)}>{fill(r[k], { n: counts[k] })}</button>
-        ))}
+      <div className="roster-bar">
+        <div className="picker-search roster-search">
+          <Icon name="search" size={18} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={r.search} aria-label={r.search} />
+        </div>
+        <button type="button" className={`ibtn need-filter ${needOnly ? "on" : ""}`} aria-pressed={needOnly} aria-label={fill(r.need, { n: needN })} onClick={() => setNeedOnly(!needOnly)}>
+          <Icon name="bell" size={20} />{needN > 0 && <b className="badge" aria-hidden="true">{needN}</b>}
+        </button>
       </div>
       <div className="list">
         {shown.map((f) => (
           <button key={f.athlete.id} className="row" onClick={() => onOpen(f.athlete.id)}>
             <span>
-              <span className="row-name" style={{ display: "block" }}>{f.athlete.name} <span className="stage-tag">S{Number(f.athlete.stage || 0) + 1}</span></span>
+              <span className="row-name" style={{ display: "block" }}>{f.athlete.name} <span className="stage-tag">S{Number(f.athlete.stage || 0) + 1}</span>{f.reasons.length > 0 && <span className="need-dot" aria-hidden="true" />}</span>
               {f.reasons.length ? <span className="row-why">{reason(f.reasons[0])}</span> : <span className={`row-line ${shooting.has(f.athlete.id) ? "live-line" : ""}`}>{line(f)}</span>}
               {ready(f.athlete.id) && <span className="row-line" style={{ display: "block" }}>{ready(f.athlete.id)}</span>}
             </span>

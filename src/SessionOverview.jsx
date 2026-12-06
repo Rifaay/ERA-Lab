@@ -155,13 +155,14 @@ async function savePdf(s, tr, lang) {
   } finally { root.unmount(); host.remove(); }
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
+export const makePdf = async (s, tr, lang) => {
+  try { await savePdf(s, tr, lang); } catch (e) { console.warn("PDF failed", e); window.alert(tr.range.pdfFailed); }
+};
+
 export function PdfButton({ s, tr, lang, className = "btn-primary" }) {
   const [busy, setBusy] = useState(false);
-  const make = async () => {
-    setBusy(true);
-    try { await savePdf(s, tr, lang); } catch (e) { console.warn("PDF failed", e); window.alert(tr.range.pdfFailed); }
-    setBusy(false);
-  };
+  const make = async () => { setBusy(true); await makePdf(s, tr, lang); setBusy(false); };
   return <button type="button" className={className} disabled={busy} onClick={make}><Icon name="download" size={18} />{busy ? tr.range.pdfMaking : tr.range.pdf}</button>;
 }
 

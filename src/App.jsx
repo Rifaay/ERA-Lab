@@ -40,6 +40,7 @@ const STAGES = [
   { key: "review",  icon: "clip",     screens: ["clips", "review"] },
 ];
 const CENTER = "range";
+const HUB_ICON = { archer: "home", session: "list", rubric: "assess", goals: "flag" };
 const HUB = ["archer", "session", "rubric", "goals"]; // one archer's page: one switch between its four views
 const stageOf = (screen) => STAGES.find((s) => s.screens.includes(screen));
 const SCREENS = STAGES.flatMap((s) => s.screens);
@@ -145,7 +146,7 @@ export default function App({ tr, lang, setLang, open }) {
           <span className="brand"><span className="logo-tile"><Logo size={36} /></span><span className="wordmark">ERA LAB</span></span>
           <span className="topbar-spacer" />
           <button className="lang-toggle" onClick={() => setLang(lang === "en" ? "ar" : "en")} aria-label={tr.shell.language}>{tr.langToggle}</button>
-          <button className="icon-btn" onClick={() => go("settings")} aria-label={tr.shell.settings}><Icon name="settings" /></button>
+          <button className="icon-btn" onClick={() => go("settings")} aria-label={tr.shell.settings}><Icon name="cog" /></button>
         </header>
 
         <div className="app-body">
@@ -159,7 +160,7 @@ export default function App({ tr, lang, setLang, open }) {
               <>
                 <div className="backbar"><button className="btn-ghost small" onClick={() => go("roster")}><Icon name="prev" size={16} />{tr.shell.backTo.roster}</button></div>
                 <nav className="hub-nav seg" aria-label={selected.name}>
-                  {HUB.map((s) => <button key={s} className={screen === s ? "active" : ""} aria-current={screen === s ? "page" : undefined} onClick={() => go(s)}>{tr.shell.hub[s]}</button>)}
+                  {HUB.map((s) => <button key={s} className={screen === s ? "active" : ""} aria-current={screen === s ? "page" : undefined} onClick={() => go(s)}><Icon name={HUB_ICON[s]} size={18} /><span>{tr.shell.hub[s]}</span></button>)}
                 </nav>
               </>
             )}
@@ -206,8 +207,8 @@ export default function App({ tr, lang, setLang, open }) {
             {STAGES.map((s) => (
               <button key={s.key} className={`stage-btn ${s.key === CENTER ? "go" : ""} ${stage.key === s.key ? "active" : ""}`}
                 aria-current={stage.key === s.key ? "page" : undefined} onClick={() => goStage(s)}>
-                {s.key === CENTER ? <span className="disc"><Icon name={s.icon} size={26} /></span> : <Icon name={s.icon} size={24} />}
-                {tr.stages[s.key]}
+                {s.key === CENTER ? <span className="disc"><Icon name={s.icon} size={26} />{live.length > 0 && <b className="badge" aria-hidden="true">{live.length}</b>}</span> : <Icon name={s.icon} size={24} />}
+                <span className="lbl">{tr.stages[s.key]}</span>
               </button>
             ))}
           </nav>

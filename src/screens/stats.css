@@ -11,12 +11,12 @@
 
 .st-hero { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; background: var(--black); color: var(--white); border-radius: var(--r-lg); padding: 20px; margin-bottom: 24px; }
 .st-who { font: 600 15px var(--font-body); color: var(--g300); }
-.st-big { display: block; font: 800 clamp(56px, 16vw, 84px)/.95 var(--font-head); color: var(--yellow); font-variant-numeric: tabular-nums; margin-top: 4px; }
+.st-big { display: block; font: 800 clamp(44px, 12vw, 64px)/.95 var(--font-head); color: var(--yellow); font-variant-numeric: tabular-nums; margin-top: 4px; }
 .st-unit { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--g300); }
 .st-unit em { font-style: normal; font: 700 15px var(--font-head); padding: 1px 8px; border-radius: 999px; background: #1f2a1f; color: #7dff9b; }
 .st-unit em.down { background: #2a1f1f; color: #ff9b9b; }
 .st-hero-row { display: flex; gap: 20px; margin-top: 16px; flex-wrap: wrap; }
-.st-hero-row b { display: block; font: 800 26px/1 var(--font-head); font-variant-numeric: tabular-nums; }
+.st-hero-row b { display: block; font: 800 22px/1 var(--font-head); font-variant-numeric: tabular-nums; }
 .st-hero-row span { font-size: 12px; color: var(--g300); }
 .st-vs { margin-top: 12px; font-size: 13px; color: var(--g400); }
 .st-hero-glyph { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 140px; }

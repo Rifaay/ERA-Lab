@@ -85,16 +85,6 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
           <div><small>{t.kActive}</small><b>{fill(t.kOf, { n: rows.filter((f) => f.week > 0).length, total })}</b></div>
           <div><small>{t.kReady}</small><b>{scores.length ? Math.round(scores.reduce((x, y) => x + y, 0) / scores.length) : "–"}</b></div>
         </div>
-        <figure className="db-weeks">
-          <figcaption>{t.weeks}</figcaption>
-          <div dir="ltr">
-            {weeks.map((w) => (
-              <span key={w.end} role="img" aria-label={fill(t.weekBar, { date: shortDate(w.end), n: w.n })}>
-                <em>{w.n || ""}</em><i style={{ height: `${(w.n / top) * 56}px` }} /><small>{shortDate(w.end)}</small>
-              </span>
-            ))}
-          </div>
-        </figure>
 
         <h3>{t.team}</h3>
         <div className="seg db-sort" role="radiogroup" aria-label={t.sort}>
@@ -127,6 +117,17 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
             </div>
           );
         })}
+
+        <figure className="db-weeks">
+          <figcaption>{t.weeks}</figcaption>
+          <div dir="ltr">
+            {weeks.map((w) => (
+              <span key={w.end} role="img" aria-label={fill(t.weekBar, { date: shortDate(w.end), n: w.n })}>
+                <em>{w.n || ""}</em><i style={{ height: `${(w.n / top) * 56}px` }} /><small>{shortDate(w.end)}</small>
+              </span>
+            ))}
+          </div>
+        </figure>
 
         <h3>{t.planned}</h3>
         {planned.map(({ p, d, who }) => (

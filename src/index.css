@@ -210,9 +210,9 @@ button.row:hover .row-name { color: var(--blue); }
 .empty .icon { color: var(--g300); }
 
 /* ── Archer: one archer's cycle ───────────────────────────────── */
-.archer-head { padding: 4px 0 16px; }
+.archer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 4px 0 16px; }
 .archer-head h2 { font-size: clamp(34px, 9vw, 48px); margin-bottom: 4px; }
-.cycle-row { width: 100%; display: grid; grid-template-columns: 76px 1fr auto 20px; gap: 12px; align-items: center; padding: 14px 0; background: none; border: 0; border-top: 1px solid var(--g200); text-align: start; color: var(--black); font: inherit; cursor: pointer; }
+.cycle-row { width: 100%; display: grid; grid-template-columns: 96px 1fr auto 20px; gap: 12px; align-items: center; padding: 14px 0; background: none; border: 0; border-top: 1px solid var(--g200); text-align: start; color: var(--black); font: inherit; cursor: pointer; }
 .cycle-row:last-of-type { border-bottom: 1px solid var(--g200); }
 .cycle-row:hover .cycle-fact { color: var(--blue); }
 .cycle-label { font: 700 15px var(--font-head); text-transform: uppercase; letter-spacing: .06em; color: var(--g600); }
@@ -328,7 +328,7 @@ button.row:hover .row-name { color: var(--blue); }
 @media (max-width: 600px) {
   .week-grid { grid-template-columns: repeat(6, 1fr); }
   .wk-date { display: none; }
-  .cycle-row { grid-template-columns: 64px 1fr auto 18px; gap: 10px; }
+  .cycle-row { grid-template-columns: 88px 1fr auto 18px; gap: 10px; }
 }
 /* Narrow phones: the header still has to hold the logo, the name, the archer, the language and settings. */
 @media (max-width: 430px) {
@@ -828,7 +828,7 @@ button.row:hover .row-name { color: var(--blue); }
 .db-weeks small { font-size: 10px; color: var(--g500); white-space: nowrap; }
 .db-sort { margin-bottom: 4px; }
 .db-row .row-fig { font-size: 22px; }
-.db-meter { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr 3ch; gap: 10px; align-items: center; font-size: 12px; color: var(--g600); }
+.db-meter { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr 38px; gap: 10px; align-items: center; font-size: 12px; color: var(--g600); }
 .db-meter i { height: 10px; background: var(--g100); border-radius: 3px; overflow: hidden; }
 /* Length carries the score; colour only repeats its band, and the number is always written. */
 .db-meter em { display: block; height: 100%; background: var(--blue); transform-origin: left; animation: grow-x var(--t-l) var(--ease-out) both; }
@@ -894,3 +894,82 @@ button.row:hover .row-name { color: var(--blue); }
   .rg-plot .rg-target.spots, .rg-plot.tuning .rg-target.spots { max-width: 100%; }
   .rg-plot.tuning .rg-target.spots > svg:first-of-type, .rg-plot .rg-target.spots > svg:first-of-type { height: max(320px, calc(100dvh - 220px)); }
 }
+
+/* ── The dock, outlined tabs, a little depth ── */
+:root { --sh: 0 1px 2px rgba(0, 0, 0, .16), 0 1px 1px rgba(0, 0, 0, .08); } /* very small: only where an edge alone is faint */
+.chip, .btn-ghost, .subnav button { box-shadow: var(--sh); }
+.subnav button { min-height: 44px; }
+.seg, .st-kinds, .tabs { gap: 2px; padding: 2px; background: var(--black); border-radius: var(--r-md); box-shadow: var(--sh); } /* the black gaps are the dividers, so a wrapped row keeps them too */
+.seg button, .st-kinds button, .tabs .tab { min-height: 48px; padding: 6px 4px; border-radius: calc(var(--r-md) - 2px); background: var(--white); color: var(--black); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.seg button:hover, .st-kinds button:hover, .tabs .tab:hover { background: var(--g100); }
+.seg button.active, .st-kinds button.on, .tabs .tab.active { background: var(--black); color: var(--white); }
+.seg button .icon { flex: none; }
+
+@media (max-width: 899.98px) {
+  :root { --nav-h: 74px; }
+  .stage-nav { display: flex; align-items: center; justify-content: space-between; gap: 2px; height: 58px; margin: 0 8px calc(8px + env(safe-area-inset-bottom)); padding: 0 6px; border-radius: 22px; box-shadow: 0 6px 16px rgba(0, 0, 0, .28); }
+  .stage-btn { flex: 1 1 0; flex-direction: row; gap: 5px; min-width: 44px; height: 44px; border-radius: 15px; transition: flex-grow .22s var(--ease), background-color .22s var(--ease), color .22s var(--ease); }
+  .stage-btn .lbl { max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; transition: max-width .22s var(--ease), opacity .16s var(--ease); }
+  .stage-btn.active:not(.go) { flex-grow: 2.6; background: rgba(255, 255, 255, .14); color: var(--yellow); }
+  .stage-btn.active .lbl { max-width: 90px; opacity: 1; }
+  .stage-btn.go { flex: 0 0 48px; }
+  .stage-btn.go .lbl { display: none; }
+  .stage-btn.go .disc { position: relative; margin-top: 0; width: 48px; height: 48px; box-shadow: 0 0 0 3px var(--black); }
+  .stage-btn.go.active .disc { box-shadow: 0 0 0 3px var(--black), 0 0 0 5px var(--yellow); }
+  .stage-btn .badge { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border-radius: 9px; background: var(--red); color: var(--white); font: 800 11px var(--font-head); box-shadow: 0 0 0 2px var(--black); }
+}
+@media (prefers-reduced-motion: reduce) { .stage-btn, .stage-btn .lbl { transition: none; } }
+@media (min-width: 900px) { .stage-btn .badge { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border-radius: 9px; background: var(--red); color: var(--white); font: 800 11px var(--font-head); } .stage-btn.go .disc { position: relative; } }
+
+/* A row opens on tap; what else it can do sits in one menu */
+.sess-card { padding: 4px 0 2px; }
+.sess-row { display: flex; align-items: center; gap: 4px; }
+.sess-open { flex: 1; min-width: 0; min-height: 56px; display: flex; align-items: center; gap: 10px; padding: 6px 4px; background: none; border: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.sess-open:disabled { cursor: default; }
+.sess-main { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.sess-main b { font: 700 16px var(--font-body); }
+.sess-main small { color: var(--g600); font-size: 13px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sess-score { font: 800 26px/1 var(--font-head); font-variant-numeric: tabular-nums; }
+.sess-score small { font-size: 14px; color: var(--g500); }
+.sess-more { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: var(--white); border: 1.5px solid var(--edge); border-radius: var(--r-md); color: var(--black); box-shadow: var(--sh); cursor: pointer; }
+.menu { z-index: 70; min-width: 210px; padding: 4px; background: var(--white); border: 2px solid var(--black); border-radius: var(--r-md); box-shadow: 0 8px 20px rgba(0, 0, 0, .25); }
+.menu-item { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: var(--r-sm); font: 600 15px var(--font-body); color: var(--black); cursor: pointer; }
+.menu-item[data-active-item] { background: var(--g100); outline: none; }
+.menu-item.danger { color: var(--red); }
+
+/* One archer: four tiles, each with its one number */
+.ibtn { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: var(--white); border: 1.5px solid var(--edge); border-radius: var(--r-md); color: var(--black); box-shadow: var(--sh); cursor: pointer; }
+.ibtn:hover { border-color: var(--black); }
+.ar-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 16px; }
+.ar-tile { min-width: 0; min-height: 92px; display: grid; align-content: space-between; gap: 1px; padding: 8px 10px; text-align: start; background: var(--white); color: var(--black); border: 2px solid var(--black); border-radius: var(--r-md); box-shadow: var(--sh); font: inherit; cursor: pointer; }
+.ar-tile b { font: 800 24px/1 var(--font-head); font-variant-numeric: tabular-nums; }
+.ar-tile span { font: 700 13px var(--font-head); text-transform: uppercase; letter-spacing: .04em; }
+.ar-tile small { font-size: 12px; line-height: 1.25; color: var(--g600); overflow-wrap: anywhere; }
+.ar-tile.dark { background: var(--black); color: var(--yellow); }
+.ar-tile.dark small { color: var(--g300); }
+.ar-tile.warn small { color: var(--red-text); font-weight: 600; }
+.ar-tile.dark.warn small { color: var(--yellow); }
+.ar-tile:hover { border-color: var(--blue); }
+@media (min-width: 900px) { .ar-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Archers list: search with one "needs you" filter beside it */
+.roster-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.roster-bar .roster-search { flex: 1; min-width: 0; margin-bottom: 0; }
+.need-filter { position: relative; }
+.need-filter.on { background: var(--black); color: var(--white); border-color: var(--black); }
+.need-filter .badge { position: absolute; top: -5px; inset-inline-end: -5px; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border-radius: 9px; background: var(--red); color: var(--white); font: 800 11px var(--font-head); }
+.need-dot { display: inline-block; width: 9px; height: 9px; margin-inline-start: 8px; border-radius: 50%; background: var(--red); vertical-align: middle; }
+
+/* Assess: one skill on screen */
+.rubric-step { display: grid; gap: 14px; margin-top: 8px; }
+.rubric-dots { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.rubric-dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 2px solid var(--black); background: var(--white); cursor: pointer; position: relative; }
+.rubric-dots button::after { content: ""; position: absolute; inset: -14px -3px; } /* a bigger target than the dot */
+.rubric-dots button.done { background: var(--g500); }
+.rubric-dots button.on { background: var(--black); transform: scale(1.3); }
+.rubric-skill { margin: 0; text-align: center; font-size: clamp(30px, 9vw, 44px); }
+.rubric-score.big { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.rubric-score.big .score-btn { min-height: 56px; font-size: 22px; }
+.rubric-nav { display: flex; gap: 8px; }
+.rubric-nav > button { flex: 1; }
+.rubric-nav > .btn-primary { flex: 2; }
