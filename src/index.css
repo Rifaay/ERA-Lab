@@ -442,6 +442,7 @@ button.row:hover .row-name { color: var(--blue); }
 .live-mini-head b { font: 800 16px var(--font-head); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-inline-end: auto; }
 .live-mini-total { font: 800 30px var(--font-head); line-height: 1; }
 .live-mini-total small { font-size: 15px; color: var(--g500); }
+.live-mini .endstrip { max-width: 100%; flex-wrap: wrap; } /* a long end (8 arrows or more) wraps inside its card instead of running into the next one */
 .live-mini .muted { font-size: 12px; }
 .live-sub { margin: 6px 0 8px; color: var(--g600); }
 .live-end-card { display: grid; gap: 8px; padding: 10px 12px; }

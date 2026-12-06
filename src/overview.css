@@ -74,6 +74,9 @@
 /* html2canvas draws Arabic letter by letter once letters are spaced or recased */
 .so[lang="ar"] * { letter-spacing: normal !important; text-transform: none !important; }
 
+/* The offline file prints the sheet instead of building a PDF file */
+@media print { .so-printing > :not(.so-host) { display: none !important; } .so-printing .so-host { position: static; width: auto; } }
+
 /* Under the target while plotting */
 .disp .tf { display: block; width: 100%; max-width: 320px; height: auto; margin: 0 auto 8px; }
 .disp p { margin: 0 0 4px; }

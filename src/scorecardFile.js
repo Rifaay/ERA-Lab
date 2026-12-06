@@ -62,7 +62,12 @@ export async function saveHtmlFile(name, html, type = "text/html") {
 // A sheet already drawn in this page (off screen, at A4 width) straight to a PDF: photographed (html2canvas), cut into
 // A4 pages between its blocks and placed with jsPDF, then shared or downloaded like any file.
 export async function sheetPdf(sheet, title) {
-  const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas"), import("jspdf")]); // loaded only now
+  let libs;
+  try { libs = await Promise.all([import("html2canvas"), import("jspdf")]); } // loaded only now
+  catch { // the single offline file cannot load them (its security policy allows only its own script): the browser's print dialog saves the PDF
+    document.body.classList.add("so-printing"); window.print(); document.body.classList.remove("so-printing"); return;
+  }
+  const [{ default: html2canvas }, { jsPDF }] = libs;
   const fonts = Promise.all(["800 28px 'Barlow Condensed'", "700 15px 'Barlow Condensed'", "400 15px Inter", "600 15px Inter", "500 15px 'Noto Kufi Arabic'"].map((f) => document.fonts?.load(f).catch(() => null)));
   await Promise.race([fonts.then(() => document.fonts?.ready), new Promise((r) => setTimeout(r, 4000))]);
   const canvas = await html2canvas(sheet, { scale: 2, backgroundColor: "#ffffff", windowWidth: 1000 });

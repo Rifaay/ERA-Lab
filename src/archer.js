@@ -140,7 +140,7 @@ export const cleanSession = (d, athlete) => {
     start_ms: d.start_ms, end_ms: Number.isFinite(d.end_ms) ? d.end_ms : null, tz_offset_min: num(d.tz_offset_min, -900, 900) ?? 0,
     context: {
       distance_m: num(c.distance_m, 1, 150) ?? 18, face: ["122", "80", "80r", "40", "40s"].includes(c.face) ? c.face : "122",
-      arrows_per_end: num(c.arrows_per_end, 1, 12) ?? 6, place: text(c.place, 120), wind: text(c.wind, 20) || null, wind_from: text(c.wind_from, 20) || null,
+      arrows_per_end: num(c.arrows_per_end, 1, 24) ?? 6, place: text(c.place, 120), wind: text(c.wind, 20) || null, wind_from: text(c.wind_from, 20) || null,
       temp_c: num(c.temp_c, -40, 60), light: text(c.light, 20),
     },
     equipment: { bow: text(eq.bow, 80), draw_weight_lb: num(eq.draw_weight_lb, 0, 100), arrows: text(eq.arrows, 80), draw_length_in: num(eq.draw_length_in, 0, 40), notes: text(eq.notes, 500) },
@@ -148,7 +148,7 @@ export const cleanSession = (d, athlete) => {
     ends: d.ends.map((e, i) => ({
       end: i + 1, focus: num(e?.focus, 1, 5), routine: text(e?.routine, 20) || null, notes: text(e?.notes, 500),
       ...(d.tuning && e?.changes?.length && { changes: cleanChanges(e.changes) }),
-      arrows: (Array.isArray(e?.arrows) ? e.arrows : []).slice(0, 12).map((a, j) => {
+      arrows: (Array.isArray(e?.arrows) ? e.arrows : []).slice(0, 24).map((a, j) => {
         const x = num(a?.x, -1.08, 1.08), y = num(a?.y, -1.08, 1.08), spot = num(a?.spot, 0, 2);
         return {
           arrow: j + 1, plot_ms: Number.isFinite(a?.plot_ms) ? a.plot_ms : d.start_ms, score: SCORES.has(String(a?.score)) ? String(a.score) : null,

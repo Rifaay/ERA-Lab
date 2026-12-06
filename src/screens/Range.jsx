@@ -353,7 +353,7 @@ export default function Range({ tr, lang, selectedId }) {
         <div className="form rg-setup">
           <div><label>{r.distance}</label><Pick values={["18", "30", "50", "70", "90"]} value={setup.distance} onChange={(v) => set("distance", v)} max={150} other={r.other} /></div>
           <div><label>{r.face}</label><Choice className="rg-faces" values={FACES} names={FACES.map((f) => r.faces[f])} labels={FACES.map((f) => <><FaceMark face={f} /><small>{r.faceShort[f]}</small></>)} value={setup.face} onChange={(v) => v && set("face", v)} /></div>
-          <div><label>{r.perEnd}</label><Pick values={["3", "6"]} value={setup.perEnd} onChange={(v) => set("perEnd", v)} max={12} other={r.other} /></div>
+          <div><label>{r.perEnd}</label><Pick values={["3", "6"]} value={setup.perEnd} onChange={(v) => set("perEnd", v)} max={24} other={r.other} /></div>
           <div><label>{r.type}</label><Choice values={TYPES} labels={tr.session.types} value={setup.type} onChange={(v) => v && set("type", v)} /></div>
         </div>
       </div>

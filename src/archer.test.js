@@ -159,3 +159,11 @@ test("if the search for older sessions fails, the newest are still read and copi
   };
   assert.equal((await A.pullArchers()).copied, 1);
 });
+
+test("an end of up to 24 arrows comes through from an archer's phone", () => {
+  const s = newSession({ athlete: adult, setup: { distance: "18", face: "40", perEnd: "20", type: "Technical" }, now: 1000 });
+  assert.equal(s.context.arrows_per_end, 20);
+  for (let i = 0; i < 20; i++) record(s, 0, null, { x: 0.1, y: 0.1, score: "9" }, 2000 + i * 500);
+  const c = A.cleanSession(s, adult);
+  assert.deepEqual([c.context.arrows_per_end, c.ends[0].arrows.length], [20, 20]);
+});
