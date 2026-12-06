@@ -13,6 +13,7 @@ import AthleteProfile    from "./screens/AthleteProfile";
 import Range             from "./screens/Range";
 import Review            from "./screens/Review";
 import SessionLogger     from "./screens/SessionLogger";
+import useWide from "./useWide";
 import RubricAssessment  from "./screens/RubricAssessment";
 import Exercises         from "./screens/Exercises";
 import GoalsTracker      from "./screens/GoalsTracker";
@@ -63,6 +64,8 @@ export default function App({ tr, lang, setLang, open }) {
   const athletes = useMemo(() => getAthletes(), [athletesTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const selected = athletes.find((a) => a.id === selectedId) || null;
   const stage = stageOf(screen);
+  const wide = useWide();
+  const split = wide && (screen === "roster" || screen === "archer"); // the list stays on the left, the chosen archer opens beside it
   // Not where arrows are plotted or video is marked (work in progress stays still), nor the report that gets printed.
   useEntrance(screen, ["range", "review", "report"].includes(screen));
   const go = (next) => {
@@ -136,7 +139,7 @@ export default function App({ tr, lang, setLang, open }) {
   const hub = HUB.includes(screen) && selected;
   const live = liveOf(liveRows, athletes);
   const linked = isLinked(selectedId); // read each time: an archer may have joined since the last screen
-  const pickFirst = NEEDS_ARCHER.includes(screen) && !selected;
+  const pickFirst = NEEDS_ARCHER.includes(screen) && !selected && !split;
   const up = UP[screen] && (screen !== "profile" || selected ? UP[screen] : "dashboard");
 
   return (
@@ -158,7 +161,7 @@ export default function App({ tr, lang, setLang, open }) {
             )}
             {hub && (
               <>
-                <div className="backbar"><button className="btn-ghost small" onClick={() => go("roster")}><Icon name="prev" size={16} />{tr.shell.backTo.roster}</button></div>
+                {!wide && <div className="backbar"><button className="btn-ghost small" onClick={() => go("roster")}><Icon name="prev" size={16} />{tr.shell.backTo.roster}</button></div>}
                 <nav className="hub-nav seg" aria-label={selected.name}>
                   {HUB.map((s) => <button key={s} className={screen === s ? "active" : ""} aria-current={screen === s ? "page" : undefined} onClick={() => go(s)}><Icon name={HUB_ICON[s]} size={18} /><span>{tr.shell.hub[s]}</span></button>)}
                 </nav>
@@ -184,8 +187,16 @@ export default function App({ tr, lang, setLang, open }) {
               </div>
             )}
             {screen === "dashboard" && <CoachDashboard   tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onPlan={openPlan} onGo={(id, to) => { setSelectedId(id); go(to); }} onNew={newArcher} onLive={() => go("live")} onAll={() => go("roster")} />}
-            {screen === "roster"    && <Roster tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onNew={newArcher} />}
-            {screen === "archer"    && selected && <Archer tr={tr} lang={lang} selectedId={selectedId} onGo={(to) => (to === "planner" ? openPlan(planFor(selectedId, new Date().getFullYear())?.id) : go(to))} onLink={() => setLinkTick((n) => n + 1)} />}
+            {split && (
+              <div className="split">
+                <div className="split-list"><Roster tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onNew={newArcher} activeId={selected ? selectedId : ""} /></div>
+                <div className="split-main">{selected
+                  ? <Archer key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={(to) => (to === "planner" ? openPlan(planFor(selectedId, new Date().getFullYear())?.id) : go(to))} onLink={() => setLinkTick((n) => n + 1)} />
+                  : <div className="screen"><div className="no-athlete"><div className="no-athlete-icon"><Icon name="archer" size={56} /></div><div className="no-athlete-text">{tr.shell.pickFirst}</div></div></div>}</div>
+              </div>
+            )}
+            {!split && screen === "roster"    && <Roster tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onNew={newArcher} />}
+            {!split && screen === "archer"    && selected && <Archer tr={tr} lang={lang} selectedId={selectedId} onGo={(to) => (to === "planner" ? openPlan(planFor(selectedId, new Date().getFullYear())?.id) : go(to))} onLink={() => setLinkTick((n) => n + 1)} />}
             {screen === "profile"   && <AthleteProfile    lang={lang} tr={tr} selectedId={selectedId} onSelect={setSelectedId} onSaved={handleAthleteSaved} />}
             {screen === "range"     && (!selected || !linked) && <Range key={selectedId} tr={tr} lang={lang} selectedId={selectedId} />}
             {screen === "clips"     && <Clips key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={go} />}

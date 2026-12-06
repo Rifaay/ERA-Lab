@@ -110,6 +110,9 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
           </label>
         </div>
 
+        <details className="fold" open={Boolean(form.coachNotes || form.notes)}>
+          <summary>{tr.common.more}</summary>
+          <div className="form">
         <div><label>{p.focusArea}</label>
           <div className="chip-list" role="group" aria-label={p.focusArea}>
             {Object.entries(p.focusAreas).map(([k, v]) => {
@@ -127,6 +130,8 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
         <label>{p.notes}
           <textarea rows={2} value={form.notes || ""} onChange={(e) => set("notes", e.target.value)} />
         </label>
+          </div>
+        </details>
 
         <div className="btn-row">
           <button className="btn-primary" onClick={handleSave} disabled={!form.name.trim()}>{p.save}</button>

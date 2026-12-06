@@ -94,10 +94,13 @@ export default function Report({ tr, lang, selectedId }) {
                 <button className="icon-btn" onClick={() => step(1)} disabled={kind === "all" || period.to >= today} aria-label={tr.stats.next}><Icon name="next" /></button>
               </div>
             )}
+            <details className="fold rp-fold">
+              <summary>{rp.include} · {show.length}</summary>
             <fieldset className="rp-sections">
-              <legend>{rp.include}</legend>
+              <legend className="sr-only">{rp.include}</legend>
               {SECTIONS.map((k) => <button key={k} type="button" className={`chip ${show.includes(k) ? "active" : ""}`} aria-pressed={show.includes(k)} onClick={() => toggle(k)}>{show.includes(k) && <Icon name="check" size={14} />}{rp.sections[k]}</button>)}
             </fieldset>
+            </details>
             <button className="btn-primary rp-save" onClick={print} disabled={!d}><Icon name="download" size={20} />{rp.save}</button>
             <p className="st-note">{rp.saveHint}</p>
           </div>

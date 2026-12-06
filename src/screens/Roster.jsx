@@ -10,7 +10,7 @@ import Icon from "../icons";
 const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 
 // Archers tab: everyone the coach trains, those who need the coach first. Tapping one opens their page.
-export default function Roster({ tr, lang, tick, live = [], onOpen, onNew }) {
+export default function Roster({ tr, lang, tick, live = [], onOpen, onNew, activeId = "" }) {
   const r = tr.roster, h = tr.home;
   const [q, setQ] = useState("");
   const [needOnly, setNeedOnly] = useState(false);
@@ -48,7 +48,7 @@ export default function Roster({ tr, lang, tick, live = [], onOpen, onNew }) {
       </div>
       <div className="list">
         {shown.map((f) => (
-          <button key={f.athlete.id} className="row" onClick={() => onOpen(f.athlete.id)}>
+          <button key={f.athlete.id} className={`row ${f.athlete.id === activeId ? "current" : ""}`} aria-current={f.athlete.id === activeId ? "true" : undefined} onClick={() => onOpen(f.athlete.id)}>
             <span>
               <span className="row-name" style={{ display: "block" }}>{f.athlete.name} <span className="stage-tag">S{Number(f.athlete.stage || 0) + 1}</span>{f.reasons.length > 0 && <span className="need-dot" aria-hidden="true" />}</span>
               {f.reasons.length ? <span className="row-why">{reason(f.reasons[0])}</span> : <span className={`row-line ${shooting.has(f.athlete.id) ? "live-line" : ""}`}>{line(f)}</span>}

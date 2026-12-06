@@ -131,7 +131,7 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
       {view === "season" && !built && <>
         <div className="card">
           <div className="card-header"><div className="card-title">{pl.comps}</div><Help text={pl.help.comps} /></div>
-          <p className="muted">{pl.compsIntro}</p>
+          <Help text={{ title: tr.common.help, body: pl.compsIntro }} />
           {comps.map((c) => (
             <div key={c.id} className="pz-comp">
               <select value={c.priority} onChange={(e) => setCompField(c.id, "priority", e.target.value)} aria-label={pl.priority}>
@@ -155,7 +155,7 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
         <p className="muted pz-ramadan"><Icon name="moon" size={16} /> {ramadan.length ? fill(pl.flow.ramadan, { from: short(lang, weekStart(year, Math.min(...ramadan))), to: short(lang, addDays(weekStart(year, Math.max(...ramadan)), 6)) }) : pl.flow.ramadanNone}</p>
         <button className="btn-primary wide-btn" onClick={() => setView("cal")}>{pl.cyc.planCal}</button>
         <button className="btn-ghost wide-btn" onClick={() => { build(); setView("cal"); }}>{pl.cyc.fillAuto}</button>
-        <p className="muted">{pl.cyc.buildNote}</p>
+        <Help text={{ title: tr.common.help, body: pl.cyc.buildNote }} />
         <button className="btn-ghost wide-btn" onClick={() => setView("send")}>{pl.flow.archersSend}</button>
       </>}
 
@@ -203,7 +203,7 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
       {view === "comps" && <>
         <div className="card">
           <div className="card-header"><div className="card-title">{pl.comps}</div><Help text={pl.help.comps} /></div>
-          <p className="muted">{pl.compsIntro}</p>
+          <Help text={{ title: tr.common.help, body: pl.compsIntro }} />
           {comps.map((c) => (
             <div key={c.id} className="pz-comp">
               <select value={c.priority} onChange={(e) => setCompField(c.id, "priority", e.target.value)} aria-label={pl.priority}>
@@ -519,7 +519,7 @@ function LoadView({ plan, year, pl, shot, byDay, warns, nowWeek, onDismiss, onRe
   return <>
     <div className="card">
       <div className="card-header"><div className="card-title">{pl.loadTitle}</div><Help text={pl.help.load} /></div>
-      <p className="muted">{pl.loadIntro}</p>
+      <Help text={{ title: pl.help.load.title, body: pl.loadIntro }} />
       <svg viewBox={`0 0 ${W} ${H}`} className="pz-chart" role="img" aria-label={pl.loadTitle} dir="ltr">
         {weeks.map((w, i) => {
           const p = +plan.targets?.[w]?.arrows || 0, s = shot[w] || 0, k = plan.weeks?.[w];
@@ -554,7 +554,7 @@ function RulesView({ rules, pl, set, onReset }) {
   return <>
     <div className="card form">
       <div className="card-header"><div className="card-title">{pl.rulesTitle}</div><Help text={pl.help.rules} /></div>
-      <p className="muted">{pl.rulesIntro}</p>
+      <Help text={{ title: pl.help.load.title, body: pl.rulesIntro }} />
       <label>{pl.peakArrows}{n(["peakArrows"], rules.peakArrows, 10)}</label>
       <div className="form-row">
         <label>{pl.len.spp}{n(["weeks", "spp"], rules.weeks.spp)}</label>

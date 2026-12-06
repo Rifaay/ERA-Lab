@@ -628,7 +628,7 @@ followers: {
       lostApp: "Lost your authenticator? Use your backup authenticator's code. With no backup, the account owner must remove the old one in Supabase (Authentication → Users).",
       addBackup: "Add a backup authenticator", backupIntro: "Scan this with a second authenticator (another phone or app). Either one will then work, so losing one phone doesn't lock you out.", backupAdded: "Backup authenticator added.",
     },
-    common: { next: "Next", selectAthlete: "Select athlete", noData: "No data yet.", yes: "Yes", no: "No", m: "m", cm: "cm", lb: "lb", min: "min", degC: "°C", all: "All" },
+    common: { help: "Help", more: "More details", next: "Next", selectAthlete: "Select athlete", noData: "No data yet.", yes: "Yes", no: "No", m: "m", cm: "cm", lb: "lb", min: "min", degC: "°C", all: "All" },
   },
 
   ar: {
@@ -1256,6 +1256,6 @@ followers: {
       lostApp: "فقدت تطبيق المصادقة؟ استخدم رمز تطبيقك الاحتياطي. وإن لم يكن لديك احتياطي فعلى مالك الحساب إزالة القديم من Supabase (Authentication ← Users).",
       addBackup: "أضف تطبيق مصادقة احتياطياً", backupIntro: "امسح هذا بتطبيق مصادقة ثانٍ (هاتف أو تطبيق آخر). يعمل أيٌّ منهما بعدها، فلا يقفلك فقدان هاتف واحد.", backupAdded: "أُضيف تطبيق المصادقة الاحتياطي.",
     },
-    common: { next: "التالي", selectAthlete: "اختر رياضياً", noData: "لا توجد بيانات بعد.", yes: "نعم", no: "لا", m: "م", cm: "سم", lb: "رطل", min: "د", degC: "°م", all: "الكل" },
+    common: { help: "مساعدة", more: "تفاصيل أكثر", next: "التالي", selectAthlete: "اختر رياضياً", noData: "لا توجد بيانات بعد.", yes: "نعم", no: "لا", m: "م", cm: "سم", lb: "رطل", min: "د", degC: "°م", all: "الكل" },
   },
 };

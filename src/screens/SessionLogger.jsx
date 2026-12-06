@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import Scorecard from "./Scorecard";
 import { scorecardFile, saveHtmlFile } from "../scorecardFile";
 import { OverviewScreen, makePdf } from "../SessionOverview";
+import useWide from "../useWide";
 import { MenuProvider, MenuButton, Menu, MenuItem } from "@ariakit/react";
 import EndVideo from "../EndVideo";
 import { localize } from "../digits";
@@ -23,6 +24,7 @@ export default function SessionLogger({ lang, tr, selectedId }) {
   const s = tr.session;
   const athletes = getAthletes();
   const athlete = athletes.find((a) => a.id === selectedId) || null;
+  const wide = useWide();
   const [sessions, setSessions] = useState(() => getSessions().filter((x) => x.athleteId === selectedId).reverse().slice(0, 12));
 
   // Sessions recorded on the Range screen: the same scorecard web file the Range screen saves when the session ends.
@@ -56,8 +58,8 @@ export default function SessionLogger({ lang, tr, selectedId }) {
     </div>
   );
 
-  if (viewing) return <OverviewScreen s={viewing} tr={tr} lang={lang} onClosed={() => setViewing(null)} />;
-  return (
+  if (viewing && !wide) return <OverviewScreen s={viewing} tr={tr} lang={lang} onClosed={() => setViewing(null)} />;
+  const list = (
     <div className="screen">
       <h2>{s.title}</h2>
 
@@ -97,4 +99,7 @@ export default function SessionLogger({ lang, tr, selectedId }) {
       )}
     </div>
   );
+  return wide && viewing
+    ? <div className="sess-split">{list}<div className="sess-pane"><OverviewScreen key={viewing.session_id} s={viewing} tr={tr} lang={lang} onClosed={() => setViewing(null)} /></div></div>
+    : list;
 }

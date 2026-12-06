@@ -1,3 +1,4 @@
+import Help from "../Help";
 import { useEffect, useRef, useState } from "react";
 import { getAthletes, getReviews, saveReview, deleteReview, getSessions, getRange, saveRange } from "../storage";
 import { FAULTS, quickReview, suggestShot, arrowChoices } from "../clips";
@@ -215,12 +216,12 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
         <button className="btn-ghost" disabled={busy || !athlete} onClick={() => fileRef.current.click()}><Icon name="import" size={18} />{busy ? c.importing : c.import}</button>
         <input ref={fileRef} type="file" accept="video/*,.mp4,.mov,.m4v,.webm" multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) importFiles(f); }} />
       </div>
-      <small className="muted">{athlete ? c.importHint : c.pickToImport}</small>
+      <Help text={{ title: tr.common.help, body: athlete ? c.importHint : c.pickToImport }} />
       {asking && <Sheet label={c.whoFilm} closeLabel={c.close} lang={lang} onClosed={() => setAsking(false)}>
         <h3>{c.whoFilm}</h3>
         <Who label={c.whoFilm} selectedId="" onPick={(id) => pickFilmed(athletes.find((a) => a.id === id))} />
         <button type="button" className="btn-ghost rg-wide" onClick={() => pickFilmed(null)}>{c.freeLong}</button>
-        <p className="muted">{c.freeHint}</p>
+        <Help text={{ title: tr.common.help, body: c.freeHint }} />
       </Sheet>}
       {filming && <Recorder tr={tr} onDone={filmed} onClose={() => setFilming(null)} />}
       {(withClips.length > 0 || hasFree) && (
@@ -307,14 +308,14 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
           })}
         </ul>
         {!shown.length && <p className="muted">{c.noneHere}</p>}
-        <p className="muted swipe-hint">{c.swipe}</p>
+        <Help text={{ title: tr.common.help, body: c.swipe }} />
         </>
       )}
 
       {athlete && resultSessions.length > 0 && (
         <section className="card clips-result">
           <h3>{c.resultTitle}</h3>
-          <p className="muted">{c.resultHint}</p>
+          <Help text={{ title: tr.common.help, body: c.resultHint }} />
           <label>{c.resultSession}
             <select value={resultSid || resultSessions[0].id} onChange={(e) => setResultSid(e.target.value)}>
               {resultSessions.map((x) => <option key={x.id} value={x.id}>{x.date} · {fill(c.resultClips, { n: tagged.filter((r) => r.shot.session_id === x.range.session_id).length })}</option>)}
@@ -324,7 +325,7 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
         </section>
       )}
 
-      {space?.quota > 0 && <p className="st-note">{fill(c.space, { used: mb(space.usage), free: mb(space.quota - space.usage) })}</p>}
+      {space?.quota > 0 && <Help text={{ title: tr.common.help, body: fill(c.space, { used: mb(space.usage), free: mb(space.quota - space.usage) }) }} />}
       <p className="st-note">{c.privacy}</p>
     </div>
   );

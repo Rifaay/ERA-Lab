@@ -1,3 +1,4 @@
+import Help from "../Help";
 import { useState } from "react";
 import { getPlans, getAthletes, newPlan, deletePlan, LEVELS } from "../storage";
 import { COLORS, compsIn } from "../plan";
@@ -45,7 +46,7 @@ export default function Plans({ tr, onOpen }) {
             </button>
           ))}
         </div>
-        <small className="muted">{p.levelNote}</small>
+        <Help text={{ title: tr.common.help, body: p.levelNote }} />
       </div>
       <div className="pn-field"><span>{p.season}</span>
         <div className="seg" role="radiogroup" aria-label={p.season}>
@@ -53,7 +54,7 @@ export default function Plans({ tr, onOpen }) {
         </div>
       </div>
       <button className="btn-primary wide-btn" onClick={create} disabled={!form.name.trim()}>{p.create}</button>
-      <p className="muted">{p.afterCreate}</p>
+      <Help text={{ title: tr.common.help, body: p.afterCreate }} />
     </div>
   );
 
@@ -94,7 +95,7 @@ export default function Plans({ tr, onOpen }) {
           <small className="muted">{without.map((a) => a.name).join(", ")}</small>
         </div>
       )}
-      {plans.length > 0 && <p className="muted swipe-hint">{p.swipe}</p>}
+      {plans.length > 0 && <Help text={{ title: tr.common.help, body: p.swipe }} />}
     </div>
   );
 }
