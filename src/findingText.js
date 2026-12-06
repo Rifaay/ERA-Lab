@@ -7,7 +7,7 @@ const f2 = (v) => (v == null ? "–" : v.toFixed(2));
 export function findingText(x, s, shortDate) {
   const L = s.find;
   if (x.kind === "leak") return fill(L.leak, { cause: x.cause === "fault" ? fill(s.faultNamed, { name: x.name }) : s.causes[x.cause].toLowerCase(), n: f1(x.perArrow * 72) });
-  if (x.kind === "aim") return fill(L.aim, { d: x.distance, x: `${Math.abs(x.x).toFixed(1)} cm ${x.x > 0 ? s.right : s.left}`, y: `${Math.abs(x.y).toFixed(1)} cm ${x.y > 0 ? s.high : s.low}` });
+  if (x.kind === "aim") return fill(L.aim, { d: x.distance, x: `${Math.abs(x.x).toFixed(1)} ${s.cm} ${x.x > 0 ? s.right : s.left}`, y: `${Math.abs(x.y).toFixed(1)} ${s.cm} ${x.y > 0 ? s.high : s.low}` });
   if (x.kind === "shape") return fill(x.wide ? L.wide : L.tall, { d: x.distance });
   if (x.kind === "fatigue") return fill(L.fatigue, { a: f2(x.early), b: f2(x.late) });
   if (x.kind === "position") return fill(L.position, { n: x.n, a: f2(x.avg), b: f2(x.others) });

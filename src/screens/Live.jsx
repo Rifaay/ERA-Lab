@@ -8,6 +8,7 @@ import { qrImage } from "../qr";
 import { RING_FILL, rings, summary, scoreValue } from "../range";
 import EndStrip from "../EndStrip";
 import EndVideo from "../EndVideo";
+import SessionOverview, { PdfButton } from "../SessionOverview";
 import Icon from "../icons";
 
 // A score that changes counts up to its new value (300 ms) instead of jumping; under "reduce motion" it just changes.
@@ -46,7 +47,7 @@ const endTotal = (e) => e.arrows.reduce((t, a) => t + scoreValue(a.score), 0);
 
 // Coach → Range → Live: every linked archer who is shooting right now, refreshed every few seconds, as small cards
 // so many archers fit on one screen. Tapping a card opens that archer's target, every end, and the video links.
-export default function LiveBoard({ tr, onCopied, onPlot }) {
+export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
   const l = tr.live;
   const [rows, setRows] = useState([]);
   const [state, setState] = useState("loading"); // loading | ok | offline
@@ -77,7 +78,7 @@ export default function LiveBoard({ tr, onCopied, onPlot }) {
   const athletes = getAthletes(), linked = athletes.filter((a) => isLinked(a.id)), shooting = liveOf(rows, athletes), finished = finishedOf(rows, athletes);
   const opened = [...shooting, ...finished].find((x) => x.session.session_id === open);
   const gone = (id) => { setRows((rs) => rs.filter((r) => r.session_id !== id)); setOpen(null); };
-  if (opened) return <LiveDetail tr={tr} item={opened} live={!opened.session.end_ms} onBack={() => setOpen(null)} onGone={gone} />;
+  if (opened) return <LiveDetail tr={tr} lang={lang} item={opened} live={!opened.session.end_ms} onBack={() => setOpen(null)} onGone={gone} />;
 
   const mini = ({ athlete, session: s, updated }) => {
     const sum = summary(s), cur = s.ends[s.ends.length - 1], done = !!s.end_ms;
@@ -106,7 +107,7 @@ export default function LiveBoard({ tr, onCopied, onPlot }) {
 }
 
 // One archer, opened from the board: the target with every arrow, each end, and a video link for each end.
-function LiveDetail({ tr, item: { athlete, archer, session: s, updated }, live, onBack, onGone }) {
+function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, live, onBack, onGone }) {
   const l = tr.live, sum = summary(s), ends = s.ends.filter((e) => e.arrows.length).reverse(); // newest end first
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -126,8 +127,9 @@ function LiveDetail({ tr, item: { athlete, archer, session: s, updated }, live, 
   };
   return (
     <div className="screen">
-      <div className="backbar"><button className="btn-ghost small" onClick={onBack}><Icon name="prev" size={16} />{l.back}</button></div>
-      <article className="card live-card">
+      <div className="backbar"><button className="btn-ghost small" onClick={onBack}><Icon name="prev" size={16} />{l.back}</button>{!live && <PdfButton s={s} tr={tr} lang={lang} className="btn-primary small" />}</div>
+      {!live && <SessionOverview s={s} tr={tr} lang={lang} />}
+      {live && <article className="card live-card">
         <header><b>{athlete.name}</b>{live && <span className="live-dot" />}{live ? ago(updated, l) : l.finishedShort}</header>
         <div className="live-body">
           <Face s={s} />
@@ -136,10 +138,10 @@ function LiveDetail({ tr, item: { athlete, archer, session: s, updated }, live, 
             <div className="muted">{l.line.replace("{avg}", sum.avg == null ? "–" : sum.avg.toFixed(2)).replace("{arrows}", sum.arrows).replace("{dist}", s.context.distance_m)}</div>
           </div>
         </div>
-      </article>
-      {s.tuning && <div className="card"><TuningVerdict tr={tr} s={s} /></div>}
+      </article>}
+      {live && s.tuning && <div className="card"><TuningVerdict tr={tr} s={s} /></div>}
       {live && <NoteBox tr={tr} athlete={athlete} />}
-      {ends.map((e, i) => (
+      {(live || !s.tuning) && ends.map((e, i) => (
         <div key={e.end} className="card live-end-card">
           <div className={`live-end ${i ? "past" : ""}`}><span>{l.end.replace("{n}", e.end)}</span><EndStrip scores={e.arrows.map((a) => a.score)} /><b dir="ltr">{endTotal(e)}</b></div>
           {!s.tuning && <EndVideo tr={tr} athlete={athlete} sessionId={s.session_id} end={e.end} />}

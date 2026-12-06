@@ -6,7 +6,8 @@ import Icon from "../icons";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import Scorecard from "./Scorecard";
-import { scorecardFile, scorecardPdf, saveHtmlFile } from "../scorecardFile";
+import { scorecardFile, saveHtmlFile } from "../scorecardFile";
+import { OverviewScreen, PdfButton } from "../SessionOverview";
 import EndVideo from "../EndVideo";
 import { localize } from "../digits";
 import { configured, signedIn } from "../sync";
@@ -68,7 +69,7 @@ export default function SessionLogger({ lang, tr, selectedId }) {
     return html;
   };
   const downloadScorecard = (r) => saveHtmlFile(`Scorecard ${r.session_id}.html`, scorecardFile(sheetOf(r), { lang, title: `Scorecard ${r.session_id}` }));
-  const downloadPdf = (r) => scorecardPdf(sheetOf(r), { lang, title: `Scorecard ${r.session_id}` }).catch((e) => { console.warn("PDF failed", e); window.alert(tr.range.pdfFailed); });
+  const [viewing, setViewing] = useState(null); // the range session whose overview is open
   const [videos, setVideos] = useState(null); // the session whose ends are being linked to clips
 
   const handleDelete = async (id) => {
@@ -89,6 +90,7 @@ export default function SessionLogger({ lang, tr, selectedId }) {
     </div>
   );
 
+  if (viewing) return <OverviewScreen s={viewing} tr={tr} lang={lang} onClosed={() => setViewing(null)} />;
   return (
     <div className="screen">
       <h2>{s.title}</h2>
@@ -185,9 +187,10 @@ export default function SessionLogger({ lang, tr, selectedId }) {
                   {sess.quality && <span className="badge gray">{tr.settings.qShort}{sess.quality}</span>}
                   {sess.ramadan && <span className="badge amber"><Icon name="moon" size={13} label={tr.session.ramadan} /></span>}
                 </div>
-                <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                <span style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                  {sess.range && <button className="btn-primary small" onClick={() => setViewing(sess.range)}>{tr.range.ov.open}</button>}
                   {sess.range && <button className="btn-ghost small" aria-expanded={videos === sess.id} onClick={() => setVideos(videos === sess.id ? null : sess.id)}><Icon name="clip" size={14} />{tr.clips.endVideo}</button>}
-                  {sess.range && <button className="btn-ghost small" onClick={() => downloadPdf(sess.range)}>{tr.range.pdf}</button>}
+                  {sess.range && <PdfButton s={sess.range} tr={tr} lang={lang} className="btn-ghost small" />}
                   {sess.range && !PHONE && <button className="btn-ghost small" onClick={() => downloadScorecard(sess.range)}>{tr.range.file}</button>}
                   <button className="del-btn" onClick={() => handleDelete(sess.id)}><Icon name="x" size={16} /></button>
                 </span>

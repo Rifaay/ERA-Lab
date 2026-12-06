@@ -77,6 +77,7 @@
 .rd-chart .axis, .rd-chart .lbl { font: 10px var(--font-body); fill: #777; }
 .rd-chart .val { font: 700 10px var(--font-body); fill: #000; }
 .rd-chart .bar { fill: var(--blue); }
+.rd-chart .axis { direction: ltr; } /* in Arabic a start-anchored number would run off the left edge */
 .rd-foot { margin-top: 24px; padding-top: 8px; border-top: 1px solid #ddd; font-size: 11px; color: #777; }
 
 @media (max-width: 560px) {

@@ -7,6 +7,7 @@ import { isoDay } from "../stats";
 import { summary, shotIn } from "../range";
 import SwipeRow from "../SwipeRow";
 import Stats from "./Stats";
+import { OverviewScreen } from "../SessionOverview";
 import { PastTest } from "../TuningViews";
 
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
@@ -20,6 +21,7 @@ export default function ArcherResults({ tr, lang, selectedId }) {
   const [now] = useState(() => Date.now()); // fixed while the screen is open
   const [charts, setCharts] = useState(false);
   const [, setTick] = useState(0);
+  const [viewing, setViewing] = useState(null); // the session whose overview is open
   const all = getSessions().filter((s) => s.athleteId === selectedId && s.range).sort((a, b) => b.range.start_ms - a.range.start_ms);
   const d = DAYS[span];
   const pick = (from, to) => all.filter((s) => s.range.start_ms >= from && s.range.start_ms < to);
@@ -35,6 +37,7 @@ export default function ArcherResults({ tr, lang, selectedId }) {
   const day = (ms) => new Date(ms).toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short" });
   const tests = testsOf(selectedId);
 
+  if (viewing) return <OverviewScreen s={viewing} tr={tr} lang={lang} onClosed={() => setViewing(null)} />;
   if (charts) return <>
     <div className="backbar"><button className="btn-ghost small" onClick={() => setCharts(false)}>{x.title}</button></div>
     <Stats tr={tr} lang={lang} selectedId={selectedId} onGo={() => {}} />
@@ -63,11 +66,11 @@ export default function ArcherResults({ tr, lang, selectedId }) {
           const r = s.range, m = summary(r);
           return (
             <SwipeRow key={s.id} label={x.del} onDelete={() => remove(s)}>
-              <div className="res-row">
+              <button type="button" className="res-row" onClick={() => setViewing(r)}>
                 <span className="grow"><b>{day(r.start_ms)} · {r.context.distance_m} m</b>
                   <small>{r.coach_notes ? `${x.coach}: “${r.coach_notes}”` : `${tr.session.types[["Technical", "Physical", "Mental", "Competition", "Mixed"].indexOf(r.type)] || r.type || ""} · ${fill(x.arrows, { n: m.arrows })}`}</small></span>
                 <span className="res-score">{m.total}</span>
-              </div>
+              </button>
             </SwipeRow>
           );
         })}

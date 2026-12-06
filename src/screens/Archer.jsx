@@ -7,6 +7,8 @@ import Icon from "../icons";
 import EndStrip from "../EndStrip";
 import { isoDay as isoDayOf } from "../stats";
 import { ArcherLink } from "./Live";
+import { useState } from "react";
+import { OverviewScreen } from "../SessionOverview";
 
 const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 
@@ -29,6 +31,7 @@ function Row({ to, label, fact, sub, warn, fig, children, onGo }) {
 export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
   const a = tr.archer, h = tr.home;
   const athlete = getAthletes().find((x) => x.id === selectedId);
+  const [viewing, setViewing] = useState(null); // the range session whose overview is open
   if (!athlete) return (
     <div className="screen"><div className="no-athlete"><div className="no-athlete-icon"><Icon name="archer" size={56} /></div><div className="no-athlete-text">{tr.session.noAthlete}</div></div></div>
   );
@@ -52,6 +55,9 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
   const meta = [`${fill(a.stage, { n: stageNum + 1 })} ${tr.profile.stages[stageNum]?.split("— ")[1] || ""}`.trim(),
     athlete.discipline === "barebow" ? tr.profile.barebow : tr.profile.recurve, wa].filter(Boolean).join(" · ");
 
+  const lastRange = getSessions().filter((x) => x.athleteId === athlete.id && x.range).sort((x, y) => y.range.start_ms - x.range.start_ms)[0]?.range;
+  if (viewing) return <OverviewScreen s={viewing} tr={tr} lang={lang} onClosed={() => setViewing(null)} />;
+
   const goal = f.overdue[0] || [...f.openGoals].sort((x, y) => (x.dueDate || "9").localeCompare(y.dueDate || "9"))[0];
   const dueIn = goal?.dueDate ? -daysSince(goal.dueDate, now) : null;
 
@@ -63,6 +69,7 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
         <p>{meta}</p>
       </div>
 
+      {lastRange && <button type="button" className="btn-ghost rg-wide" onClick={() => setViewing(lastRange)}>{tr.range.ov.openLast}</button>}
       <div>
         <Row onGo={onGo} to="planner" label={a.plan}
           fact={plan ? `${plan.name}${phase ? ` · ${tr.planner.phases[phase] || phase}` : ""}` : a.noPlan}

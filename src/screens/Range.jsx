@@ -12,7 +12,9 @@ import { ringOf } from "../insights";
 import Icon from "../icons";
 import { FACES, RING_FILL, rings, spotsOf, scoreOf, loupeAt, touchRole,scoreKeys, scoreValue, newSession, record, undoLast, summary, finish, shotIn } from "../range";
 import Scorecard from "./Scorecard";
-import { scorecardFile, scorecardPdf } from "../scorecardFile";
+import { scorecardFile } from "../scorecardFile";
+import SessionOverview, { PdfButton } from "../SessionOverview";
+import { Dispersion } from "../TargetFace";
 import EndVideo from "../EndVideo";
 import { localize } from "../digits";
 import SwipeRow from "../SwipeRow";
@@ -30,7 +32,6 @@ const BLANK = { distance: "70", face: "122", perEnd: "6", type: "Technical", pla
   bow: "", drawWeight: "", arrows: "", drawLength: "", eqNotes: "", tuning: false, hand: "right", style: "recurve", plunger: "", point: "", nock: "", readiness: null, confidence: null, focus: null, energy: null, sleep: "", goal: "" };
 
 // Saves the scorecard rendered (hidden) on the done screen as one standalone, interactive web file.
-const copyOf = (host, lang) => { host = host.cloneNode(true); localize(host, lang); return host.innerHTML; }; // the hidden original stays as React drew it
 const downloadScorecard = (host, s, lang) => {
   const title = `Scorecard ${s.session_id}`;
   host = host.cloneNode(true); localize(host, lang); // a copy: the hidden original stays as React drew it
@@ -244,13 +245,6 @@ export default function Range({ tr, lang, selectedId }) {
   const cardRef = useRef(null);
   const [filming, setFilming] = useState(false);
   const [tagId, setTagId] = useState(null); // the clip just linked, offered for a quick tag
-  const [pdfBusy, setPdfBusy] = useState(false);
-  const savePdf = async () => {
-    setPdfBusy(true);
-    try { await scorecardPdf(copyOf(cardRef.current, lang), { lang, title: `Scorecard ${shotIn(savedEntry).session_id}` }); }
-    catch (e) { console.warn("PDF failed", e); window.alert(r.pdfFailed); }
-    setPdfBusy(false);
-  };
 
   const say = (text) => { setNote({ text, at: Date.now() }); clearTimeout(noteTimer.current); noteTimer.current = setTimeout(() => setNote(null), 1800); };
   const set = (k, v) => setSetup((f) => ({ ...f, [k]: v }));
@@ -414,14 +408,15 @@ export default function Range({ tr, lang, selectedId }) {
       {header}
       <div className="card">
         <p className="success-msg">{r.saved}</p>
-        {savedEntry.test ? <TuningVerdict tr={tr} s={savedEntry.test} /> : <p style={{ margin: "10px 0" }}>{archer || PHONE ? r.pdfNote : r.fileNote}</p>}
+        {!savedEntry.test && <p style={{ margin: "10px 0" }}>{archer || PHONE ? r.pdfNote : r.fileNote}</p>}
         <div className="btn-row">
-          <button className="btn-primary" onClick={savePdf} disabled={pdfBusy}><Icon name="download" size={18} />{pdfBusy ? r.pdfMaking : r.pdf}</button>
+          <PdfButton s={shotIn(savedEntry)} tr={tr} lang={lang} />
           {/* a phone opens the downloaded web file in viewers that drop its design (and print it plain): there, the PDF only */}
           {!archer && !PHONE && <button className="btn-ghost" onClick={() => downloadScorecard(cardRef.current, shotIn(savedEntry), lang)}>{r.file}</button>}
           <button className="btn-ghost" onClick={() => setStep("setup")}>{r.newSession}</button>
         </div>
       </div>
+      <SessionOverview s={shotIn(savedEntry)} tr={tr} lang={lang} />
       <div hidden ref={cardRef}><Scorecard s={shotIn(savedEntry)} tr={tr} lang={lang} /></div>
     </div>
   );
@@ -508,6 +503,7 @@ export default function Range({ tr, lang, selectedId }) {
             <button className={`btn-ghost ${pad ? "active" : ""}`} aria-expanded={pad} onClick={() => setPad(!pad)}>{r.scoreOnly}</button>
           </div>
           {pad && <div className="rg-pad">{scoreKeys(face).map((k) => <button key={k} className="btn-ghost" onClick={() => hit({ score: k })}>{k}</button>)}</div>}
+          <Dispersion s={live} tr={tr} />
         </div>
         <div className="rg-side">
           {!live.tuning && <div className="rg-film">

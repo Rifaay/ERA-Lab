@@ -1,6 +1,7 @@
 // Turns the rendered scorecard into one standalone web file: opens offline in any browser, fits any screen,
 // reacts to taps, and its Save as PDF button prints one A4 page.
 import css from "./scorecard.css?raw";
+import { pageCuts } from "./overview";
 
 // Runs inside the downloaded file. Tap an end row, a score row or an arrow on the target to pick it; tap again to clear.
 const script = `(() => {
@@ -58,30 +59,22 @@ export async function saveHtmlFile(name, html, type = "text/html") {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-// The same scorecard straight to a PDF, in one tap: the page is laid out at A4 width in a hidden frame, photographed
-// (html2canvas) and placed on A4 pages (jsPDF), then shared or downloaded like any file. No web file in between.
-export async function scorecardPdf(sheetHtml, { lang, title }) {
+// A sheet already drawn in this page (off screen, at A4 width) straight to a PDF: photographed (html2canvas), cut into
+// A4 pages between its blocks and placed with jsPDF, then shared or downloaded like any file.
+export async function sheetPdf(sheet, title) {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas"), import("jspdf")]); // loaded only now
-  const frame = Object.assign(document.createElement("iframe"), { title, ariaHidden: "true" });
-  Object.assign(frame.style, { position: "fixed", left: "-10000px", top: "0", width: "794px", height: "1123px", border: "0" }); // A4 at 96 dpi
-  document.body.appendChild(frame);
-  try {
-    const d = frame.contentDocument;
-    d.open(); d.write(scorecardFile(sheetHtml, { lang, title }).replace(/<script>[\s\S]*?<\/script>/, "")); d.close();
-    // The brand fonts, asked for by name (a font nobody has used yet never starts loading), then laid out; never wait long
-    const fonts = Promise.all(["800 28px 'Barlow Condensed'", "700 15px 'Barlow Condensed'", "400 15px Inter", "600 15px Inter", "500 15px 'Noto Kufi Arabic'"].map((f) => d.fonts?.load(f).catch(() => null)));
-    await Promise.race([fonts.then(() => d.fonts?.ready), new Promise((r) => setTimeout(r, 4000))]);
-    const sheet = d.querySelector(".sc-sheet");
-    const canvas = await html2canvas(sheet, { scale: 2, backgroundColor: "#ffffff", ignoreElements: (el) => el.classList?.contains("sc-bar-top") || el.classList?.contains("sc-pdf") });
-    const pdf = new jsPDF({ unit: "pt", format: "a4" }), W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight(), m = 24;
-    const w = W - 2 * m, pageH = H - 2 * m, slice = Math.floor((pageH / w) * canvas.width); // canvas pixels per page
-    for (let y = 0, page = 0; y < canvas.height; y += slice, page++) {
-      const part = document.createElement("canvas");
-      part.width = canvas.width; part.height = Math.min(slice, canvas.height - y);
-      part.getContext("2d").drawImage(canvas, 0, -y);
-      if (page) pdf.addPage();
-      pdf.addImage(part.toDataURL("image/jpeg", 0.92), "JPEG", m, m, w, (part.height * w) / canvas.width);
-    }
-    await saveHtmlFile(`${title}.pdf`, pdf.output("blob"), "application/pdf");
-  } finally { frame.remove(); }
+  const fonts = Promise.all(["800 28px 'Barlow Condensed'", "700 15px 'Barlow Condensed'", "400 15px Inter", "600 15px Inter", "500 15px 'Noto Kufi Arabic'"].map((f) => document.fonts?.load(f).catch(() => null)));
+  await Promise.race([fonts.then(() => document.fonts?.ready), new Promise((r) => setTimeout(r, 4000))]);
+  const canvas = await html2canvas(sheet, { scale: 2, backgroundColor: "#ffffff", windowWidth: 1000 });
+  const pdf = new jsPDF({ unit: "pt", format: "a4" }), W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight(), m = 24;
+  const w = W - 2 * m, k = canvas.width / sheet.offsetWidth;
+  const cuts = pageCuts([...sheet.children].map((c) => Math.floor((c.offsetTop - 6) * k)), canvas.height, Math.floor(((H - 2 * m) / w) * canvas.width));
+  for (let page = 0; page < cuts.length - 1; page++) {
+    const part = document.createElement("canvas");
+    part.width = canvas.width; part.height = cuts[page + 1] - cuts[page];
+    part.getContext("2d").drawImage(canvas, 0, -cuts[page]);
+    if (page) pdf.addPage();
+    pdf.addImage(part.toDataURL("image/jpeg", 0.92), "JPEG", m, m, w, (part.height * w) / canvas.width);
+  }
+  await saveHtmlFile(`${title}.pdf`, pdf.output("blob"), "application/pdf");
 }

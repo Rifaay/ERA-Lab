@@ -174,7 +174,7 @@ export default function App({ tr, lang, setLang, open }) {
                 <button className="btn-ghost" onClick={newArcher}><Icon name="plus" size={18} />{tr.shell.newArcher}</button>
               </div>
             )}
-            {screen === "live"      && <LiveBoard tr={tr} onCopied={() => setAthletesTick((n) => n + 1)} onPlot={() => go("range")} />}
+            {screen === "live"      && <LiveBoard tr={tr} lang={lang} onCopied={() => setAthletesTick((n) => n + 1)} onPlot={() => go("range")} />}
             {screen === "range" && selected && linked && (
               <div className="screen">
                 <h2>{selected.name}</h2>
