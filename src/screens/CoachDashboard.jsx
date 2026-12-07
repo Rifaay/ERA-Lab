@@ -7,6 +7,7 @@ import { readinessBoard, band } from "../readiness";
 import { readyText } from "../readinessText";
 import Icon from "../icons";
 import EndStrip from "../EndStrip";
+import { isLinked } from "../archer";
 
 const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 const one = (n) => n.toFixed(1), two = (n) => n.toFixed(2);
@@ -111,7 +112,9 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
               </span>
               <span className="db-foot">
                 <span>{[q.score == null ? `${t.ready}: ${t.noReady}` : readyText(q, tr.readiness).comp, fill(t.week, { n: f.week }), last].filter(Boolean).join(" · ")}</span>
-                {text && <button className="btn-ghost small" onClick={() => onGo(f.athlete.id, to)}>{h.act[to]}</button>}
+                {text && (to === "range" && isLinked(f.athlete.id) // an archer with their own app plots there; the coach watches
+                  ? <button className="btn-ghost small" onClick={() => onGo(f.athlete.id, "live")}>{tr.live.watch}</button>
+                  : <button className="btn-ghost small" onClick={() => onGo(f.athlete.id, to)}>{h.act[to]}</button>)}
               </span>
               {text && f.lastEnd && <span className="row-strip"><EndStrip scores={f.lastEnd} />{fill(h.lastEnd, { date: shortDate(f.lastEndDate) })}</span>}
             </div>
