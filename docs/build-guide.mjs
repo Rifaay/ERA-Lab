@@ -66,12 +66,16 @@ const coach = [
 const T = {
   en: {
     title: "ERA Lab: tester guide", sub: "Egyptian Recurve Archery coaching app. A 10-minute tour for coaches and archers.",
-    toc: ["Get started", "Coach: tour", "Archer", "Test checklist", "Feedback"],
+    toc: ["Get started", "Install", "Coach: tour", "Archer", "Test checklist", "Feedback"],
     start: { h: "Get started", items: [
       ["Open the link", "Open the link you were sent, once, with internet. Always use the same link: each address keeps its own data, so don't switch to a copy of the app."],
       ["Add it to your phone", "iPhone (Safari): Share, then Add to Home Screen. Android (Chrome): the ⋮ menu, then Install app or Add to Home screen. It then works offline."],
       ["Choose your role", "On first open pick I'm a coach or I'm an archer. Coaches can try the app without an account; everything stays on that device. Archers need their coach's invite code."],
       ["This is a test", "Use made-up names, not real athletes, especially children. If something looks wrong, that's useful: tell us."]] },
+    install: { h: "Install on your phone", p: "ERA Lab is a web app, so there is nothing to download from an app store. Open the link once with internet, then add it to your Home screen. It then opens like any app and works offline.",
+      ios: { h: "iPhone and iPad (Safari)", steps: ["Open the link in Safari.", "Tap the Share button: the square with an arrow pointing up (bottom of the screen on iPhone, top right on iPad).", "Scroll down and tap Add to Home Screen.", "Tap Add. The ERA Lab icon now sits on your Home screen.", "Open ERA Lab from that icon, not from Safari."] },
+      android: { h: "Android (Chrome)", steps: ["Open the link in Chrome.", "Tap the ⋮ menu at the top right.", "Tap Install app. If you only see Add to Home screen, tap that.", "Tap Install, then Add if it asks.", "Open ERA Lab from its icon on your Home screen."] },
+      notes: ["After installing, open the app once with internet so it saves itself for offline use.", "Use the same link every time. Each address keeps its own data, so a copy of the app at another address starts empty.", "On iPhone, the app on your Home screen has its own storage and does not see what you typed in Safari. Install first, then add your data.", "Notifications on iPhone only work from the Home Screen app."] },
     coachH: "Coach: a tour of the app", coachP: "Five buttons sit at the bottom of every screen: Today, Archers, Range (yellow target), Plan, Video.",
     archer: { h: "Archer: your own app", p: "Your coach gives you an invite code, a link or a QR code. It works once and lasts 7 days.", steps: [
       "Open ERA Lab on your phone and add it to your Home screen.", "Pick I'm an archer.", "Open your coach's link or QR code, or type the 8-character code. Create your account.", "Four tabs: Range (plot your arrows), Plan (what your coach set), Results (your sessions), Me (account, notifications, leave your coach).", "Your arrows are sent to your coach as you shoot. If you're offline they send later; the app says how many are waiting."],
@@ -82,12 +86,16 @@ const T = {
   },
   ar: {
     title: "ERA Lab: دليل المجرّبين", sub: "تطبيق تدريب الرماية المصري (ريكرف). جولة من ١٠ دقائق للمدربين والرماة.",
-    toc: ["البدء", "المدرب: جولة", "الرامي", "قائمة التجربة", "ملاحظاتك"],
+    toc: ["البدء", "التثبيت", "المدرب: جولة", "الرامي", "قائمة التجربة", "ملاحظاتك"],
     start: { h: "البدء", items: [
       ["افتح الرابط", "افتح الرابط الذي وصلك مرة واحدة والإنترنت متصل. استخدم الرابط نفسه دائماً: كل عنوان يحفظ بياناته وحده، فلا تنتقل إلى نسخة أخرى."],
       ["أضفه إلى هاتفك", "آيفون (Safari): مشاركة ثم «إضافة إلى الشاشة الرئيسية». أندرويد (Chrome): قائمة ⋮ ثم «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». بعدها يعمل بدون إنترنت."],
       ["اختر دورك", "عند أول فتح اختر «أنا مدرب» أو «أنا رامٍ». يمكن للمدرب التجربة بدون حساب؛ تبقى البيانات على الجهاز. الرامي يحتاج رمز دعوة من مدربه."],
       ["هذه تجربة", "استخدم أسماء وهمية وليس رماة حقيقيين، خاصة الأطفال. إذا بدا شيء غريباً فهذا مفيد: أخبرنا."]] },
+    install: { h: "التثبيت على هاتفك", p: "ERA Lab تطبيق ويب، فلا حاجة لتنزيله من متجر التطبيقات. افتح الرابط مرة واحدة والإنترنت متصل، ثم أضفه إلى شاشتك الرئيسية. بعدها يفتح كأي تطبيق ويعمل دون إنترنت.",
+      ios: { h: "آيفون وآيباد (Safari)", steps: ["افتح الرابط في Safari.", "المس زر المشاركة: المربع الذي يخرج منه سهم لأعلى (أسفل الشاشة في الآيفون، وأعلى اليمين في الآيباد).", "مرّر للأسفل والمس «إضافة إلى الشاشة الرئيسية» (Add to Home Screen).", "المس «إضافة». ستظهر أيقونة ERA Lab على شاشتك الرئيسية.", "افتح ERA Lab من تلك الأيقونة، لا من Safari."] },
+      android: { h: "أندرويد (Chrome)", steps: ["افتح الرابط في Chrome.", "المس قائمة ⋮ في الأعلى.", "المس «تثبيت التطبيق» (Install app). وإن ظهرت لك «إضافة إلى الشاشة الرئيسية» فالمسها.", "المس «تثبيت» ثم «إضافة» إن طُلب منك.", "افتح ERA Lab من أيقونته على شاشتك الرئيسية."] },
+      notes: ["بعد التثبيت افتح التطبيق مرة واحدة والإنترنت متصل ليحفظ نفسه للعمل دون إنترنت.", "استخدم الرابط نفسه دائماً. كل عنوان يحتفظ ببياناته، فنسخة التطبيق على عنوان آخر تبدأ فارغة.", "في الآيفون، التطبيق على الشاشة الرئيسية له تخزينه الخاص ولا يرى ما كتبته في Safari. ثبّته أولاً ثم أضف بياناتك.", "الإشعارات في الآيفون تعمل فقط من تطبيق الشاشة الرئيسية."] },
     coachH: "المدرب: جولة في التطبيق", coachP: "خمسة أزرار أسفل كل شاشة: اليوم، الرماة، الرمي (الهدف الأصفر)، الخطة، الفيديو.",
     archer: { h: "الرامي: تطبيقك الخاص", p: "يعطيك مدربك رمز دعوة أو رابطاً أو رمز QR. يعمل مرة واحدة ويصلح ٧ أيام.", steps: [
       "افتح ERA Lab على هاتفك وأضفه إلى الشاشة الرئيسية.", "اختر «أنا رامٍ».", "افتح رابط مدربك أو رمز QR، أو اكتب الرمز المكوّن من ٨ خانات. ثم أنشئ حسابك.", "أربعة تبويبات: الرمي (سجّل أسهمك)، الخطة (ما حدده مدربك)، النتائج (جلساتك)، أنا (الحساب والإشعارات ومغادرة المدرب).", "تُرسل أسهمك لمدربك أثناء الرمي. بدون إنترنت تُرسل لاحقاً، ويُظهر التطبيق عدد ما ينتظر."],
@@ -107,7 +115,7 @@ main{max-width:980px;margin:0 auto;padding:20px 16px 60px}section{margin:34px 0}
 .step{display:flex;gap:22px;align-items:flex-start;background:#fff;border:1px solid #ddd;border-radius:14px;padding:16px;margin:16px 0}
 .shot{position:relative;flex:0 0 260px;width:260px;border:1px solid #bbb;border-radius:14px;overflow:hidden;line-height:0}.shot img{width:100%;display:block}
 .pin{position:absolute;width:24px;height:24px;transform:translate(-50%,-50%);border-radius:50%;background:#e60023;color:#fff;font:700 13px/24px system-ui;text-align:center;box-shadow:0 0 0 2px #fff}
-.step.wide{flex-direction:column}.shot.wide{flex:none;width:100%;max-width:760px}.step h3{margin:0 0 4px;font-size:20px}.step ol{padding-inline-start:0;list-style:none;margin:10px 0 0}.step li{display:flex;gap:10px;margin:7px 0}.n{flex:0 0 24px;height:24px;border-radius:50%;background:#e60023;color:#fff;font:700 13px/24px system-ui;text-align:center}
+.card ol.steps{margin:8px 0 0;padding-inline-start:22px}.card ol.steps li{display:list-item;padding:0;margin:8px 0}.card ol.steps li:before{content:none}ul.plain{margin:0;padding-inline-start:20px}ul.plain li{margin:4px 0}.step.wide{flex-direction:column}.shot.wide{flex:none;width:100%;max-width:760px}.step h3{margin:0 0 4px;font-size:20px}.step ol{padding-inline-start:0;list-style:none;margin:10px 0 0}.step li{display:flex;gap:10px;margin:7px 0}.n{flex:0 0 24px;height:24px;border-radius:50%;background:#e60023;color:#fff;font:700 13px/24px system-ui;text-align:center}
 .two{display:grid;gap:14px;grid-template-columns:1fr 1fr}.card{background:#fff;border:1px solid #ddd;border-radius:12px;padding:16px}.card ul{margin:8px 0 0;padding:0;list-style:none}.card li{margin:8px 0;padding-inline-start:30px;position:relative}.card li:before{content:"☐";position:absolute;inset-inline-start:0}
 .note{background:#fff8d6;border:1px solid #e6d36b;border-radius:10px;padding:10px 14px;margin-top:12px}.small{color:#666;font-size:13px}
 @media print{.bar,#langbox{display:none!important}body{background:#fff}header{padding:24px 20px 16px}.step{break-inside:avoid}h2{break-after:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -150,10 +158,11 @@ function render(lang, inline) {
 <div class="bar">${t.toc.map((x, i) => `<a href="#${lang}${i}">${x}</a>`).join("")}</div>
 <main>
 <section id="${lang}0"><h2>${t.start.h}</h2><div class="tips">${t.start.items.map(([a, b]) => `<div class="tip"><b>${a}</b>${b}</div>`).join("")}</div></section>
-<section id="${lang}1"><h2>${t.coachH}</h2><p>${t.coachP}</p><p class="small">${t.prev}</p>${steps}</section>
-<section id="${lang}2"><h2>${t.archer.h}</h2><p>${t.archer.p}</p><ol>${t.archer.steps.map((x) => `<li>${x}</li>`).join("")}</ol><div class="note">${t.archer.note}</div></section>
-<section id="${lang}3"><h2>${t.check.h}</h2><p>${t.check.p}</p><div class="two"><div class="card"><b>${t.check.coach}</b><ul>${t.check.c.map((x) => `<li>${x}</li>`).join("")}</ul></div><div class="card"><b>${t.check.archer}</b><ul>${t.check.a.map((x) => `<li>${x}</li>`).join("")}</ul></div></div></section>
-<section id="${lang}4"><h2>${t.fb.h}</h2><p>${t.fb.p}</p></section>
+<section id="${lang}1"><h2>${t.install.h}</h2><p>${t.install.p}</p><div class="two"><div class="card"><b>${t.install.ios.h}</b><ol class="steps">${t.install.ios.steps.map((x) => `<li>${x}</li>`).join("")}</ol></div><div class="card"><b>${t.install.android.h}</b><ol class="steps">${t.install.android.steps.map((x) => `<li>${x}</li>`).join("")}</ol></div></div><div class="note"><ul class="plain">${t.install.notes.map((x) => `<li>${x}</li>`).join("")}</ul></div></section>
+<section id="${lang}2"><h2>${t.coachH}</h2><p>${t.coachP}</p><p class="small">${t.prev}</p>${steps}</section>
+<section id="${lang}3"><h2>${t.archer.h}</h2><p>${t.archer.p}</p><ol>${t.archer.steps.map((x) => `<li>${x}</li>`).join("")}</ol><div class="note">${t.archer.note}</div></section>
+<section id="${lang}4"><h2>${t.check.h}</h2><p>${t.check.p}</p><div class="two"><div class="card"><b>${t.check.coach}</b><ul>${t.check.c.map((x) => `<li>${x}</li>`).join("")}</ul></div><div class="card"><b>${t.check.archer}</b><ul>${t.check.a.map((x) => `<li>${x}</li>`).join("")}</ul></div></div></section>
+<section id="${lang}5"><h2>${t.fb.h}</h2><p>${t.fb.p}</p></section>
 </main></div>`;
 }
 
