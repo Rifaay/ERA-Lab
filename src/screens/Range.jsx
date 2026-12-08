@@ -238,7 +238,7 @@ export default function Range({ tr, lang, selectedId }) {
   const [setup, setSetup] = useState(() => ({ ...BLANK, ...(getRange().setups?.[selectedId] || {}) }));
   const [view, setView] = useState(() => Math.max(0, (getRange().live?.ends.length || 1) - 1));
   const [pick, setPick] = useState(null);
-  const [pad, setPad] = useState(false);
+  const [sheet, setSheet] = useState(null); // "pattern" | "details" | "more": one bottom sheet at a time
   const [note, setNote] = useState(null); // { text, at }: "at" gives each message its own key, so its fade-out restarts
   const [savedEntry, setSavedEntry] = useState(null);
   const noteTimer = useRef(0);
@@ -334,6 +334,7 @@ export default function Range({ tr, lang, selectedId }) {
     <div className="screen" key={step}><h2>{r.newSessionTitle}</h2><label className="rg-who-label">{r.who}</label><Who label={r.who} selectedId="" onPick={setSelectedId} />{!getAthletes().length && <p className="muted">{r.noAthlete}</p>}</div>
   );
 
+  const LABEL = (k) => ({ pattern: r.pattern, details: r.detailsShort, more: r.moreShort })[k];
   const stepIndex = { setup: 0, range: 1, review: 2, done: 2 }[step];
   const header = (
     <>
@@ -497,26 +498,30 @@ export default function Range({ tr, lang, selectedId }) {
         </div>
         <div className="rg-field">
           <Target face={face} label={r.faces[face] || face} zoomOut={r.zoomOut} arrows={e.arrows} pick={pick} onHit={hit} />
-          <div className="rg-row3">
-            <button className="btn-ghost" onClick={() => hit({ score: "M" })}>{r.miss}</button>
-            <button className="btn-ghost" onClick={undo}>{r.undo}</button>
-            <button className={`btn-ghost ${pad ? "active" : ""}`} aria-expanded={pad} onClick={() => setPad(!pad)}>{r.scoreOnly}</button>
-          </div>
-          {pad && <div className="rg-pad">{scoreKeys(face).map((k) => <button key={k} className="btn-ghost" onClick={() => hit({ score: k })}>{k}</button>)}</div>}
-          <Dispersion s={live} tr={tr} />
         </div>
         <div className="rg-side">
-          {!live.tuning && <div className="rg-film">
-            <button className="btn-ghost rg-rec" onClick={() => setFilming(true)}><span className="dot" />{live.pendingClip ? r.recordAgain : r.record}</button>
-            {live.pendingClip && (
-              <p className="rg-pending" role="status">{r.clipWaitingLong}
-                <button className="link-btn" onClick={() => change((s) => { delete s.pendingClip; })}>{r.dontLink}</button></p>
-            )}
-          </div>}
+          {live.pendingClip && (
+            <p className="rg-pending" role="status">{r.clipWaitingLong}
+              <button className="link-btn" onClick={() => change((s) => { delete s.pendingClip; })}>{r.dontLink}</button></p>
+          )}
           {tagId && <QuickTag key={tagId} id={tagId} tr={tr} onClose={() => setTagId(null)} />}
           {live.tuning && <TuningRound key={e.end} tr={tr} s={live} view={view} onChanges={(list) => change((s) => { s.ends[view].changes = list; })} onNext={nextEnd} />}
-          <details className="card rg-fold">
-            <summary>{r.details}</summary>
+        </div>
+      </div>
+      <div className="rg-thumb">
+        <div className="rg-pills">
+          {["pattern", "details", "more"].map((k) => <button key={k} className="btn-ghost" onClick={() => setSheet(k)}>{LABEL(k)}</button>)}
+        </div>
+        <button className="btn-ghost" onClick={undo}>{r.undoShort}</button>
+        <button className="btn-ghost" onClick={() => hit({ score: "M" })}>{r.miss}</button>
+        {!live.tuning && <button className="btn-primary rg-rec" onClick={() => setFilming(true)}><span className="dot" />{live.pendingClip ? r.recordAgain : r.record}</button>}
+      </div>
+      {sheet && (
+        <div className="rg-sheet-wrap" onClick={() => setSheet(null)}>
+          <div className="rg-sheet" role="dialog" aria-modal="true" aria-label={LABEL(sheet)} onClick={(ev) => ev.stopPropagation()}>
+            <div className="rg-sheet-head"><h3>{LABEL(sheet)}</h3><button className="btn-ghost" onClick={() => setSheet(null)}>{r.close}</button></div>
+            {sheet === "pattern" && <Dispersion s={live} tr={tr} />}
+            {sheet === "details" && (<>
             <h3>{!shown ? r.lastArrow : pick != null ? fill(r.pickedArrow, { n: shown.arrow }) : `${r.lastArrow} (A${shown.arrow})`}</h3>
             <div className="form">
               <div><label>{r.feel}</label><Scale n={5} value={shown?.feel ?? null} onChange={(v) => shown && change((s) => { s.ends[view].arrows[shownIndex].feel = v; })} /></div>
@@ -529,11 +534,16 @@ export default function Range({ tr, lang, selectedId }) {
               <label>{r.endNote}<input value={e.notes} onChange={(ev) => change((s) => { s.ends[view].notes = ev.target.value; })} /></label>
               {!archer && !live.tuning && <EndVideo tr={tr} athlete={athlete} sessionId={live.session_id} end={e.end} />}
             </div>
-          </details>
-          <button className="btn-primary rg-wide" onClick={() => setStep("review")}>{r.finish}</button>
-          <button className="btn-ghost danger rg-wide" onClick={discard}>{r.discard}</button>
+                      </>)}
+            {sheet === "more" && (<>
+              <label>{r.scoreOnly}</label>
+              <div className="rg-pad">{scoreKeys(face).map((k) => <button key={k} className="btn-ghost" onClick={() => { hit({ score: k }); setSheet(null); }}>{k}</button>)}</div>
+              <button className="btn-primary rg-wide" onClick={() => setStep("review")}>{r.finish}</button>
+              <button className="btn-ghost danger rg-wide" onClick={() => { setSheet(null); discard(); }}>{r.discard}</button>
+            </>)}
+          </div>
         </div>
-      </div>
+      )}
       {filming && <Recorder tr={tr} onDone={clipDone} onClose={() => setFilming(false)} />}
       {note && <div key={note.at} className="rg-toast" role="status">{note.text}</div>}
     </div>
