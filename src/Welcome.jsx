@@ -5,7 +5,7 @@ import Icon from "./icons";
 import Logo from "./Logo";
 import { configured, account, signedIn, signOut, role, resetting } from "./sync";
 import { turnOff } from "./push";
-import { claim, loadLink, myLink, INVITE_RE } from "./archer";
+import { claim, claimStatus, loadLink, myLink, INVITE_RE } from "./archer";
 import { getUi, setUi } from "./ui";
 
 export function WelcomeTop({ tr, lang, setLang }) {
@@ -32,18 +32,30 @@ export default function Welcome({ tr, lang, setLang, onDone }) {
 
   // A signed-in archer still needs their coach's code, unless this account is linked already (a second phone).
   const signedArcher = Boolean(account()) && role() === "archer" && !resetting();
+  const [waiting, setWaiting] = useState(""); // the archer profile this person has asked to join, until the coach approves
   const join = async (e) => {
     e?.preventDefault(); setBusy(true); setErr("");
-    try { await claim(code); finish("archer"); }
+    try { const r = await claim(code); setWaiting(r.name); }
     catch (x) { setErr(x.code === "bad_invite" ? w.badCode : /already linked/.test(x.message) ? w.already : navigator.onLine === false || x instanceof TypeError ? tr.sync.offline : x.message); }
     setBusy(false);
   };
   useEffect(() => {
     if (!signedArcher || myLink()) return;
     let live = true;
-    loadLink().then((l) => { if (!live) return; if (l) finish("archer"); else if (INVITE_RE.test(invited)) join(); }).catch(() => {}); // came by link: join straight away
+    loadLink().then(async (l) => {
+      if (!live) return;
+      if (l) return finish("archer");
+      const st = await claimStatus().catch(() => ({}));
+      if (!live) return;
+      if (st.state === "waiting") setWaiting(st.name); else if (INVITE_RE.test(invited)) join(); // came by link: ask to join straight away
+    }).catch(() => {});
     return () => { live = false; };
   }, [signedArcher]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { // while waiting, check every few seconds whether the coach has approved
+    if (!waiting) return;
+    const t = setInterval(() => loadLink().then(async (l) => { if (l) finish("archer"); else if (!(await claimStatus()).state) { setWaiting(""); setCode(""); setErr(w.badCode); } }).catch(() => {}), 5000); // rejected: back to the code box
+    return () => clearInterval(t);
+  }, [waiting]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const changed = () => { setTick((n) => n + 1); if (signedIn() && role() === "coach" && !resetting()) finish("coach"); };
 
@@ -66,7 +78,12 @@ export default function Welcome({ tr, lang, setLang, onDone }) {
           </div>}
         </>}
 
-        {signedArcher && <>
+        {signedArcher && waiting && <>
+          <h1>{w.waitTitle}</h1>
+          <div className="card"><p><b>{w.waitFor.replace("{name}", waiting)}</b></p><p className="muted">{w.waitBody}</p></div>
+          <button className="link-btn" onClick={() => { setWaiting(""); setCode(""); }}>{w.waitTry}</button>
+        </>}
+        {signedArcher && !waiting && <>
           <h1>{w.codeTitle}</h1>
           <p className="muted">{w.codeIntro}</p>
           <form className="card form" onSubmit={join}>

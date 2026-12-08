@@ -15,16 +15,25 @@ const rest = async (path, opt = {}) => api("/rest/v1/" + path, { ...opt, token: 
 // The invite as a link (and QR code): opening it starts the archer's sign-up with the code already filled in.
 export const INVITE_RE = /^[A-HJ-NP-Z2-9]{8}$/;
 export const inviteUrl = (code, at = location) => `${at.origin}${at.pathname}?invite=${code}`;
+// Opens WhatsApp or the mail app with the invitation already written; works on a computer too, where there is no share sheet.
+export const whatsappUrl = (text) => `https://wa.me/?text=${encodeURIComponent(text)}`;
+export const mailUrl = (subject, body) => `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 export const inviteFrom = (search) => { const c = new URLSearchParams(search).get("invite")?.toUpperCase() || ""; return INVITE_RE.test(c) ? c : ""; };
 
 // ── Archer's phone ──────────────────────────────────────────────────────────────────────────────────────
+export const saveLink = (row) => put(LINK, row); // the link a request just made, kept like a claimed code
 export const myLink = () => get(LINK, null); // { coach_id, athlete_id, name } once joined
+// Using a code only puts the archer in the coach's waiting list: nothing is shared until the coach approves (migration 0016).
 export const claim = async (code) => {
   const rows = await rest("rpc/claim_invite", { method: "POST", body: { invite_code: code.trim() } });
   if (!rows?.length) throw Object.assign(new Error("That code isn't valid"), { code: "bad_invite" });
-  put(LINK, rows[0]);
-  return rows[0];
+  return rows[0]; // { coach_id, athlete_id, name }: the archer is waiting, not linked
 };
+// "linked", "waiting" or "" (neither), and the name of the archer profile the claim is for.
+export const claimStatus = async () => (await rest("rpc/my_claim_status", { method: "POST", body: {} }))?.[0] || { state: "", name: "" };
+// Coach: who used a link and is waiting, and the answer.
+export const pendingClaims = () => rest("rpc/pending_claims", { method: "POST", body: {} });
+export const decideClaim = (code, approve) => rest("rpc/decide_claim", { method: "POST", body: { invite_code: code, approve } });
 // After signing in on a new phone: the link lives on the server.
 export const loadLink = async () => {
   const rows = await rest(`invites?select=coach_id,athlete_id,name&claimed_by=eq.${userId()}`);

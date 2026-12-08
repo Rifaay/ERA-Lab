@@ -906,17 +906,15 @@ button.row:hover .row-name { color: var(--blue); }
 .seg button .icon { flex: none; }
 
 @media (max-width: 899.98px) {
-  :root { --nav-h: 74px; }
-  .stage-nav { display: flex; align-items: center; justify-content: space-between; gap: 2px; height: 58px; margin: 0 8px calc(8px + env(safe-area-inset-bottom)); padding: 0 6px; border-radius: 22px; box-shadow: 0 6px 16px rgba(0, 0, 0, .28); }
-  .stage-btn { flex: 1 1 0; flex-direction: row; gap: 5px; min-width: 44px; height: 44px; border-radius: 15px; transition: flex-grow .22s var(--ease), background-color .22s var(--ease), color .22s var(--ease); }
-  .stage-btn .lbl { max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; transition: max-width .22s var(--ease), opacity .16s var(--ease); }
-  .stage-btn.active:not(.go) { flex-grow: 2.6; background: rgba(255, 255, 255, .14); color: var(--yellow); }
-  .stage-btn.active .lbl { max-width: 90px; opacity: 1; }
-  .stage-btn.go { flex: 0 0 48px; }
-  .stage-btn.go .lbl { display: none; }
-  .stage-btn.go .disc { position: relative; margin-top: 0; width: 48px; height: 48px; box-shadow: 0 0 0 3px var(--black); }
-  .stage-btn.go.active .disc { box-shadow: 0 0 0 3px var(--black), 0 0 0 5px var(--yellow); }
-  .stage-btn .badge { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border-radius: 9px; background: var(--red); color: var(--white); font: 800 11px var(--font-head); box-shadow: 0 0 0 2px var(--black); }
+  /* A flat bar on the screen edge: every tab is an icon over its label, the same width, nothing floats over the page. */
+  :root { --nav-h: 60px; }
+  .stage-nav { display: flex; height: auto; min-height: var(--nav-h); padding: 0 4px env(safe-area-inset-bottom); border-top: 1px solid var(--g800); }
+  .stage-btn { flex: 1 1 0; min-width: 0; height: var(--nav-h); gap: 3px; font-size: 11px; transition: color .16s var(--ease); }
+  .stage-btn.active { color: var(--yellow); }
+  .stage-btn.go .disc { position: relative; width: auto; height: auto; margin: 0; background: none; color: inherit; border-radius: 0; box-shadow: none; }
+  .stage-btn.go { color: var(--g300); }
+  .stage-btn.go.active { color: var(--yellow); }
+  .stage-btn .badge { position: absolute; top: -4px; inset-inline-end: -8px; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border-radius: 9px; background: var(--red); color: var(--white); font: 800 11px var(--font-head); }
 }
 @media (prefers-reduced-motion: reduce) { .stage-btn, .stage-btn .lbl { transition: none; } }
 @media (min-width: 900px) { .stage-btn .badge { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border-radius: 9px; background: var(--red); color: var(--white); font: 800 11px var(--font-head); } .stage-btn.go .disc { position: relative; } }
@@ -1009,3 +1007,25 @@ button.row:hover .row-name { color: var(--blue); }
 .rg-sheet-head h3 { margin: 0; }
 .rg-plot .rg-toast { bottom: calc(var(--nav-h) + 84px); }
 @media (min-width: 900px) { .rg-thumb { position: static; max-width: 1120px; } .rg-plot .rg-toast { bottom: 96px; } .rg-sheet-wrap { align-items: center; } .rg-sheet { border-radius: var(--r-md); } }
+
+/* Coach live view: one calm column. Name and score, one note line, then the ends as plain rows. */
+.live-body { grid-template-columns: minmax(96px, 30%) 1fr; }
+.note-box { border-top: 0; padding: 0; margin-bottom: 12px; }
+.note-box .chip-list { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-bottom: 8px; }
+.note-box .chip-list::-webkit-scrollbar { display: none; }
+.note-box .chip { flex: none; }
+.live-end-card { grid-template-columns: 1fr auto; align-items: center; border-top: 1px solid var(--g200); padding: 2px 0; margin-bottom: 0; }
+.live-end-card .end-video { display: contents; }
+.live-end-card .end-video > button { font-size: 0; gap: 0; width: 44px; min-height: 44px; padding: 0; justify-content: center; border: 0; box-shadow: none; background: none; }
+.live-end-card .end-video-list { grid-column: 1 / -1; }
+.chat-log { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin: 8px 0 12px; max-height: 30dvh; overflow-y: auto; overscroll-behavior: contain; }
+.chat-bub { margin: 0; padding: 8px 12px; border-radius: var(--r-md); max-width: 85%; overflow-wrap: anywhere; }
+.live-all { display: block; margin: 8px auto; }
+.link-btn.live-stop { display: block; margin: 20px auto 8px; color: var(--red-text); text-decoration: none; font-weight: 600; }
+.live-end-card:first-of-type .live-end b { font-size: 22px; }
+.chat-bub.mine { background: var(--black); color: var(--white); align-self: flex-end; }
+.chat-bub:not(.mine) { background: var(--g100); color: var(--black); align-self: flex-start; }
+.chat-log { align-items: stretch; }
+.badge-dot { min-width: 18px; height: 18px; padding: 0 5px; margin-inline-start: 6px; display: inline-grid; place-items: center; border-radius: 9px; background: var(--red); color: var(--white); font: 800 11px var(--font-head); }
+.rg-pills { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.backbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

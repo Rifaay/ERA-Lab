@@ -3,13 +3,15 @@ import { TuningVerdict } from "../TuningViews";
 import { useEffect, useRef, useState } from "react";
 import { getAthletes, getSessions, deleteSession } from "../storage";
 import { signedIn, configured } from "../sync";
-import { linkOf, isExpired, isLinked, canInvite, createInvite, unlink, refreshInvites, liveOf, finishedOf, pullArchers, inviteUrl, watching, sendNote, endArcherSession, removeArcherSession } from "../archer";
+import { linkOf, isExpired, isLinked, canInvite, createInvite, unlink, refreshInvites, liveOf, finishedOf, pullArchers, inviteUrl, whatsappUrl, mailUrl, watching, endArcherSession, removeArcherSession } from "../archer";
 import { qrImage } from "../qr";
 import { RING_FILL, rings, summary, scoreValue } from "../range";
 import EndStrip from "../EndStrip";
 import EndVideo from "../EndVideo";
 import SessionOverview, { PdfButton } from "../SessionOverview";
 import Icon from "../icons";
+import ChatSheet from "../ChatSheet";
+import useChat from "../useChat";
 
 // A score that changes counts up to its new value (300 ms) instead of jumping; under "reduce motion" it just changes.
 const still = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -111,6 +113,8 @@ function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, 
   const l = tr.live, sum = summary(s), ends = s.ends.filter((e) => e.arrows.length).reverse(); // newest end first
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [chatOpen, setChatOpen] = useState(false), [all, setAll] = useState(false);
+  const chat = useChat(live ? archer : null, "coach");
   // Live: ended on the archer's phone too. Finished: removed from the board and from the coach's records.
   const stop = async () => {
     if (!window.confirm((live ? l.confirmEnd : l.confirmRemove).replace("{name}", athlete.name))) return;
@@ -127,7 +131,7 @@ function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, 
   };
   return (
     <div className="screen">
-      <div className="backbar"><button className="btn-ghost small" onClick={onBack}><Icon name="prev" size={16} />{l.back}</button>{!live && <PdfButton s={s} tr={tr} lang={lang} className="btn-primary small" />}</div>
+      <div className="backbar"><button className="btn-ghost small" onClick={onBack}><Icon name="prev" size={16} />{l.back}</button>{!live && <PdfButton s={s} tr={tr} lang={lang} className="btn-primary small" />}{live && <button className="btn-ghost small" onClick={() => setChatOpen(true)}><Icon name="message" size={16} />{l.chat}{chat.unread > 0 && <b className="badge-dot">{chat.unread}</b>}</button>}</div>
       {!live && <SessionOverview s={s} tr={tr} lang={lang} />}
       {live && <article className="card live-card">
         <header><b>{athlete.name}</b>{live && <span className="live-dot" />}{live ? ago(updated, l) : l.finishedShort}</header>
@@ -140,43 +144,17 @@ function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, 
         </div>
       </article>}
       {live && s.tuning && <div className="card"><TuningVerdict tr={tr} s={s} /></div>}
-      {live && <NoteBox tr={tr} athlete={athlete} />}
-      {(live || !s.tuning) && ends.map((e, i) => (
+      {(live || !s.tuning) && (all ? ends : ends.slice(0, 4)).map((e, i) => (
         <div key={e.end} className="card live-end-card">
           <div className={`live-end ${i ? "past" : ""}`}><span>{l.end.replace("{n}", e.end)}</span><EndStrip scores={e.arrows.map((a) => a.score)} /><b dir="ltr">{endTotal(e)}</b></div>
           {!s.tuning && <EndVideo tr={tr} athlete={athlete} sessionId={s.session_id} end={e.end} />}
         </div>
       ))}
-      <button className="btn-ghost danger" disabled={busy} onClick={stop}>{live ? l.endSession : l.removeSession}</button>
+      {ends.length > 4 && <button className="link-btn live-all" onClick={() => setAll(!all)}>{all ? l.showFewer : l.showAll.replace("{n}", ends.length)}</button>}
+      <button className="link-btn live-stop" disabled={busy} onClick={stop}>{live ? l.endSession : l.removeSession}</button>
       {err && <p className="error-msg" role="alert">{err}</p>}
+      {chatOpen && <ChatSheet tr={tr} me="coach" name={athlete.name} chat={chat} presets={l.notePresets} onClose={() => setChatOpen(false)} />}
     </div>
-  );
-}
-
-// Coach → archer, while they shoot: a short note that shows as a label on the archer's screen. One tap for the usual ones.
-function NoteBox({ tr, athlete }) {
-  const l = tr.live;
-  const [text, setText] = useState("");
-  const [state, setState] = useState(""); // "" | busy | sent | error text
-  const send = async (note) => {
-    note = note.trim();
-    if (!note) return;
-    setState("busy");
-    try { await sendNote(athlete.id, note); setText(""); setState("sent"); }
-    catch (e) { setState(navigator.onLine === false || e instanceof TypeError ? tr.sync.offline : /not linked/.test(e.message) ? l.noteNotLinked : e.message); }
-  };
-  return (
-    <form className="card note-box" onSubmit={(e) => { e.preventDefault(); send(text); }}>
-      <div className="card-title">{l.noteTitle.replace("{name}", athlete.name)}</div>
-      <div className="chip-list">
-        {l.notePresets.map((p) => <button key={p} type="button" className="chip" disabled={state === "busy"} onClick={() => send(p)}>{p}</button>)}
-      </div>
-      <div className="note-row">
-        <input value={text} maxLength={200} placeholder={l.notePlaceholder} aria-label={l.notePlaceholder} onChange={(e) => { setText(e.target.value); if (state === "sent") setState(""); }} />
-        <button className="btn-primary small" disabled={state === "busy" || !text.trim()}>{l.noteSend}</button>
-      </div>
-      {state === "sent" ? <p className="success-msg" role="status">✓ {l.noteSent}</p> : state && state !== "busy" ? <p className="error-msg" role="alert">{state}</p> : null}
-    </form>
   );
 }
 
@@ -200,6 +178,7 @@ export function ArcherLink({ tr, athlete, onChange }) {
       else { await navigator.clipboard.writeText(`${text}\n${url}`); setMsg(l.copied); }
     } catch (e) { if (e.name !== "AbortError") setErr(e.message); }
   };
+  const message = link && `${l.shareText.replace("{name}", athlete.name).replace("{code}", link.code)}\n${inviteUrl(link.code)}`;
   const run = async (fn) => { setBusy(true); setErr(""); try { await fn(); } catch (e) { setErr(navigator.onLine === false || e instanceof TypeError ? tr.sync.offline : e.message); } setBusy(false); setTick((n) => n + 1); onChange?.(); };
   return (
     <div className="card link-card">
@@ -214,6 +193,10 @@ export function ArcherLink({ tr, athlete, onChange }) {
             <p className="muted">{l.codeIntro.replace("{name}", athlete.name)}</p>
             <img className="invite-qr" src={qrImage(inviteUrl(link.code))} alt={l.qrAlt} width="200" height="200" />
             <button className="btn-primary" disabled={busy} onClick={() => share(link.code)}>{l.share}</button>
+            <div className="btn-row">
+              <a className="btn-ghost small" href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer">{l.whatsapp}</a>
+              <a className="btn-ghost small" href={mailUrl(l.mailSubject, message)}>{l.email}</a>
+            </div>
             {msg && <p className="success-msg" role="status">{msg}</p>}
             <p className="muted">{l.orCode}</p>
             <p className="invite-code" dir="ltr">{link.code.slice(0, 4)} {link.code.slice(4)}</p>

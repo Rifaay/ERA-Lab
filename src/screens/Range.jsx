@@ -20,6 +20,9 @@ import { localize } from "../digits";
 import SwipeRow from "../SwipeRow";
 import { PULSE } from "../readiness";
 import { TuningVerdict, TuningSetup, TuningRound, ShaftPicker } from "../TuningViews";
+import ChatSheet from "../ChatSheet";
+import useChat from "../useChat";
+import { userId } from "../sync";
 
 // Stored values stay in English whatever the screen language; labels come from the translations by position.
 const WINDS = ["Calm", "Light", "Moderate", "Strong", "Gusty"];
@@ -247,6 +250,7 @@ export default function Range({ tr, lang, selectedId }) {
   const [tagId, setTagId] = useState(null); // the clip just linked, offered for a quick tag
 
   const say = (text) => { setNote({ text, at: Date.now() }); clearTimeout(noteTimer.current); noteTimer.current = setTimeout(() => setNote(null), 1800); };
+  const chat = useChat(archer && live ? userId() : null, "archer", (t) => say(`${tr.live.fromCoach}: ${t}`)); // the coach, over the live channel
   const set = (k, v) => setSetup((f) => ({ ...f, [k]: v }));
   // Every change goes to storage at once: a refresh or a phone call must not cost the session.
   // Reads the stored session, not this render's copy: a clip can finish saving after newer arrows were plotted.
@@ -334,7 +338,7 @@ export default function Range({ tr, lang, selectedId }) {
     <div className="screen" key={step}><h2>{r.newSessionTitle}</h2><label className="rg-who-label">{r.who}</label><Who label={r.who} selectedId="" onPick={setSelectedId} />{!getAthletes().length && <p className="muted">{r.noAthlete}</p>}</div>
   );
 
-  const LABEL = (k) => ({ pattern: r.pattern, details: r.detailsShort, more: r.moreShort })[k];
+  const LABEL = (k) => ({ pattern: r.pattern, details: r.detailsShort, more: r.moreShort, chat: tr.live.chat })[k];
   const stepIndex = { setup: 0, range: 1, review: 2, done: 2 }[step];
   const header = (
     <>
@@ -510,13 +514,14 @@ export default function Range({ tr, lang, selectedId }) {
       </div>
       <div className="rg-thumb">
         <div className="rg-pills">
-          {["pattern", "details", "more"].map((k) => <button key={k} className="btn-ghost" onClick={() => setSheet(k)}>{LABEL(k)}</button>)}
+          {["pattern", "details", ...(chat.on ? ["chat"] : []), "more"].map((k) => <button key={k} className="btn-ghost" onClick={() => setSheet(k)}>{LABEL(k)}{k === "chat" && chat.unread > 0 && <b className="badge-dot">{chat.unread}</b>}</button>)}
         </div>
         <button className="btn-ghost" onClick={undo}>{r.undoShort}</button>
         <button className="btn-ghost" onClick={() => hit({ score: "M" })}>{r.miss}</button>
         {!live.tuning && <button className="btn-primary rg-rec" onClick={() => setFilming(true)}><span className="dot" />{live.pendingClip ? r.recordAgain : r.record}</button>}
       </div>
-      {sheet && (
+      {sheet === "chat" && <ChatSheet tr={tr} me="archer" name={tr.live.fromCoach} chat={chat} presets={tr.live.archerPresets} onClose={() => setSheet(null)} />}
+      {sheet && sheet !== "chat" && (
         <div className="rg-sheet-wrap" onClick={() => setSheet(null)}>
           <div className="rg-sheet" role="dialog" aria-modal="true" aria-label={LABEL(sheet)} onClick={(ev) => ev.stopPropagation()}>
             <div className="rg-sheet-head"><h3>{LABEL(sheet)}</h3><button className="btn-ghost" onClick={() => setSheet(null)}>{r.close}</button></div>

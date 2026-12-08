@@ -167,3 +167,11 @@ test("an end of up to 24 arrows comes through from an archer's phone", () => {
   const c = A.cleanSession(s, adult);
   assert.deepEqual([c.context.arrows_per_end, c.ends[0].arrows.length], [20, 20]);
 });
+
+test("invite message: WhatsApp and mail links carry the whole text, link included, safely encoded", () => {
+  const text = "Layla, join me on ERA Lab:\nhttps://x.io/ERA-Lab/?invite=ABCD2345";
+  assert.equal(new URL(A.whatsappUrl(text)).searchParams.get("text"), text);
+  const mail = A.mailUrl("Your ERA Lab invitation", text);
+  assert.ok(mail.startsWith("mailto:?subject=Your%20ERA%20Lab%20invitation&body="));
+  assert.equal(decodeURIComponent(mail.split("&body=")[1]), text);
+});

@@ -153,7 +153,7 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
           ))}
         </div>
       )}
-      {mode === "up" && !as && (
+      {mode === "up" && !as && !invited && (
         <fieldset className="role-pick">
           <legend>{s.iam}</legend>
           {[["coach", s.roleCoach, s.roleCoachSub], ["archer", s.roleArcher, s.roleArcherSub]].map(([k, label, sub]) => (

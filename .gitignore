@@ -41,3 +41,9 @@ supabase/.temp/
 
 # Tracking engines copied from node_modules by scripts/copy-vendor.mjs
 public/vendor/
+
+# Tool output and generated builds
+graphify-out/
+.ua/
+.hallmark/
+dist-guide/

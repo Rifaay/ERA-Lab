@@ -186,7 +186,7 @@ export default function App({ tr, lang, setLang, open }) {
                   <div className="btn-row" style={{ marginTop: 12 }}><button className="btn-primary" onClick={() => go("live")}>{tr.live.watch}</button></div></div>
               </div>
             )}
-            {screen === "dashboard" && <CoachDashboard   tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onPlan={openPlan} onGo={(id, to) => { setSelectedId(id); go(to); }} onNew={newArcher} onLive={() => go("live")} onAll={() => go("roster")} />}
+            {screen === "dashboard" && <CoachDashboard   tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onPlan={openPlan} onGo={(id, to) => { setSelectedId(id); go(to); }} onNew={newArcher} onLive={() => go("live")} onClaimsChange={() => setAthletesTick((n) => n + 1)} onAll={() => go("roster")} />}
             {split && (
               <div className="split">
                 <div className="split-list"><Roster tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onNew={newArcher} activeId={selected ? selectedId : ""} /></div>

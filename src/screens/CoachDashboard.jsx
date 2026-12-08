@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getAthletes, getSessions, getAssessments, getGoals, getPlans } from "../storage";
 import { isoDay, addDays } from "../stats";
 import { dayFilled, shotByDay } from "../plan";
@@ -7,14 +7,41 @@ import { readinessBoard, band } from "../readiness";
 import { readyText } from "../readinessText";
 import Icon from "../icons";
 import EndStrip from "../EndStrip";
-import { isLinked } from "../archer";
+import { isLinked, pendingClaims, decideClaim, refreshInvites } from "../archer";
+import { signedIn, configured } from "../sync";
 
 const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 const one = (n) => n.toFixed(1), two = (n) => n.toFixed(2);
 
 // Today: the coach's dashboard of every archer. Who is shooting now, the team's arrows, each archer's readiness on one
 // shared scale (those who need the coach first, with why), and what is planned today.
-export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo, onPlan, onNew, onLive, onAll }) {
+// Someone used an archer's invite link and is waiting. The coach says whether it is really that archer.
+function Claims({ tr, onChange }) {
+  const c = tr.claims;
+  const [rows, setRows] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const load = () => pendingClaims().then((r) => setRows(r || [])).catch(() => setRows([]));
+  useEffect(() => { if (configured && signedIn()) load(); }, []);
+  if (!rows.length) return null;
+  const decide = async (code, ok) => { setBusy(true); try { await decideClaim(code, ok); await refreshInvites(); await load(); onChange?.(); } catch { /* the list reloads below */ } setBusy(false); };
+  return (
+    <div className="card claims">
+      <div className="card-title">{c.title}</div>
+      {rows.map((r) => (
+        <div key={r.code}>
+          <p>{c.who.replaceAll("{name}", r.name).replace("{email}", r.email)}</p>
+          <div className="btn-row">
+            <button className="btn-primary small" disabled={busy} onClick={() => decide(r.code, true)}>{c.yes}</button>
+            <button className="btn-ghost small danger" disabled={busy} onClick={() => decide(r.code, false)}>{c.no}</button>
+          </div>
+        </div>
+      ))}
+      <p className="muted">{c.note}</p>
+    </div>
+  );
+}
+
+export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo, onPlan, onNew, onLive, onAll, onClaimsChange }) {
   const h = tr.home, t = tr.today;
   const [sort, setSort] = useState("need");
   const { need, total, board, rows, weeks } = useMemo(() => {
@@ -74,6 +101,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
       </div>
 
       <div className="list">
+        <Claims tr={tr} onChange={onClaimsChange} />
         {live.length > 0 && (
           <button className="today-live" onClick={onLive}>
             <span className="live-dot" />

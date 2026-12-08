@@ -15,7 +15,7 @@ await db.exec(`
   create role anon nologin; create role authenticated nologin;
   grant usage on schema public to anon, authenticated;
   create schema auth; grant usage on schema auth to anon, authenticated;
-  create table auth.users (id uuid primary key, raw_user_meta_data jsonb);
+  create table auth.users (id uuid primary key, raw_user_meta_data jsonb, email text);
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'sub', '')::uuid $$;
   create function auth.jwt() returns jsonb language sql stable as
@@ -35,7 +35,7 @@ for (const m of readdirSync(new URL("./migrations/", import.meta.url)).filter((f
   await db.exec(readFileSync(new URL(`./migrations/${m}`, import.meta.url), "utf8").replace(/^create extension .*$/gm, ""));
 
 // Every test starts from an empty table with both coaches present, even if an earlier one failed midway.
-test.beforeEach(() => db.exec(`delete from claim_attempts; delete from coach_notes; delete from net.calls; delete from push_subs; delete from shared_plans; delete from archer_sessions; delete from invites; delete from records; insert into auth.users values ('${A}', null), ('${B}', '{"role":"coach"}'), ('${R}', '{"role":"archer"}'), ('${R2}', '{"role":"archer"}') on conflict do nothing`));
+test.beforeEach(() => db.exec(`delete from link_requests; delete from rate_log; update profiles set username = null; delete from claim_attempts; delete from coach_notes; delete from net.calls; delete from push_subs; delete from shared_plans; delete from archer_sessions; delete from invites; delete from records; insert into auth.users values ('${A}', null), ('${B}', '{"role":"coach"}'), ('${R}', '{"role":"archer"}'), ('${R2}', '{"role":"archer"}') on conflict do nothing`));
 
 // Each call runs as the given visitor and is rolled back, so tests can't leak into each other.
 const as = async (who, sql, params, aal = "aal2") => {
@@ -382,4 +382,172 @@ test("invites and archer sessions have a ceiling per account; saving an existing
   await db.query(`insert into archer_sessions (archer_id, session_id, coach_id, athlete_id, data) select $1, 's' || i, $2, 'a1', '{}' from generate_series(1, 2000) i`, [R, A]);
   await assert.rejects(db.query(`insert into archer_sessions (archer_id, session_id, coach_id, athlete_id, data) values ($1, 'one-more', $2, 'a1', '{}')`, [R, A]), /session limit/);
   await db.query(`update archer_sessions set data = '{"x":1}' where session_id = 's1'`);
+});
+
+// ── Usernames and link requests (migration 0015) ───────────────────────────────────────────────────────────────────
+// Several steps in one transaction, each as its own visitor, then rolled back.
+const seq = async (steps) => {
+  const out = [];
+  try {
+    await db.exec("begin");
+    for (const [who, sql, params, aal = "aal2"] of steps) {
+      await db.exec("reset role");
+      await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: who, aal })]);
+      await db.exec("set local role authenticated");
+      out.push(await db.query(sql, params));
+    }
+    return out;
+  } finally { await db.exec("rollback"); }
+};
+const named = () => db.exec(`update profiles set username = 'coachali' where id = '${A}'; update profiles set username = 'archerone' where id = '${R}'; update profiles set username = 'archertwo' where id = '${R2}'`);
+
+test("username: lowercased, unique, reserved names refused, and no one can write the column directly", async () => {
+  const [a, b, c] = await seq([[A, "select set_username($1) as n", ["  CoachAli "]], [R, "select set_username($1) as n", ["coachali"]], [R, "select set_username($1) as n", ["Admin"]]]);
+  assert.equal(a.rows[0].n, "coachali");
+  assert.equal(b.rows[0].n, null); // taken, whatever the capitals
+  assert.equal(c.rows[0].n, null); // reserved
+  await assert.rejects(as(R, "select set_username($1)", ["9lives"], "aal1"), /bad username/);
+  await assert.rejects(as(R, "select set_username($1)", ["ab"], "aal1"), /bad username/);
+  await assert.rejects(as(R, "update profiles set username = 'sneaky' where id = $1", [R], "aal1"), /permission denied/);
+  await assert.rejects(as(null, "select set_username($1)", ["x_name"]), /permission denied/);
+});
+
+test("username: only 5 changes a day", async () => {
+  const steps = ["one", "two", "three", "four", "five"].map((n) => [R, "select set_username($1)", ["arch_" + n], "aal1"]);
+  await assert.rejects(seq([...steps, [R, "select set_username($1)", ["arch_six"], "aal1"]]), /too many tries/);
+});
+
+test("search: the opposite role only, from 3 letters, never yourself, nothing but the username and role", async () => {
+  await named();
+  const coachSees = await as(A, "select * from find_people($1)", ["arch"]);
+  const archerSees = await as(R, "select * from find_people($1)", ["coa"], "aal1");
+  const short = await as(A, "select * from find_people($1)", ["ar"]);
+  const mine = await as(R, "select * from find_people($1)", ["archerone"], "aal1");
+  assert.deepEqual(coachSees.rows.map((r) => r.username), ["archerone", "archertwo"]);
+  assert.deepEqual(Object.keys(coachSees.rows[0]).sort(), ["role", "username"]);
+  assert.deepEqual(archerSees.rows.map((r) => r.username), ["coachali"]);
+  assert.equal(short.rows.length, 0);
+  assert.equal(mine.rows.length, 0); // an archer never finds archers
+  await assert.rejects(as(A, "select * from find_people($1)", ["arch"], "aal1"), /second step needed/);
+  await assert.rejects(as(null, "select * from find_people($1)", ["arch"]), /permission denied/);
+  assert.deepEqual((await as(A, "select * from find_people($1)", ["arch_%"])).rows, []); // % and _ are not wildcards
+});
+
+test("search: 300 an hour, then refused", async () => {
+  await named();
+  await db.query(`insert into rate_log (user_id, kind) select $1, 'search' from generate_series(1, 300)`, [A]);
+  await assert.rejects(as(A, "select * from find_people($1)", ["arch"]), /too many tries/);
+});
+
+test("a coach asks an archer: the archer sees it, accepts, and is linked like a claimed code", async () => {
+  await named();
+  const [, mine, others, joined, link, again] = await seq([
+    [A, "select request_link($1, 'a1', 'Layla')", ["archerone"]],
+    [R, "select from_username, athlete_name, status from link_requests", [], "aal1"],
+    [R2, "select * from link_requests", [], "aal1"],
+    [R, "select * from answer_link((select id from link_requests), true)", [], "aal1"],
+    [A, "select claimed_by, athlete_id, name from invites", []],
+    [R, "select * from link_requests where status = 'pending'", [], "aal1"]]);
+  assert.deepEqual(mine.rows, [{ from_username: "coachali", athlete_name: "Layla", status: "pending" }]);
+  assert.equal(others.rows.length, 0); // a third person sees nothing
+  assert.deepEqual([joined.rows[0].coach_id, joined.rows[0].athlete_id, joined.rows[0].name], [A, "a1", "Layla"]);
+  assert.deepEqual(link.rows, [{ claimed_by: R, athlete_id: "a1", name: "Layla" }]);
+  assert.equal(again.rows.length, 0);
+});
+
+test("an archer asks a coach: the coach picks which archer profile, then it links", async () => {
+  await named();
+  const [, got, joined, link] = await seq([
+    [R, "select request_link($1)", ["coachali"], "aal1"],
+    [A, "select id, from_username, athlete_id from link_requests", []],
+    [A, "select * from answer_link((select id from link_requests), true, 'a9', 'Omar')", []],
+    [R, "select coach_id, athlete_id, name from invites where claimed_by = $1", [R], "aal1"]]);
+  assert.deepEqual([got.rows[0].from_username, got.rows[0].athlete_id], ["archerone", null]);
+  assert.equal(joined.rows[0].athlete_id, "a9");
+  assert.deepEqual(link.rows, [{ coach_id: A, athlete_id: "a9", name: "Omar" }]);
+  await assert.rejects(seq([[R, "select request_link($1)", ["coachali"], "aal1"], [A, "select * from answer_link((select id from link_requests), true)", []]]), /which archer/);
+});
+
+test("requests: declined stays declined, wrong people and double links are refused, and nothing leaks which", async () => {
+  await named();
+  await assert.rejects(as(R, "select request_link($1)", ["archertwo"], "aal1"), /no such person/); // archer to archer
+  await assert.rejects(as(R, "select request_link($1)", ["nobodyhere"], "aal1"), /no such person/);
+  await assert.rejects(as(A, "select request_link($1, 'a1', 'Layla')", ["coachali"]), /no such person/); // yourself
+  await assert.rejects(as(A, "select request_link($1)", ["archerone"]), /which archer/);
+  await assert.rejects(as(A, "select request_link($1, 'a1', 'Layla')", ["archerone"], "aal1"), /second step needed/);
+  const [, , declined] = await seq([
+    [A, "select request_link($1, 'a1', 'Layla')", ["archerone"]],
+    [R, "select answer_link((select id from link_requests), false)", [], "aal1"],
+    [R, "select status from link_requests", [], "aal1"]]);
+  assert.equal(declined.rows[0].status, "declined");
+  await db.query(`insert into invites (code, coach_id, athlete_id, name, claimed_by) values ('ABCDEFGH', $1, 'a1', 'Layla', $2)`, [A, R]);
+  await assert.rejects(as(A, "select request_link($1, 'a2', 'Omar')", ["archerone"]), /no such person/); // looks like any other miss
+  await db.query("delete from invites");
+  await assert.rejects(seq([ // the archer accepts twice
+    [A, "select request_link($1, 'a1', 'Layla')", ["archerone"]],
+    [R, "select answer_link((select id from link_requests), true)", [], "aal1"],
+    [R, "select answer_link((select id from link_requests), true)", [], "aal1"]]), /request not found/);
+});
+
+test("a coach can withdraw their own pending request; nobody else can", async () => {
+  await named();
+  const [, theirs, mine, left] = await seq([
+    [A, "select request_link($1, 'a1', 'Layla')", ["archerone"]],
+    [R, "delete from link_requests returning 1", [], "aal1"],
+    [A, "select count(*)::int as n from link_requests", []],
+    [A, "delete from link_requests returning 1", []]]);
+  assert.equal(theirs.rows.length, 0); // the archer can't delete the coach's request
+  assert.equal(mine.rows[0].n, 1);
+  assert.equal(left.rows.length, 1);
+});
+
+// ── Coach approves a join (migration 0016) ─────────────────────────────────────────────────────────────────────────
+test("using a code only makes a waiting claim: nothing is shared until the coach approves", async () => {
+  await invite();
+  await db.exec(`update auth.users set email = 'wrong@x.io' where id = '${R2}'`);
+  await db.exec(`update invites set pending_by = '${R2}' where code = 'ABCDEFGH'`); // the wrong person opened the link
+  assert.equal((await as(R2, "select * from invites", [], "aal1")).rows.length, 0, "a waiting claim sees no link");
+  assert.deepEqual((await as(R2, "select * from my_claim_status()", [], "aal1")).rows, [{ state: "waiting", name: "Sam" }]);
+  assert.equal((await claim(R)).rows.length, 0, "the code can't be taken over while someone waits");
+  await assert.rejects(upload(R2), /row-level security/); // can't upload as the archer
+  const seen = await as(A, "select * from pending_claims()");
+  assert.deepEqual(seen.rows, [{ code: "ABCDEFGH", athlete_id: "a1", name: "Sam", email: "wrong@x.io" }]);
+});
+
+test("the coach rejects the stranger, the code opens again, and the right archer joins and is approved", async () => {
+  await invite();
+  await db.exec(`update invites set pending_by = '${R2}'`);
+  await as(A, "select decide_claim('abcdefgh', false)");
+  const [claimed, , linked, status, wrong] = await seq([
+    [A, "select decide_claim('abcdefgh', false)", []],
+    [R, "select * from claim_invite('abcdefgh')", [], "aal1"],
+    [A, "select decide_claim('abcdefgh', true)", []],
+    [R, "select * from my_claim_status()", [], "aal1"],
+    [R2, "select * from my_claim_status()", [], "aal1"]]);
+  assert.ok(claimed);
+  assert.deepEqual(status.rows, [{ state: "linked", name: "Sam" }]);
+  assert.equal(wrong.rows.length, 0);
+  assert.ok(linked);
+});
+
+test("only the coach decides, with both steps, and only on their own waiting claims", async () => {
+  await invite();
+  await db.exec(`update invites set pending_by = '${R2}'`);
+  await assert.rejects(as(R, "select decide_claim('ABCDEFGH', true)", [], "aal1"), /coaches only/);
+  await assert.rejects(as(A, "select decide_claim('ABCDEFGH', true)", [], "aal1"), /coaches only/);
+  await assert.rejects(as(B, "select decide_claim('ABCDEFGH', true)"), /nothing waiting/);
+  await assert.rejects(as(R, "select * from pending_claims()", [], "aal1"), /coaches only/);
+  assert.equal((await as(B, "select * from pending_claims()")).rows.length, 0);
+  await as(A, "select decide_claim('ABCDEFGH', true)");
+});
+
+test("only the archer and their linked coach may join the archer's chat channel", async () => {
+  await invite(); await link();
+  const ok = async (who, ch, aal) => (await as(who, "select chat_allowed($1) as ok", [ch], aal)).rows[0].ok;
+  assert.equal(await ok(R, `chat:${R}`), true);
+  assert.equal(await ok(A, `chat:${R}`), true);
+  assert.equal(await ok(B, `chat:${R}`), false); // another coach
+  assert.equal(await ok(R2, `chat:${R}`), false); // another archer
+  assert.equal(await ok(A, `chat:${R}`, "aal1"), false); // second step not done
+  assert.equal(await ok(A, "chat:not-an-id"), false);
 });

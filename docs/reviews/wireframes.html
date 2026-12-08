@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ERA Lab wireframes, proposed</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{--black:#0a0a0a;--white:#fff;--blue:#0000ff;--red:#e10600;--yellow:#ffe600;--g100:#f4f4f4;--g200:#e4e4e4;--g300:#bdbdbd;--g600:#5c5c5c;--head:'Barlow Condensed','Changa',sans-serif;--body:'Inter','Readex Pro',system-ui,sans-serif;--sh:0 1px 2px rgba(0,0,0,.16),0 1px 1px rgba(0,0,0,.08)}
+*{box-sizing:border-box}
+body{margin:0;background:#d9d9d9;font:14px/1.4 var(--body);color:var(--black)}
+header.top{padding:20px 28px;background:var(--black);color:#fff}
+header.top h1{margin:0;font:800 30px var(--head);text-transform:uppercase}
+header.top p{margin:4px 0 0;color:var(--g300);max-width:760px}
+section.sec{padding:22px 28px}
+section.sec>h2{font:800 22px var(--head);text-transform:uppercase;margin:0 0 4px}
+section.sec>p{margin:0 0 14px;color:var(--g600);max-width:760px}
+.row{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.cap{font:700 13px var(--head);text-transform:uppercase;letter-spacing:.05em;margin:0 0 6px}
+.note{margin:6px 0 0;width:280px;font-size:12px;color:var(--g600)}
+/* phone */
+.ph{width:280px;height:560px;background:#fff;border:2px solid var(--black);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.bar{background:var(--black);height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;color:#fff;flex:none}
+.bar b{font:800 15px var(--head);letter-spacing:.06em}
+.bar .lg{width:26px;height:26px;background:#fff;border-radius:4px}
+.body{flex:1;overflow:hidden;padding:12px 12px 74px;display:flex;flex-direction:column;gap:10px}
+.nav{position:absolute;left:8px;right:8px;bottom:8px;height:58px;background:var(--black);border-radius:22px;display:flex;align-items:center;justify-content:space-between;padding:0 6px;color:var(--g300);box-shadow:0 6px 16px rgba(0,0,0,.28)}
+.nav span{flex:none;display:flex;align-items:center;justify-content:center;gap:4px;height:42px;min-width:40px;padding:0 6px;border-radius:15px;font:700 12px var(--head);text-transform:uppercase;letter-spacing:.03em}
+.nav .on{padding:0 10px;background:rgba(255,255,255,.14);color:var(--yellow)}
+.nav .mid{position:relative;padding:0!important;background:var(--yellow);color:var(--black);width:48px;height:48px;min-width:48px;padding:0;border-radius:50%;box-shadow:0 0 0 3px var(--black)}
+.nav .mid.on{box-shadow:0 0 0 3px var(--black),0 0 0 5px var(--yellow)}
+.nav .badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font:800 11px var(--head);display:grid;place-items:center;padding:0 4px;box-shadow:0 0 0 2px var(--black)}
+.ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h3.t{margin:0;font:800 26px/1 var(--head);text-transform:uppercase}
+h4{margin:0;font:700 12px var(--head);text-transform:uppercase;letter-spacing:.06em;color:var(--g600)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:8px;font:800 16px var(--head);text-transform:uppercase;letter-spacing:.04em;background:var(--blue);color:#fff;border:0}
+.btn.q{background:#fff;color:var(--blue);border:2px solid var(--blue);box-shadow:var(--sh)}
+.ibtn{box-shadow:var(--sh);width:44px;height:44px;border:2px solid var(--g300);border-radius:8px;display:grid;place-items:center;flex:none;background:#fff}
+.chip{box-shadow:var(--sh);display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border:2px solid var(--black);border-radius:8px;font:700 14px var(--head);text-transform:uppercase}
+.chip.on{background:var(--black);color:#fff}
+.tabs{display:flex;background:#fff;border:2px solid var(--black);border-radius:10px;overflow:hidden;box-shadow:var(--sh);flex:none}
+.tabs span{flex:1;min-width:0;min-height:52px;padding:6px 4px;border-inline-start:2px solid var(--black);font:700 12px var(--head);text-transform:uppercase;letter-spacing:.03em;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;white-space:nowrap}
+.tabs span:first-child{border-inline-start:0}
+.tabs .on{background:var(--black);color:#fff}
+.li{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 0;border-bottom:1px solid var(--g200)}
+.li .av{width:36px;height:36px;border-radius:50%;background:var(--black);color:var(--yellow);display:grid;place-items:center;font:800 14px var(--head);flex:none}
+.li .tx{flex:1;min-width:0}.li .tx b{display:block;font:800 17px var(--head);text-transform:uppercase}.li .tx small{color:var(--g600);font-size:12px}
+.li .big{font:800 24px var(--head)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--blue);flex:none}.dot.r{background:var(--red)}.dot.y{background:var(--yellow);outline:1.5px solid var(--black)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{border:2px solid var(--black);border-radius:10px;padding:8px 10px;display:grid;gap:1px;min-height:70px;align-content:space-between;box-shadow:var(--sh)}
+.tile .ic{width:18px;height:18px}
+.tile b{font:800 22px/1 var(--head)}.tile small{font:700 12px var(--head);text-transform:uppercase;color:var(--g600)}
+.tile.k{background:var(--black);color:var(--yellow)}.tile.k small{color:var(--g300)}
+.stat{border:2px solid var(--g300);border-radius:10px;padding:6px 8px;display:grid;gap:1px;box-shadow:var(--sh)}
+.stat .ic{width:16px;height:16px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stat b{font:800 18px/1 var(--head)}.stat small{font-size:11px;color:var(--g600)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:46px}.bars i{flex:1;background:var(--g300);display:block}.bars i.n{background:var(--blue)}
+.cell{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:3px;font:800 13px var(--head);color:#fff}
+.c9{background:var(--yellow);color:#000}.c8{background:var(--red)}.c6{background:var(--blue)}
+.menu{position:absolute;right:12px;width:190px;background:#fff;border:2px solid var(--black);border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.25);padding:4px}
+.menu div{display:flex;gap:10px;align-items:center;min-height:44px;padding:0 10px;font:700 15px var(--head);text-transform:uppercase}
+.menu .d{color:var(--red)}
+.bar2{box-shadow:inset 0 1px 1px rgba(0,0,0,.12);height:6px;background:var(--g200);border-radius:3px;overflow:hidden}.bar2 i{display:block;height:100%;background:var(--blue)}
+.q5{display:flex;gap:6px}.q5 span{flex:1;height:44px;border:2px solid var(--black);border-radius:8px;display:grid;place-items:center;font:800 18px var(--head)}.q5 .on{background:var(--black);color:#fff}
+.faces{display:flex;gap:6px}.face{flex:1;display:grid;justify-items:center;gap:2px;padding:6px 2px;border:2px solid var(--g300);border-radius:10px;background:#fff;box-shadow:var(--sh);font:700 11px var(--head);text-transform:uppercase}.face.on{border-color:var(--black);box-shadow:0 0 0 1px var(--black),var(--sh)}.face svg{width:40px;height:40px}
+.dots{display:flex;gap:5px;justify-content:center}.dots i{width:8px;height:8px;border-radius:50%;background:var(--g300)}.dots .on{background:var(--black)}
+.fold{display:flex;align-items:center;justify-content:space-between;min-height:44px;border-top:1px solid var(--g200);font:700 15px var(--head);text-transform:uppercase;color:var(--g600)}
+.pin{position:absolute;left:12px;right:12px;bottom:66px}
+.sh{position:absolute;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--black);border-radius:16px 16px 0 0;padding:14px;display:grid;gap:10px;box-shadow:0 -8px 20px rgba(0,0,0,.2)}
+/* desktop */
+.dk{width:880px;height:520px;background:#fff;border:2px solid var(--black);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.dk .bar{height:40px}
+.dk .mid2{flex:1;display:flex;min-height:0}
+.rail{width:64px;background:var(--black);display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:14px;color:#fff;flex:none}
+.rail span{display:grid;justify-items:center;font:600 9px var(--body);opacity:.8;gap:1px}.rail .on{color:var(--yellow);opacity:1}
+.dk .main{flex:1;padding:14px 18px;display:grid;grid-template-columns:300px 1fr;gap:20px;min-width:0}
+.dk .col{display:flex;flex-direction:column;gap:10px;min-width:0;overflow:hidden}
+.sel{background:var(--g100)}
+.tbl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--g600)}
+.leg span{display:flex;gap:6px;align-items:center}
+.parts{display:flex;gap:22px;flex-wrap:wrap}
+.pbox{box-shadow:var(--sh);background:#fff;border:2px solid var(--black);border-radius:10px;padding:12px;width:300px;display:grid;gap:8px}
+.icons{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;text-align:center;font-size:11px;color:var(--g600)}
+.icons div{display:grid;justify-items:center;gap:4px}.icons .ic{width:26px;height:26px;color:var(--black)}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></symbol>
+<symbol id="archers" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6M16 5.5a3 3 0 010 6M18 14c2.5.6 3.5 2.5 3.5 5"/></symbol>
+<symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></symbol>
+<symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="clip" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+<symbol id="assess" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h6M9 17h6"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+<symbol id="dl" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></symbol>
+<symbol id="share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-4M8.2 13l7.6 4"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+<symbol id="filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 115 0c0 2-2.5 2-2.5 4M12 17h.01"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+<symbol id="bow" viewBox="0 0 24 24"><path d="M6 3c8 3 8 15 0 18M6 3v18M3 12h16M16 9l3 3-3 3"/></symbol>
+</defs></svg>
+
+<header class="top"><h1>ERA Lab · proposed wireframes</h1>
+<p>Black, blue, red, yellow; Barlow Condensed capitals. One blue primary button per screen, one fact per row, actions in a More menu, explanations behind “?”. Grey boxes are layout only. Names are invented.</p></header>
+
+<script>
+const I=(n,s)=>`<svg class="ic"${s?` style="width:${s}px;height:${s}px"`:''}><use href="#${n}"/></svg>`;
+const bar=(l)=>`<div class="bar"><span class="lg"></span><b>${l||''}</b><span style="display:flex;gap:10px">${I('help')}${I('gear')}</span></div>`;
+const nav=(on,badge=2)=>`<div class="nav">${[['home','Today'],['archers','Archers'],['target','Range'],['calendar','Plan'],['clip','Video']].map(([i,l],k)=>k==2?`<span class="mid ${on=='Range'?'on':''}">${I(i,24)}${badge?`<b class="badge">${badge}</b>`:''}</span>`:`<span class="${l==on?'on':''}">${I(i)}${l==on?l:''}</span>`).join('')}</div>`;
+const ph=(cap,note,on,body,extra='')=>`<div><p class="cap">${cap}</p><div class="ph">${bar()}<div class="body">${body}</div>${extra}${nav(on)}</div><p class="note">${note}</p></div>`;
+const li=(i,n,s,v,d)=>`<div class="li"><span class="av">${i}</span><span class="tx"><b>${n}</b><small>${s}</small></span><span class="big">${v}</span>${d?`<span class="dot ${d}"></span>`:''}</div>`;
+const ring=(cx,cy,r,rings)=>rings.map((c,i)=>`<circle cx="${cx}" cy="${cy}" r="${(r*(rings.length-i)/rings.length).toFixed(1)}" fill="${c}" stroke="#000" stroke-width=".6"/>`).join('');
+const W5=['#fff','#111','#1e5bff','#e10600','#ffd400'], R3=['#1e5bff','#e10600','#ffd400'];
+const face=(k,l,on)=>`<span class="face ${on?'on':''}"><svg viewBox="0 0 40 40">${k=='spot3'?[8,20,32].map(y=>ring(20,y,6.5,R3)).join(''):k=='r3'?ring(20,20,18,R3):ring(20,20,18,W5)}</svg>${l}</span>`;
+const bars=(a)=>`<div class="bars">${a.map((h,i)=>`<i class="${i==a.length-1?'n':''}" style="height:${h}%"></i>`).join('')}</div>`;
+const cells=(a)=>a.map(x=>`<span class="cell c${x}">${x}</span>`).join('');
+const rowS=(d,sc,t,more)=>`<div class="li"><span class="tx"><b>${d}</b><small>${t}</small></span><span class="big">${sc}</span>${I('next')}<span class="ibtn" style="width:36px;height:36px;border:0">${I('more')}</span></div>`;
+
+const screens=[
+ph('Today','Archers first. Three figures with last-week change; the chart moves below the list; one status dot instead of bars.','Today',
+`<h3 class="t">Everyone is on track</h3>
+<div class="stats"><div class="stat">${I('target')}<b>204</b><small>arrows · +12%</small></div><div class="stat">${I('archers')}<b>3 / 3</b><small>shot this week</small></div><div class="stat">${I('chart')}<b>86</b><small>readiness</small></div></div>
+<h4>Your archers</h4>${li('TA','Test Amira','Shot today','8.92','')}${li('TB','Test Basma','Shot yesterday','8.83','')}${li('TK','Test Karim','Needs you · 3 days','8.83','r')}
+<h4>Team arrows · 8 weeks</h4>${bars([40,70,30,100,55,80,75,62])}`),
+ph('Archers','Two icon filters replace the tab bar; the row is initials, name, average and one dot.','Archers',
+`<div style="display:flex;gap:8px"><div class="ibtn" style="flex:1;justify-content:flex-start;padding:0 10px;display:flex;gap:8px;align-items:center;color:var(--g600)">${I('search')}Search</div><span class="ibtn">${I('filter')}</span></div>
+<div style="display:flex;gap:6px"><span class="chip on">${I('archers',16)} All 3</span><span class="chip">${I('bell',16)} Need you 1</span></div>
+${li('TA','Test Amira','Recurve · S3','8.92','')}${li('TB','Test Basma','Recurve · S3','8.83','')}${li('TK','Test Karim','Under 18 · this phone','8.83','r')}
+<div class="btn q" style="margin-top:auto">${I('plus')} Add an archer</div>`),
+ph('One archer','Four tiles, each with its one number. Replaces five rows of sentences. “Last session summary” stays the one primary button.','Archers',
+`<div style="display:flex;align-items:center;gap:8px">${I('prev')}<div style="flex:1"><h3 class="t" style="font-size:24px">Test Amira</h3><small style="color:var(--g600)">Stage 3 · Recurve</small></div><span class="ibtn">${I('edit')}</span></div>
+<div class="btn">${I('target')} Last session summary</div>
+<div class="tiles"><div class="tile k">${I('list')}<b>6</b><small>Sessions · 8.92 avg</small></div><div class="tile">${I('assess')}<b>—</b><small>Assess · not yet</small></div><div class="tile">${I('flag')}<b>2</b><small>Goals · 1 near</small></div><div class="tile">${I('file')}<b>Dec</b><small>Report</small></div></div>
+<div class="li" style="min-height:48px">${I('calendar')}<span class="tx"><b style="font-size:15px">Test season</b><small>Week 49 · Peak</small></span>${I('next')}</div>
+<div class="li" style="min-height:48px">${I('clip')}<span class="tx"><b style="font-size:15px">Video</b><small>No clips yet</small></span>${I('next')}</div>`),
+ph('Sessions + More menu','Tap a row to open the summary. PDF, video, file and delete live in one menu. The title becomes “Sessions”.','Archers',
+`<div style="display:flex;align-items:center;gap:8px">${I('prev')}<h3 class="t" style="font-size:24px;flex:1">Sessions</h3></div>
+<div class="tabs"><span>${I('home',14)} Overview</span><span class="on">${I('list',14)} Sessions</span><span>${I('assess',14)} Assess</span><span>${I('flag',14)} Goals</span></div>
+${rowS('11 Nov · Technical','530','22 min · 60 arrows')}${rowS('16 Nov · Technical','428','17 min · 48 arrows')}${rowS('21 Nov · Technical','315','13 min · 36 arrows')}${rowS('26 Nov · Technical','525','21 min · 60 arrows')}`,
+`<div class="menu" style="top:172px"><div>${I('play',18)} Link end to video</div><div>${I('dl',18)} Save as PDF</div><div>${I('share',18)} Scorecard file</div><div class="d">${I('trash',18)} Delete</div></div>`),
+ph('Assess, one domain at a time','Larger 1 to 5 buttons, one skill per card, progress dots. Saves per domain (decision needed).','Archers',
+`<div style="display:flex;align-items:center;gap:8px">${I('prev')}<h3 class="t" style="font-size:24px;flex:1">Assess</h3><span class="ibtn" style="width:36px;height:36px">${I('help')}</span></div>
+<div class="tabs"><span class="on">Technical</span><span>Physical</span><span>Mental</span><span>Comp</span></div>
+<div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+<h3 class="t" style="font-size:34px;margin-top:8px">Stance</h3><div class="q5"><span>1</span><span>2</span><span class="on">3</span><span>4</span><span>5</span></div>
+<div class="fold">Notes ${I('next')}</div>
+<div style="display:flex;gap:8px;margin-top:auto"><span class="btn q" style="flex:1">${I('prev')} Back</span><span class="btn" style="flex:2">Next ${I('next')}</span></div>`),
+ph('Goals','Card: kind icon, name, progress bar, one number. Detail opens on tap. Suggestions are a short chip list.','Archers',
+`<div style="display:flex;align-items:center;gap:8px">${I('prev')}<h3 class="t" style="font-size:24px;flex:1">Goals</h3><span class="ibtn" style="width:36px;height:36px;background:var(--blue);color:#fff;border-color:var(--blue)">${I('plus')}</span></div>
+${[['target','Average 8.90 per arrow at 70 m','8.83 → 8.90','88'],['clock','Hold the score late in a session','0.06 → 0.05','60']].map(([i,n,v,p])=>`<div style="border:2px solid var(--g200);border-radius:10px;padding:10px;display:grid;gap:6px"><div style="display:flex;gap:8px;align-items:center">${I(i)}<b style="font:800 16px var(--head);text-transform:uppercase;flex:1">${n}</b>${I('next')}</div><div class="bar2"><i style="width:${p}%"></i></div><small style="color:var(--g600)">${v} · by 17 Jan</small></div>`).join('')}
+<h4>Suggested</h4><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip">${I('plus',14)} Group 16 cm</span><span class="chip">${I('plus',14)} Fewer misses</span><span class="chip">${I('plus',14)} Routine</span></div>`),
+ph('Range setup','Each face keeps a small picture of itself, drawn from the real colours. Distance, face and arrows per end up front; type and bare shaft test under More; Start stays pinned.','Range',
+`<div style="display:flex;align-items:center;gap:8px">${I('prev')}<h3 class="t" style="font-size:24px">Range</h3></div>
+<div style="display:flex;gap:10px"><span class="li av" style="width:44px;height:44px;border-radius:50%;background:var(--black);color:var(--yellow);display:grid;place-items:center;border:3px solid var(--blue);font:800 14px var(--head)">TA</span><span class="li av" style="width:44px;height:44px;border-radius:50%;background:var(--black);color:var(--yellow);display:grid;place-items:center;opacity:.5;border:0">TB</span><span class="li av" style="width:44px;height:44px;border-radius:50%;background:var(--black);color:var(--yellow);display:grid;place-items:center;opacity:.5;border:0">TK</span><span class="chip" style="margin-left:auto">${I('plus',14)} Free</span></div>
+<h4>Distance</h4><div style="display:flex;gap:5px"><span class="chip">18</span><span class="chip">30</span><span class="chip">50</span><span class="chip on">70</span><span class="chip">90</span></div>
+<h4>Face</h4><div class="faces">${face('w','122 cm',1)}${face('w','80 cm')}${face('r3','80 · 5-10')}${face('r3','40 cm')}${face('spot3','3-spot')}</div>
+<h4>Arrows per end</h4><div style="display:flex;gap:5px"><span class="chip">3</span><span class="chip on">6</span><span class="chip">Other</span></div>
+<div class="fold">More ${I('next')}</div><div class="btn pin">${I('target')} Start session · 70 m · 6</div>`),
+ph('Plans and planner','Plan card keeps the season bar and avatars; “New plan” is the one button. Competitions open in a sheet from a flag.','Plan',
+`<div class="tabs"><span class="on">${I('calendar',14)} Plans</span><span>${I('bow',14)} Exercises</span></div>
+<div style="display:flex;align-items:center"><h3 class="t" style="flex:1">Plans</h3><span class="btn" style="padding:0 14px;min-height:40px">${I('plus')} New</span></div>
+<div style="border:2px solid var(--black);border-radius:10px;padding:10px;display:grid;gap:8px"><div style="display:flex;align-items:center"><b style="font:800 18px var(--head);text-transform:uppercase;flex:1">Test season · 2026</b>${I('flag')}</div><div class="bar2"><i style="width:22%"></i></div><small style="color:var(--g600)">TA TB · no competitions yet</small></div>`,
+`<div class="sh"><div style="display:flex;align-items:center"><b style="font:800 20px var(--head);text-transform:uppercase;flex:1">${I('flag')} Competitions</b>${I('help')}</div><div class="ibtn" style="width:auto;justify-content:flex-start;padding:0 10px;color:var(--g600)">Name</div><div style="display:flex;gap:6px"><span class="chip on">A</span><span class="chip">B</span><span class="chip">C</span><span class="chip" style="flex:1">12 / 02 / 2027</span></div><div class="btn">Add</div></div>`),
+ph('Video','Two buttons, one status line. Storage notes and privacy sit behind “?”.','Video',
+`<div style="display:flex;align-items:center"><h3 class="t" style="flex:1">Video</h3>${I('help')}</div>
+<div style="display:flex;gap:8px"><span class="btn" style="flex:1;background:var(--red)">${I('clip')} Record</span><span class="btn q" style="flex:1">${I('dl')} Import</span></div>
+<div class="li">${I('clip')}<span class="tx"><b style="font-size:15px">3 clips on this phone</b><small>Save them to the computer</small></span><span class="btn q" style="min-height:36px;padding:0 10px;font-size:13px">${I('dl',16)} Save all</span></div>
+<h4>Test Amira</h4><div class="li" style="min-height:48px">${I('play')}<span class="tx"><b style="font-size:15px">6 Dec · end 3</b><small>Not reviewed</small></span>${I('next')}</div>`),
+ph('Settings','Already a list. Icons per row, nothing else changes.','Today',
+`<div style="display:flex;align-items:center;gap:8px">${I('prev')}<h3 class="t" style="font-size:24px">Coach profile</h3></div>
+${[['archers','Profile','Test Coach · Test Club'],['lock','Security','No device lock'],['dl','Backup and restore','No backup yet'],['file','Privacy and terms',''],['bell','Notifications','']].map(([i,a,b])=>`<div class="li">${I(i)}<span class="tx"><b style="font-size:16px">${a}</b>${b?`<small>${b}</small>`:''}</span>${I('next')}</div>`).join('')}`)
+];
+document.write(`<section class="sec"><h2>Phone · coach app</h2><p>390 px wide, shown at 280. Fonts unchanged (Barlow Condensed with Changa for Arabic, Inter with Readex Pro). New floating bottom bar: see its own section below.</p><div class="row">${screens.join('')}</div></section>`);
+
+const dkFrame=(cap,note,on,l,r)=>`<div><p class="cap">${cap}</p><div class="dk">${bar('ERA LAB')}<div class="mid2"><div class="rail">${[['home','Today'],['archers','Archers'],['target','Range'],['calendar','Plan'],['clip','Video']].map(([i,t])=>`<span class="${t==on?'on':''}">${I(i,22)}${t}</span>`).join('')}</div><div class="main"><div class="col">${l}</div><div class="col sel" style="padding:14px;border-radius:10px">${r}</div></div></div></div><p class="note" style="width:880px">${note}</p></div>`;
+const dockOnly=(cap,note,on,badge)=>`<div><p class="cap">${cap}</p><div class="ph" style="height:96px;background:repeating-linear-gradient(45deg,#f1f1f1,#f1f1f1 8px,#fafafa 8px,#fafafa 16px)">${nav(on,badge)}</div><p class="note">${note}</p></div>`;
+const flat=(on)=>`<div><p class="cap">B · Flat bar, sliding line (alternative)</p><div class="ph" style="height:96px;border-radius:12px;background:#fafafa"><div style="position:absolute;left:0;right:0;bottom:0;height:60px;background:var(--black);display:flex;color:var(--g300)">${[['home','Today'],['archers','Archers'],['target','Range'],['calendar','Plan'],['clip','Video']].map(([i,l])=>`<span style="flex:1;display:grid;justify-items:center;align-content:center;gap:1px;font:700 11px var(--head);text-transform:uppercase;${l==on?'color:var(--yellow)':''}">${I(i)}${l}</span>`).join('')}<i style="position:absolute;top:0;left:20%;width:20%;height:3px;background:var(--yellow)"></i></div></div><p class="note">Same five places with labels always visible; a yellow line slides along the top edge. Less fluid, closer to today.</p></div>`;
+document.write(`<section class="sec"><h2>Bottom bar · redesign</h2><p>A floating dock inset from the screen edges with a soft shadow. The active place grows into a pill with its name and the pill slides to the next one (about 200 ms, transform only; off when the phone asks for less motion). Range stays the centre and is the only filled circle; a red badge says how many archers are shooting now. The dock never covers content: pages get 74 px of bottom space.</p><div class="row">
+${dockOnly('A · Today','Recommended. Pill on the active place, icon only on the others.','Today',2)}
+${dockOnly('A · Archers','Pill slides across.','Archers',2)}
+${dockOnly('A · Range','Centre ring when Range is the open screen.','Range',2)}
+${dockOnly('A · Plan, nobody shooting','No badge when nobody is shooting.','Plan',0)}
+${flat('Archers')}
+</div></section>
+`);
+document.write(`<section class="sec"><h2>Desktop · two columns from 1024 px</h2><p>List on the left, the chosen item on the right. The primary action sits top right of the page, the same place on every screen.</p><div class="row">
+${dkFrame('Archers + one archer','Pick a name, the right side shows that archer. No separate page, no Back button.','Archers',
+`<div style="display:flex;gap:8px"><div class="ibtn" style="flex:1;display:flex;align-items:center;gap:8px;justify-content:flex-start;padding:0 10px;color:var(--g600)">${I('search')}Search</div><span class="ibtn">${I('filter')}</span></div>${li('TA','Test Amira','Recurve · S3','8.92','')}${li('TB','Test Basma','Recurve · S3','8.83','')}${li('TK','Test Karim','Under 18','8.83','r')}<div class="btn q">${I('plus')} Add an archer</div>`,
+`<div style="display:flex;align-items:center;gap:10px"><h3 class="t" style="font-size:30px;flex:1">Test Amira</h3><span class="ibtn">${I('edit')}</span><span class="btn" style="padding:0 18px">${I('target')} Last session summary</span></div>
+<div class="tiles" style="grid-template-columns:repeat(4,1fr)"><div class="tile k">${I('list')}<b>6</b><small>Sessions · 8.92</small></div><div class="tile">${I('assess')}<b>—</b><small>Assess</small></div><div class="tile">${I('flag')}<b>2</b><small>Goals</small></div><div class="tile">${I('file')}<b>Dec</b><small>Report</small></div></div>
+<h4>Last 6 sessions</h4>${bars([50,66,40,80,58,90])}<div class="leg"><span>${I('calendar',16)} Test season · week 49 · Peak</span><span>${I('clip',16)} No clips yet</span></div>`)}
+${dkFrame('Sessions + summary','The summary opens beside the list, so comparing sessions needs no Back.','Archers',
+`<h3 class="t" style="font-size:24px">Sessions</h3>${rowS('11 Nov · Technical','530','22 min · 60 arrows')}${rowS('16 Nov · Technical','428','17 min · 48 arrows')}${rowS('21 Nov · Technical','315','13 min · 36 arrows')}`,
+`<div style="display:flex;align-items:center;gap:10px"><b style="font:800 22px var(--head);text-transform:uppercase;flex:1">11 Nov · 70 m</b><span class="btn q" style="padding:0 14px;min-height:40px">${I('dl')} PDF</span><span class="ibtn">${I('more')}</span></div>
+<div class="tbl"><div class="tile k"><b>530</b><small>of 600</small></div><div class="stat"><b>8.83</b><small>per arrow</small></div><div class="stat"><b>55</b><small>best end</small></div></div>
+<div style="display:flex;gap:4px">${cells([9,8,9,9,6,8])}</div><div style="display:flex;gap:4px">${cells([9,9,9,8,8,8])}</div><h4>Pattern</h4><div style="height:90px;border:2px dashed var(--g300);border-radius:10px;display:grid;place-items:center;color:var(--g600)">target face and groups</div>`)}
+</div></section>`);
+
+document.write(`<section class="sec"><h2>Parts</h2><p>Built once, used on every screen.</p><div class="parts">
+<div class="pbox"><p class="cap">List row</p>${li('TA','Test Amira','one line, small','8.92','r')}<small style="color:var(--g600)">Initials or icon · name · one small line · one big number · one status dot · whole row taps.</small></div>
+<div class="pbox"><p class="cap">Buttons</p><div class="btn">Primary · one per screen</div><div class="btn q">Quiet</div><div style="display:flex;gap:8px"><span class="ibtn">${I('edit')}</span><span class="ibtn">${I('share')}</span><span class="ibtn">${I('more')}</span><span class="ibtn">${I('help')}</span></div><small style="color:var(--g600)">Icon buttons are 44 px, with a label for screen readers and a tooltip on desktop.</small></div>
+<div class="pbox"><p class="cap">Fold</p><div class="fold">More details ${I('next')}</div><div class="fold" style="border-top:0">Notes ${I('next')}</div><small style="color:var(--g600)">Rarely used fields sit under a fold, closed by default.</small></div>
+<div class="pbox" style="width:560px"><p class="cap">Icons: 27 existing + 12 new, one stroke style</p><div class="icons">${['home','archers','target','calendar','clip','list','assess','flag','file','more','plus','search','edit','play','dl','share','trash','filter','help','clock','bell','lock','gear','link'].map(n=>`<div>${I(n)}${n}</div>`).join('')}</div></div>
+</div></section>`);
+</script></body></html>

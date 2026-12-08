@@ -12,6 +12,7 @@ const env = import.meta.env || {};
 const URL_ = (env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
 const KEY = env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
 export const configured = Boolean(URL_ && KEY);
+export const project = { url: URL_, key: KEY }; // chat.js opens its own socket to the same project
 
 export const KINDS = ["athletes", "sessions", "assessments", "plans", "goals", "progressLogs", "checkIns", "exercises", "goalTemplates", "reviews", "settings"];
 const AUTH = "racm_auth", STATE = "racm_sync", CONFLICTS = "racm_sync_conflicts", OWNER = "racm_owner"; // OWNER: whose records are on this device
