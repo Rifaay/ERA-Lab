@@ -108,3 +108,4 @@
   .st-hero-glyph span { text-align: start; }
   .st-bar { grid-template-columns: 84px 1fr 40px; }
 }
+@media (min-width: 900px) { .screen.st.dash { align-items: start; } .screen.st.dash > .card, .screen.st.dash > .st-hero { margin-bottom: 0; } }

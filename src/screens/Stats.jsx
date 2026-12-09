@@ -145,8 +145,8 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
   const glyphBefore = main && prev?.arrows.length ? groupOf(prev.arrows.filter((a) => `${a.distance}|${a.face}` === main.key)) : null;
 
   return (
-    <div className="screen st">
-      <div className="st-top">
+    <div className="screen st dash">
+      <div className="st-top span">
         <div className="st-kinds" role="tablist" aria-label={s.periodLabel}>
           {KINDS.map((k) => <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? "on" : ""} onClick={() => changeKind(k)}>{s.kinds[k]}</button>)}
         </div>
@@ -159,7 +159,7 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
 
       {!period ? <p className="muted">{s.noBlockHint}</p> : !st.count.sessions ? <p className="muted st-empty">{fill(s.empty, { name: athlete.name })}</p> : (
         <>
-          <section className="st-hero">
+          <section className="st-hero span">
             <div className="st-hero-main">
               <span className="st-who">{athlete.name}</span>
               <b className="st-big">{f2(st.avg)}</b>
@@ -213,7 +213,7 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
             </section>
           )}
 
-          <section className="card">
+          <section className="card span">
             <div className="card-title">{s.byDistance}</div>
             <div className="st-scroll">
               <table className="st-table">
@@ -267,7 +267,7 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
           </section>
 
           {st.weeks.length > 1 && (
-            <section className="card" key={`wk${period.from}${period.to}`}>
+            <section className="card span" key={`wk${period.from}${period.to}`}>
               <div className="card-title">{s.weeksTitle}</div>
               <ul className="st-weeks">
                 {(() => { const top = Math.max(1, ...st.weeks.map((w) => w.arrows)); return st.weeks.filter((w) => w.from <= isoDay(new Date())).map((w, i) => (
