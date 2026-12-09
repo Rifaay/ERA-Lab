@@ -16,7 +16,7 @@ const csp = (supabase) => ({
     tag: 'meta',
     attrs: {
       'http-equiv': 'Content-Security-Policy',
-      content: `default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src blob:; manifest-src 'self'; worker-src 'self'; connect-src ${supabase || "'none'"}; base-uri 'none'; form-action 'none'`,
+      content: `default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; style-src-attr 'unsafe-inline'; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src blob:; manifest-src 'self'; worker-src 'self'; connect-src ${supabase ? `${supabase} ${supabase.replace(/^http/, 'ws')}` : "'none'"}; base-uri 'none'; form-action 'none'`,
     },
     injectTo: 'head-prepend',
   }],
