@@ -1076,3 +1076,12 @@ button.row:hover .row-name { color: var(--blue); }
   .chat-dock { position: sticky; top: 0; display: flex; flex-direction: column; max-height: calc(100dvh - var(--topbar-h) - 64px); padding: 16px; border: 1px solid var(--g200); border-radius: var(--r-md); }
   .chat-dock .chat-log { flex: 1; max-height: none; overflow-y: auto; }
 }
+
+/* Archers list: search and rows share one left edge (the screen already pads, so the list adds none), rows have room
+   inside their highlight, and a long reason wraps under the name instead of squeezing against the average. */
+.roster-bar { margin-bottom: 12px; }
+.roster-list { padding: 0; }
+.roster-list .row { padding: 14px 12px; align-items: start; }
+.roster-list .row-fig { font-size: 22px; padding-top: 2px; }
+.split-list .screen { padding: 20px 16px 32px; }
+.roster-list + .btn-ghost { margin-top: 16px; }

@@ -46,7 +46,7 @@ export default function Roster({ tr, lang, tick, live = [], onOpen, onNew, activ
           <Icon name="bell" size={20} />{needN > 0 && <b className="badge" aria-hidden="true">{needN}</b>}
         </button>
       </div>
-      <div className="list">
+      <div className="list roster-list">
         {shown.map((f) => (
           <button key={f.athlete.id} className={`row ${f.athlete.id === activeId ? "current" : ""}`} aria-current={f.athlete.id === activeId ? "true" : undefined} onClick={() => onOpen(f.athlete.id)}>
             <span>
