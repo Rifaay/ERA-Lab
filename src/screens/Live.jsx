@@ -12,6 +12,7 @@ import SessionOverview, { PdfButton } from "../SessionOverview";
 import Icon from "../icons";
 import ChatSheet from "../ChatSheet";
 import useChat from "../useChat";
+import useWide from "../useWide";
 import { FindPeople, SentRequest } from "../PeopleViews";
 import { requestLink, problem } from "../people";
 
@@ -53,6 +54,7 @@ const endTotal = (e) => e.arrows.reduce((t, a) => t + scoreValue(a.score), 0);
 // so many archers fit on one screen. Tapping a card opens that archer's target, every end, and the video links.
 export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
   const l = tr.live;
+  const split = useWide(1280); // board, the archer opened and their chat side by side
   const [rows, setRows] = useState([]);
   const [state, setState] = useState("loading"); // loading | ok | offline
   const [open, setOpen] = useState(null); // session_id of the card opened
@@ -82,12 +84,13 @@ export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
   const athletes = getAthletes(), linked = athletes.filter((a) => isLinked(a.id)), shooting = liveOf(rows, athletes), finished = finishedOf(rows, athletes);
   const opened = [...shooting, ...finished].find((x) => x.session.session_id === open);
   const gone = (id) => { setRows((rs) => rs.filter((r) => r.session_id !== id)); setOpen(null); };
-  if (opened) return <LiveDetail tr={tr} lang={lang} item={opened} live={!opened.session.end_ms} onBack={() => setOpen(null)} onGone={gone} />;
+  const detail = opened && <LiveDetail key={open} tr={tr} lang={lang} item={opened} live={!opened.session.end_ms} split={split} onBack={() => setOpen(null)} onGone={gone} />;
+  if (opened && !split) return detail;
 
   const mini = ({ athlete, session: s, updated }) => {
     const sum = summary(s), cur = s.ends[s.ends.length - 1], done = !!s.end_ms;
     return (
-      <button key={s.session_id} type="button" className={`card live-mini ${done ? "done" : ""}`} onClick={() => setOpen(s.session_id)} aria-label={`${athlete.name}: ${sum.total} / ${sum.outOf}`}>
+      <button key={s.session_id} type="button" className={`card live-mini ${done ? "done" : ""} ${s.session_id === open ? "current" : ""}`} onClick={() => setOpen(s.session_id)} aria-label={`${athlete.name}: ${sum.total} / ${sum.outOf}`}>
         <span className="live-mini-head"><b>{athlete.name}</b>{!done && <span className="live-dot" />}</span>
         <span className="live-mini-total" dir="ltr"><CountUp value={sum.total} /><small> / {sum.outOf}</small></span>
         <span className="muted">{done ? l.finishedAt.replace("{t}", new Date(s.end_ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) : `${l.end.replace("{n}", cur.end)} · ${ago(updated, l)}`}</span>
@@ -96,7 +99,7 @@ export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
       </button>
     );
   };
-  return (
+  const board = (
     <div className="screen">
       <h2>{l.home}</h2>
       {plot}
@@ -108,10 +111,17 @@ export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
       {finished.length > 0 && <><h3 className="live-sub">{l.finished}</h3><div className="live-grid">{finished.map(mini)}</div></>}
     </div>
   );
+  if (!split) return board;
+  return (
+    <div className="split">
+      <div className="split-list">{board}</div>
+      <div className="split-main">{detail || <div className="screen"><div className="no-athlete"><div className="no-athlete-icon"><Icon name="archer" size={56} /></div><div className="no-athlete-text">{tr.shell.pickFirst}</div></div></div>}</div>
+    </div>
+  );
 }
 
 // One archer, opened from the board: the target with every arrow, each end, and a video link for each end.
-function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, live, onBack, onGone }) {
+function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, live, split, onBack, onGone }) {
   const l = tr.live, sum = summary(s), ends = s.ends.filter((e) => e.arrows.length).reverse(); // newest end first
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -131,9 +141,11 @@ function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, 
       onGone(s.session_id);
     } catch (e) { setErr(navigator.onLine === false || e instanceof TypeError ? tr.sync.offline : e.message); setBusy(false); }
   };
+  const dock = split && live; // chat stays open beside the target
   return (
-    <div className="screen">
-      <div className="backbar"><button className="btn-ghost small" onClick={onBack}><Icon name="prev" size={16} />{l.back}</button>{!live && <PdfButton s={s} tr={tr} lang={lang} className="btn-primary small" />}{live && <button className="btn-ghost small" onClick={() => setChatOpen(true)}><Icon name="message" size={16} />{l.chat}{chat.unread > 0 && <b className="badge-dot">{chat.unread}</b>}</button>}</div>
+    <div className={`screen ${dock ? "live-dock" : ""}`}>
+      <div className="live-main">
+      <div className="backbar">{!split && <button className="btn-ghost small" onClick={onBack}><Icon name="prev" size={16} />{l.back}</button>}{!live && <PdfButton s={s} tr={tr} lang={lang} className="btn-primary small" />}{live && !dock && <button className="btn-ghost small" onClick={() => setChatOpen(true)}><Icon name="message" size={16} />{l.chat}{chat.unread > 0 && <b className="badge-dot">{chat.unread}</b>}</button>}</div>
       {!live && <SessionOverview s={s} tr={tr} lang={lang} />}
       {live && <article className="card live-card">
         <header><b>{athlete.name}</b>{live && <span className="live-dot" />}{live ? ago(updated, l) : l.finishedShort}</header>
@@ -155,7 +167,9 @@ function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, 
       {ends.length > 4 && <button className="link-btn live-all" onClick={() => setAll(!all)}>{all ? l.showFewer : l.showAll.replace("{n}", ends.length)}</button>}
       <button className="link-btn live-stop" disabled={busy} onClick={stop}>{live ? l.endSession : l.removeSession}</button>
       {err && <p className="error-msg" role="alert">{err}</p>}
-      {chatOpen && <ChatSheet tr={tr} me="coach" name={athlete.name} chat={chat} presets={l.notePresets} onClose={() => setChatOpen(false)} />}
+      {chatOpen && !dock && <ChatSheet tr={tr} me="coach" name={athlete.name} chat={chat} presets={l.notePresets} onClose={() => setChatOpen(false)} />}
+      </div>
+      {dock && <ChatSheet inline tr={tr} me="coach" name={athlete.name} chat={chat} presets={l.notePresets} />}
     </div>
   );
 }

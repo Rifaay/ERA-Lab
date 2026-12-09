@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
-// True from 1024 px: the width where lists and what they open sit side by side.
-export default function useWide() {
-  const q = typeof matchMedia === "function" ? matchMedia("(min-width: 1024px)") : null;
+// True from `min` px (1024 by default): the width where lists and what they open sit side by side.
+export default function useWide(min = 1024) {
+  const q = typeof matchMedia === "function" ? matchMedia(`(min-width: ${min}px)`) : null;
   const [wide, setWide] = useState(Boolean(q?.matches));
   useEffect(() => {
     if (!q) return;

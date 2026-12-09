@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { MAX } from "./chat";
 
-export default function ChatSheet({ tr, me, name, chat, presets, onClose }) {
+// inline: the same chat as a column beside the page instead of a box over it.
+export default function ChatSheet({ tr, me, name, chat, presets, onClose, inline }) {
   const l = tr.live, [text, setText] = useState(""), [full, setFull] = useState(false), log = useRef(null);
   useEffect(() => { chat.read(); log.current?.scrollTo(0, log.current.scrollHeight); }, [chat.msgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const send = (t) => { if (chat.send(t)) { setText(""); setFull(false); } else setFull(true); };
   const note = !chat.on ? l.chatSignIn : chat.state === "denied" ? l.chatDenied : chat.state !== "open" ? l.chatOffline : l.chatNote;
   const title = l.chatTitle.replace("{name}", name);
-  return (
-    <div className="rg-sheet-wrap" onClick={onClose}>
-      <div className="rg-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <div className="rg-sheet-head"><h3>{title}</h3><button className="btn-ghost" onClick={onClose}>{l.close}</button></div>
+  const head = <div className="rg-sheet-head"><h3>{title}</h3>{!inline && <button className="btn-ghost" onClick={onClose}>{l.close}</button>}</div>;
+  const body = (<>
+        {head}
         <p className="muted" role="status">{note}</p>
         <div className="chat-log" ref={log} aria-live="polite">{chat.msgs.map((m, i) => <p key={i} className={`chat-bub ${m.from === me ? "mine" : ""}`}>{m.text}</p>)}</div>
         <form className="note-box" onSubmit={(e) => { e.preventDefault(); send(text); }}>
@@ -21,7 +21,11 @@ export default function ChatSheet({ tr, me, name, chat, presets, onClose }) {
           </div>
           {full && <p className="error-msg" role="alert">{chat.state === "open" ? l.chatSlow : l.chatOffline}</p>}
         </form>
-      </div>
+  </>);
+  if (inline) return <aside className="chat-dock" aria-label={title}>{body}</aside>;
+  return (
+    <div className="rg-sheet-wrap" onClick={onClose}>
+      <div className="rg-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>{body}</div>
     </div>
   );
 }

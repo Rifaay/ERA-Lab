@@ -1065,3 +1065,14 @@ button.row:hover .row-name { color: var(--blue); }
 .badge-dot { min-width: 18px; height: 18px; padding: 0 5px; margin-inline-start: 6px; display: inline-grid; place-items: center; border-radius: 9px; background: var(--red); color: var(--white); font: 800 11px var(--font-head); }
 .rg-pills { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .backbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+/* Live, 1280 px and up: board | archer | chat. The chat stays open beside the target. */
+.live-main { display: contents; }
+.live-mini.current { border-top-color: var(--blue); background: var(--white); }
+@media (min-width: 1280px) {
+  .screen.live-dock { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; max-width: none; }
+  .screen.live-dock > * { max-width: none; margin-inline: 0; }
+  .screen.live-dock .live-main { display: block; min-width: 0; }
+  .chat-dock { position: sticky; top: 0; display: flex; flex-direction: column; max-height: calc(100dvh - var(--topbar-h) - 64px); padding: 16px; border: 1px solid var(--g200); border-radius: var(--r-md); }
+  .chat-dock .chat-log { flex: 1; max-height: none; overflow-y: auto; }
+}
