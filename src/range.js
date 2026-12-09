@@ -10,12 +10,15 @@ export const spotsOf = (face) => (face === "40s" ? 3 : 1);
 export const scoreValue = (s) => (s === "X" ? 10 : s === "M" || s == null ? 0 : +s);
 
 // x, y: hit position in target radii, centre 0,0, y up.
-// shortcut: scores by the arrow's centre; World Archery gives the higher score when the shaft touches a line.
-export const scoreOf = (face, x, y) => {
-  const r = Math.hypot(x, y), n = rings(face);
-  if (r > 1) return "M";
-  if (r < 0.5 / n) return "X";
-  return String(Math.max(11 - n, 10 - Math.floor(r * n)));
+// World Archery: an arrow whose shaft touches a line scores the higher zone, and the line itself belongs to the higher zone.
+// The plotted point is the shaft's centre, so the score is read at the shaft's inner edge: half the shaft width in from
+// the centre. shaftMm comes from the archer's equipment log; without it the centre alone decides (a line still goes up).
+const EPS = 1e-9;
+export const scoreOf = (face, x, y, shaftMm = 0) => {
+  const n = rings(face), r = Math.max(0, Math.hypot(x, y) - (shaftMm > 0 ? shaftMm / 20 / faceRadiusCm(face) : 0));
+  if (r > 1 + EPS) return "M";
+  if (r <= 0.5 / n + EPS) return "X";
+  return String(Math.max(11 - n, 11 - Math.ceil(r * n - EPS)));
 };
 
 export const scoreKeys = (face) =>
@@ -36,7 +39,7 @@ export const newSession = ({ athlete, setup, now = Date.now() }) => {
       distance_m: Math.min(150, Math.max(1, Math.round(+setup.distance) || 70)), face: setup.face, arrows_per_end: Math.min(24, Math.max(setup.tuning ? 6 : 1, Math.round(+setup.perEnd) || 6)), // a test round needs three of each place: setup.place || "",
       wind: setup.wind || null, wind_from: setup.windFrom || null, temp_c: num(setup.temp), light: setup.light || "",
     },
-    equipment: { bow: setup.bow || "", draw_weight_lb: num(setup.drawWeight), arrows: setup.arrows || "", draw_length_in: num(setup.drawLength), notes: setup.eqNotes || "" },
+    equipment: { bow: setup.bow || "", draw_weight_lb: num(setup.drawWeight), arrows: setup.arrows || "", draw_length_in: num(setup.drawLength), shaft_mm: num(setup.shaftMm), notes: setup.eqNotes || "" },
     mental_pre: {
       readiness: setup.readiness ?? null, confidence: setup.confidence ?? null, focus: setup.focus ?? null, energy: setup.energy ?? null,
       sleep_h: num(setup.sleep), goal: setup.goal || "",

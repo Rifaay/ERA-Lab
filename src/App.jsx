@@ -26,6 +26,7 @@ import Report            from "./screens/Report";
 import Stats             from "./screens/Stats";
 import Clips             from "./screens/Clips";
 import Settings          from "./screens/Settings";
+import EquipmentView from "./EquipmentView";
 import Legal             from "./screens/Legal";
 import "./index.css";
 import "./motion.css";
@@ -35,7 +36,7 @@ import "./motion.css";
 // one archer (progress, sessions, assessment, goals, report) lives in Archers, on that archer's own page.
 const STAGES = [
   { key: "today",   icon: "home",     screens: ["dashboard", "settings", "legal"] },
-  { key: "archers", icon: "archer",   screens: ["roster", "archer", "session", "rubric", "goals", "stats", "report", "profile"] },
+  { key: "archers", icon: "archer",   screens: ["roster", "archer", "session", "rubric", "goals", "stats", "report", "profile", "equipment"] },
   { key: "range",   icon: "target",   screens: ["live", "range"] },
   { key: "plan",    icon: "calendar", screens: ["plans", "planner", "exercises"] },
   { key: "review",  icon: "clip",     screens: ["clips", "review"] },
@@ -49,9 +50,9 @@ const SCREENS = STAGES.flatMap((s) => s.screens);
 // These three never redraw: they save as work is done (Range, the planner and its day sheets, video review).
 const KEEPS_INPUT = ["range", "review", "planner"];
 // Screens about one archer. With none chosen they show the list of archers instead of a dead end.
-const NEEDS_ARCHER = ["archer", "session"]; // the rest work for every archer, or ask for one where it matters
+const NEEDS_ARCHER = ["archer", "session", "equipment"]; // the rest work for every archer, or ask for one where it matters
 // Screens with no tabs of their own get a way back: screen → where "back" goes.
-const UP = { range: "live", profile: "archer", stats: "archer", report: "archer", settings: "dashboard", legal: "settings" };
+const UP = { range: "live", profile: "archer", stats: "archer", report: "archer", equipment: "archer", settings: "dashboard", legal: "settings" };
 
 export default function App({ tr, lang, setLang, open }) {
   // The coach comes back to where they were: same screen, same archer.
@@ -209,6 +210,7 @@ export default function App({ tr, lang, setLang, open }) {
             {screen === "planner"   && <PeriodizationPlanner key={planId || "none"} lang={lang} tr={tr} planId={planId} onBack={() => go("plans")} />}
             {screen === "stats"     && <Stats key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={go} />}
             {screen === "report"    && <Report key={selectedId} tr={tr} lang={lang} selectedId={selectedId} />}
+            {screen === "equipment" && selected && <div className="screen"><h2>{tr.equip.title}</h2><EquipmentView key={selectedId} tr={tr} lang={lang} athleteId={selectedId} onSaved={() => setAthletesTick((n) => n + 1)} /></div>}
             {screen === "settings"  && <Settings          lang={lang} tr={tr} onDataCleared={() => { setSelectedId(""); setAthletesTick((n) => n + 1); }} onGo={go} />}
             {screen === "legal"     && <Legal lang={lang} />}
             </Fragment>

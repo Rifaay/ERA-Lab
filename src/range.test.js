@@ -9,11 +9,21 @@ const fresh = () => newSession({ athlete: { id: "a1", name: "Test Archer" }, set
 // each arrow five seconds after the one before
 const shoot = (s, hits) => { let view = s.ends.length - 1, t = start; for (const h of hits) ({ view } = record(s, view, null, h, (t += 5000))); return view; };
 
-test("scores at the ring edges", () => {
-  const at = (face, r) => scoreOf(face, r, 0);
-  assert.deepEqual([0, 0.04, 0.05, 0.09, 0.1, 0.95, 1, 1.01].map((r) => at("122", r)), ["X", "X", "10", "10", "9", "1", "1", "M"]);
-  assert.deepEqual([0.05, 0.1, 0.19, 0.2, 0.85, 1, 1.01].map((r) => at("40s", r)), ["X", "10", "10", "9", "6", "6", "M"]);
+test("scores at the ring edges: a line belongs to the higher zone", () => {
+  const at = (face, r, shaft) => scoreOf(face, r, 0, shaft);
+  // no shaft width set: the centre decides, and a centre exactly on a line scores the higher zone
+  assert.deepEqual([0, 0.05, 0.0501, 0.1, 0.1001, 0.2, 0.9, 1, 1.0001].map((r) => at("122", r)), ["X", "X", "10", "10", "9", "9", "2", "1", "M"]);
+  assert.deepEqual([0.1, 0.2, 0.2001, 1, 1.001].map((r) => at("40s", r)), ["X", "10", "9", "6", "M"]);
   assert.deepEqual(scoreKeys("40s"), ["X", "10", "9", "8", "7", "6", "M"]);
+});
+
+test("a shaft touching a line takes the higher zone", () => {
+  // 122 cm face: a 5.5 mm shaft reaches 0.0045 of the radius in from its centre
+  assert.deepEqual([0.054, 0.056, 0.104, 0.106, 1.004, 1.006].map((r) => scoreOf("122", r, 0, 5.5)), ["X", "10", "10", "9", "1", "M"]);
+  // 40 cm 3-spot face: 0.0275
+  assert.deepEqual([0.12, 0.13, 1.02, 1.03].map((r) => scoreOf("40s", r, 0, 5.5)), ["X", "10", "6", "M"]);
+  assert.equal(scoreOf("122", 0.1004, 0, 5.5), "10", "just past the line, shaft still touching it");
+  assert.equal(scoreOf("122", 0.1004, 0, 0), "9", "no width set: past the line");
 });
 
 test("a new session carries the athlete, the setup and one empty end", () => {

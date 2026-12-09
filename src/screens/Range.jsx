@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from "react";
+import EquipmentView from "../EquipmentView";
+import { gearSetup, currentGear } from "../gear";
 import { getAthletes, getRange, saveRange, saveSession, getReviews, saveReview, uid, getPlans } from "../storage";
 import { dayFilled } from "../plan";
 import { isoDay } from "../stats";
@@ -10,7 +12,7 @@ import QuickTag from "../QuickTag";
 import { useApp } from "../context";
 import { ringOf } from "../insights";
 import Icon from "../icons";
-import { FACES, RING_FILL, rings, spotsOf, scoreOf, loupeAt, touchRole,scoreKeys, scoreValue, newSession, record, undoLast, summary, finish, shotIn } from "../range";
+import { FACES, RING_FILL, rings, spotsOf, scoreOf, faceRadiusCm, loupeAt, touchRole,scoreKeys, scoreValue, newSession, record, undoLast, summary, finish, shotIn } from "../range";
 import Scorecard from "./Scorecard";
 import { scorecardFile } from "../scorecardFile";
 import SessionOverview, { PdfButton } from "../SessionOverview";
@@ -30,9 +32,9 @@ const WIND_DIRS = ["Head", "Tail", "From left", "From right", "Variable"];
 const LIGHTS = ["Sunny", "Cloudy", "Indoor", "Floodlights"];
 const ROUTINES = ["Yes", "Partly", "No"];
 const TYPES = ["Technical", "Physical", "Mental", "Competition", "Mixed"];
-const KEPT = ["distance", "face", "perEnd", "type", "place", "light", "bow", "drawWeight", "arrows", "drawLength", "eqNotes", "hand", "style", "plunger", "point", "nock"]; // rarely change between sessions
+const KEPT = ["distance", "face", "perEnd", "type", "place", "light", "hand", "style", "plunger", "point", "nock"]; // rarely change between sessions
 const BLANK = { distance: "70", face: "122", perEnd: "6", type: "Technical", place: "", wind: "Calm", windFrom: "", temp: "", light: "Sunny",
-  bow: "", drawWeight: "", arrows: "", drawLength: "", eqNotes: "", tuning: false, hand: "right", style: "recurve", plunger: "", point: "", nock: "", readiness: null, confidence: null, focus: null, energy: null, sleep: "", goal: "" };
+  tuning: false, hand: "right", style: "recurve", plunger: "", point: "", nock: "", readiness: null, confidence: null, focus: null, energy: null, sleep: "", goal: "" };
 
 // Saves the scorecard rendered (hidden) on the done screen as one standalone, interactive web file.
 const downloadScorecard = (host, s, lang) => {
@@ -113,12 +115,16 @@ function Pick({ values, value, onChange, max, other }) {
 const GAP = 220; // 3-spot: centre to centre, in the same units as a spot's radius (100)
 const ON_FACE = 1.04; // a little past the edge, for a finger on the outer line
 export const FACE_ZOOM = 4; // the most the face zooms in with two fingers
-function Target({ face, label, zoomOut, arrows, pick, onHit }) {
+function Target({ face, label, zoomOut, arrows, pick, shaftMm, onHit }) {
   const ref = useRef(null);
   const [aim, setAim] = useState(null);
   const [view, setView] = useState({ k: 1, x: 0, y: 0 }); // two-finger zoom: how far in, and the centre shown
   const fingers = useRef(new Map()), pinch = useRef(null), aiming = useRef(null); // aiming: {id, since} of the plotting finger
-  const n = rings(face), spots = spotsOf(face), g = 1.4 / view.k;
+  const n = rings(face), spots = spotsOf(face);
+  // The cross opens on the arrow itself: with a shaft width set, the gap and the ring are the shaft's size on this face
+  // (target radius = 100 units); without one, the cross is the size it always was, a little smaller.
+  const shaftR = shaftMm > 0 ? (shaftMm / 20 / faceRadiusCm(face)) * 100 : 0;
+  const g = shaftR ? Math.max(shaftR, 0.35 / view.k) : 1.1 / view.k;
   const Z = 15 / view.k; // the loupe always shows 3× what the screen shows, however far the face is zoomed
   const top = -(spots - 1) * GAP / 2; // centre of the first spot
   const spotY = (k) => top + k * GAP;
@@ -185,7 +191,7 @@ function Target({ face, label, zoomOut, arrows, pick, onHit }) {
     lift(ev);
     if (!aim || aiming.current?.id !== ev.pointerId) return;
     const p = at(ev), x = +p.x.toFixed(4), y = +p.y.toFixed(4);
-    aiming.current = null; setAim(null); onHit({ x, y, score: scoreOf(face, x, y), ...(spots > 1 && { spot: p.k }) });
+    aiming.current = null; setAim(null); onHit({ x, y, score: scoreOf(face, x, y, shaftMm), ...(spots > 1 && { spot: p.k }) });
   };
   const cancel = (ev) => { lift(ev); if (aiming.current?.id === ev.pointerId) { aiming.current = null; setAim(null); } };
 
@@ -205,7 +211,7 @@ function Target({ face, label, zoomOut, arrows, pick, onHit }) {
           <text x={a.x * 100 + 5 / view.k} y={rest(a) - a.y * 100 - 5 / view.k} fontSize={8 / Math.sqrt(view.k)} fill="#000" fontFamily="monospace">{a.arrow}</text>
         </g>
       )))}
-      {aim && <><circle cx={aim.x * 100} cy={spotY(aim.k) - aim.y * 100} r={2.2 / view.k} fill="none" stroke="#f2c40c" strokeWidth={1.1 / view.k} /><circle cx={aim.x * 100} cy={spotY(aim.k) - aim.y * 100} r={3.3 / view.k} fill="none" stroke="#000" strokeWidth={0.6 / view.k} /></>}
+      {aim && <><circle cx={aim.x * 100} cy={spotY(aim.k) - aim.y * 100} r={1.8 / view.k} fill="none" stroke="#f2c40c" strokeWidth={1.1 / view.k} /><circle cx={aim.x * 100} cy={spotY(aim.k) - aim.y * 100} r={2.7 / view.k} fill="none" stroke="#000" strokeWidth={0.6 / view.k} /></>}
     </>
   );
   const cx = aim ? aim.x * 100 : 0, cy = aim ? spotY(aim.k) - aim.y * 100 : 0;
@@ -223,8 +229,8 @@ function Target({ face, label, zoomOut, arrows, pick, onHit }) {
       {view.k > 1 && <button type="button" className="rg-zoom" onClick={() => setView({ k: 1, x: 0, y: 0 })} aria-label={zoomOut}>{view.k.toFixed(1).replace(/\.0$/, "")}×</button>}
       {aim && (
         <svg className="rg-loupe" style={{ left: aim.lx, top: aim.ly, width: aim.size }} viewBox={`${cx - Z} ${cy - Z} ${2 * Z} ${2 * Z}`} aria-hidden="true">
-          {drawing}{cross(0.7 / view.k, "#000")}{cross(0.3 / view.k, "#fff")}
-          <text x={cx} y={cy + Z - 3 / view.k} fontSize={5.5 / view.k} fontWeight="700" textAnchor="middle" fill="#f2c40c" stroke="#000" strokeWidth={0.5 / view.k} paintOrder="stroke" fontFamily="monospace">{scoreOf(face, aim.x, aim.y)}</text>
+          {drawing}{shaftR > 0 && <circle cx={cx} cy={cy} r={g} fill="none" stroke="#000" strokeWidth={0.25 / view.k} />}{cross(0.7 / view.k, "#000")}{cross(0.3 / view.k, "#fff")}
+          <text x={cx} y={cy + Z - 3 / view.k} fontSize={5.5 / view.k} fontWeight="700" textAnchor="middle" fill="#f2c40c" stroke="#000" strokeWidth={0.5 / view.k} paintOrder="stroke" fontFamily="monospace">{scoreOf(face, aim.x, aim.y, shaftMm)}</text>
         </svg>
       )}
     </div>
@@ -275,7 +281,7 @@ export default function Range({ tr, lang, selectedId }) {
   };
 
   const start = () => {
-    const s = newSession({ athlete, setup });
+    const s = newSession({ athlete, setup: { ...setup, ...gearSetup(currentGear(athlete.id)) } }); // the equipment log, not the form
     const store = getRange();
     // a tuning test is shot close up on a small face: that distance and face aren't the archer's usual ones
     const kept = (k) => (setup.tuning && (k === "distance" || k === "face" || k === "perEnd") ? store.setups?.[athlete.id]?.[k] ?? BLANK[k] : setup[k]);
@@ -378,6 +384,11 @@ export default function Range({ tr, lang, selectedId }) {
       </details>
 
       <details className="card rg-fold">
+        <summary>{tr.equip.summary}</summary>
+        <EquipmentView tr={tr} lang={lang} athleteId={athlete.id} />
+      </details>
+
+      <details className="card rg-fold">
         <summary>{r.more}</summary>
         <div className="form">
           <div><label>{r.type}</label><Choice values={TYPES} labels={tr.session.types} value={setup.type} onChange={(v) => v && set("type", v)} /></div>
@@ -391,13 +402,6 @@ export default function Range({ tr, lang, selectedId }) {
             </label>
             <label>{r.place}<input value={setup.place} onChange={(e) => set("place", e.target.value)} /></label>
           </div>
-          <div className="form-row">
-            <label>{r.bow}<input value={setup.bow} onChange={(e) => set("bow", e.target.value)} /></label>
-            <label>{r.drawWeight}<input inputMode="decimal" value={setup.drawWeight} onChange={(e) => set("drawWeight", e.target.value)} /></label>
-            <label>{r.arrowsEq}<input value={setup.arrows} onChange={(e) => set("arrows", e.target.value)} /></label>
-            <label>{r.drawLength}<input inputMode="decimal" value={setup.drawLength} onChange={(e) => set("drawLength", e.target.value)} /></label>
-          </div>
-          <label>{r.eqNotes}<input value={setup.eqNotes} onChange={(e) => set("eqNotes", e.target.value)} /></label>
         </div>
       </details>
 
@@ -501,7 +505,7 @@ export default function Range({ tr, lang, selectedId }) {
             onPick={(kind) => change((s) => { if (pick != null) s.ends[view].arrows[pick].kind = kind; else s.shaft = kind; })} />}
         </div>
         <div className="rg-field">
-          <Target face={face} label={r.faces[face] || face} zoomOut={r.zoomOut} arrows={e.arrows} pick={pick} onHit={hit} />
+          <Target face={face} label={r.faces[face] || face} zoomOut={r.zoomOut} arrows={e.arrows} pick={pick} shaftMm={live.equipment?.shaft_mm || 0} onHit={hit} />
         </div>
         <div className="rg-side">
           {live.pendingClip && (

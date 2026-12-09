@@ -6,6 +6,8 @@ import { myLink, uploadSessions, waiting, leaveCoach, coachWatching, endedByCoac
 import Range from "./screens/Range";
 import ArcherResults from "./screens/ArcherResults";
 import ArcherPlan from "./screens/ArcherPlan";
+import EquipmentView from "./EquipmentView";
+import { gearOf, gearLine } from "./gear";
 import Notifications from "./screens/Notifications";
 import Legal from "./screens/Legal";
 import Account from "./screens/Account";
@@ -106,7 +108,7 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
                 <h2>{link.name}</h2>
                 <div className="list settings-list">
                   {[["coach", w.coachLink, left ? w.waiting.replace("{n}", left) : w.sentLong], ["notify", tr.push.title, m.notifySub],
-                    ["lock", tr.lock.title, hasPin() ? m.lockOn : m.lockOff], ["account", w.account, account()], ["legal", tr.settings.legal, m.privacySub],
+                    ["gear", tr.equip.title, gearLine(gearOf(link.athlete_id).at(-1), { lb: tr.equip.lb, in: tr.equip.in, mm: tr.equip.mm }) || tr.equip.none], ["lock", tr.lock.title, hasPin() ? m.lockOn : m.lockOff], ["account", w.account, account()], ["legal", tr.settings.legal, m.privacySub],
                     ["delete", m.del, m.delSub]].map(([k, name, line]) => (
                     <button key={k} className={`row ${k === "delete" ? "danger-row" : ""}`} onClick={() => setMe(k)}>
                       <span><span className="row-name" style={{ display: "block" }}>{name}</span><span className="row-line">{line}</span></span>
@@ -126,6 +128,7 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
                     <p className="muted">{left ? w.waitingLong.replace("{n}", left) : w.sentLong}</p>
                     <button className="btn-ghost small danger" style={{ alignSelf: "flex-start", marginTop: 8 }} onClick={leave}>{w.leave}</button>
                   </div>}
+                  {me === "gear" && <div className="card settings-section"><div className="settings-label">{tr.equip.title}</div><EquipmentView tr={tr} lang={lang} athleteId={link.athlete_id} onSaved={() => setTick((n) => n + 1)} /></div>}
                   {me === "notify" && <div className="card settings-section"><div className="settings-label">{tr.push.title}</div><Notifications tr={tr} /></div>}
                   {me === "lock" && <div className="card settings-section"><div className="settings-label">{tr.lock.title}</div><LockSettings tr={tr} onChange={() => setTick((n) => n + 1)} /></div>}
                   {(me === "account" || me === "delete") && <div className="card settings-section">

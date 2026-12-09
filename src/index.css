@@ -1109,3 +1109,24 @@ button.row:hover .row-name { color: var(--blue); }
 .card { padding-bottom: 8px; }
 .rg-fold-body .note-box { margin-top: 8px; }
 .rg-sheet .note-box { padding-bottom: 4px; }
+
+/* A back / chat bar and any button row keep clear of the section line under them (2 px black rule on the next card). */
+.backbar { padding-bottom: 12px; }
+.backbar + .card, .btn-row + .card, .btn-ghost + .card, .btn-primary + .card, .link-btn + .card { margin-top: 16px; }
+
+/* Equipment log */
+.eq-list { margin: 0 0 16px; }
+.eq-list > div { display: grid; grid-template-columns: minmax(110px, 40%) 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--g200); }
+.eq-list dt { color: var(--g600); font-size: 14px; }
+.eq-list dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.eq-opt { width: 100%; display: grid; gap: 4px; text-align: start; padding: 14px 16px; margin-bottom: 12px; background: var(--white); color: var(--black); border: 1.5px solid var(--edge); border-radius: var(--r-md); font: inherit; cursor: pointer; }
+.eq-opt:hover { border-color: var(--blue); }
+.eq-opt b { font: 700 17px var(--font-head); text-transform: uppercase; letter-spacing: .04em; }
+.eq-opt span { color: var(--g600); font-size: 14px; }
+.eq-help { margin: 8px 0 0; font-size: 13px; }
+.eq-history { margin-top: 20px; }
+.eq-history ul { list-style: none; margin: 0 0 12px; padding: 0; }
+.eq-history li { display: grid; grid-template-columns: 64px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--g200); font-size: 14px; }
+.eq-history li i { font-style: normal; color: var(--g600); }
+.eq-history li em { font-style: normal; margin-inline-start: 8px; padding: 1px 8px; border-radius: 10px; background: var(--blue-tint); color: var(--blue); font-size: 12px; }
+.eq .btn-row { margin-top: 12px; }

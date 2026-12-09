@@ -1,3 +1,4 @@
+import { gearLine } from "../gear";
 import { getAthletes, getSessions, getAssessments, getGoals, planFor, getReviews, calcWACategory } from "../storage";
 import { athleteFacts, daysSince } from "../insights";
 import { readiness } from "../readiness";
@@ -88,6 +89,7 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
           sub={nextEvent ? fill(a.nextComp, { name: nextEvent.name, date: nextEvent.date }) : null} />
         <Row onGo={onGo} to="stats" label={tr.readiness.label} fact={rt.head} sub={rt.weak || null}
           warn={rd.score != null && rd.score < 50} fig={rd.score ?? ""} />
+        <Row onGo={onGo} to="equipment" label={tr.equip.title} fact={gearLine(athlete.gear?.at(-1), { lb: tr.equip.lb, in: tr.equip.in, mm: tr.equip.mm }) || tr.equip.none} />
         <Row onGo={onGo} to="clips" label={a.review}
           fact={!rv.count ? a.noReview : rv.count === 1 ? a.reviewOne : fill(a.reviewMany, { n: rv.count })}
           sub={rv.waiting ? fill(a.clipsWaiting, { n: rv.waiting }) : null}

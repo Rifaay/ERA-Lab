@@ -71,7 +71,7 @@ export function arrowsOf(sessions) {
       mine.push({
         sid: s.id, rsid: r.session_id, date: s.date, end: e.end, n: a.arrow, score: a.score, value: scoreValue(a.score),
         x: a.x ?? null, y: a.y ?? null, feel: a.feel ?? null, routine: e.routine ?? null,
-        distance: c.distance_m, face: c.face, R, wind: c.wind || null, light: c.light || null, readiness: r.mental_pre?.readiness ?? null, sleep: r.mental_pre?.sleep_h ?? null,
+        distance: c.distance_m, face: c.face, R, shaft: r.equipment?.shaft_mm || 0, wind: c.wind || null, light: c.light || null, readiness: r.mental_pre?.readiness ?? null, sleep: r.mental_pre?.sleep_h ?? null,
       });
     }
     mine.forEach((a, i) => { a.idx = i; a.third = mine.length < 6 ? null : Math.min(2, Math.floor((3 * i) / mine.length)); });
@@ -125,7 +125,7 @@ export function pointsLost(arrows, reviews = []) {
       else if (review) { const share = loss / review.faults.length; for (const f of review.faults) out.faults[f] = (out.faults[f] || 0) + share; }
       else {
         rest.add(a);
-        if (g && a.x != null) gain += scoreValue(scoreOf(a.face, a.x - g.cx, a.y - g.cy)) - a.value;
+        if (g && a.x != null) gain += scoreValue(scoreOf(a.face, a.x - g.cx, a.y - g.cy, a.shaft)) - a.value;
       }
     }
     out.aim += Math.max(0, gain);
