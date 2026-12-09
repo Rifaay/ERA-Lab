@@ -9,6 +9,7 @@ import Icon from "../icons";
 import EndStrip from "../EndStrip";
 import { isLinked, pendingClaims, decideClaim, refreshInvites } from "../archer";
 import { signedIn, configured } from "../sync";
+import { Requests } from "../PeopleViews";
 
 const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 const one = (n) => n.toFixed(1), two = (n) => n.toFixed(2);
@@ -102,6 +103,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
 
       <div className="list">
         <Claims tr={tr} onChange={onClaimsChange} />
+        {configured && signedIn() && <Requests tr={tr} mode="coach" onChange={onClaimsChange} />}
         {live.length > 0 && (
           <button className="today-live" onClick={onLive}>
             <span className="live-dot" />

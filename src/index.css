@@ -75,6 +75,16 @@ p { color: var(--g600); font-size: 14px; max-width: 70ch; }
 .main-area { flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; }
 .screen { flex: 1; overflow-y: auto; padding: 20px 16px 32px; }
 .screen > * { max-width: 760px; margin-inline: auto; }
+/* Page templates. A plain .screen is one 760px column (phones, and any screen not yet moved).
+   Tiers: <600 phone · 600-899 tablet · 900+ rail · 1200+ wide. Opt in per screen:
+   .screen.dash = card grid, .span = a full-width row in it; .screen.work = main canvas + .side panel. */
+@media (min-width: 900px) {
+  .screen.dash, .screen.work { display: grid; gap: 24px; align-content: start; width: 100%; max-width: 1280px; margin-inline: auto; }
+  .screen.dash { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .screen.work { grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); }
+  .screen.dash > *, .screen.work > * { max-width: none; margin-inline: 0; min-width: 0; }
+  .screen.dash > .span { grid-column: 1 / -1; }
+}
 .screen.flush { padding: 0 0 32px; }
 .screen.flush > * { max-width: none; }
 

@@ -8,6 +8,8 @@ import OtherAccount from './OtherAccount.jsx'
 import { myLink, inviteFrom } from './archer'
 import { getUi, setUi, appRole } from './ui'
 import { watchDigits } from './digits'
+import { UsernamePrompt } from './PeopleViews.jsx'
+import { myUsername } from './people'
 
 // Who is using this device decides which app opens: the coach's, the archer's, or the welcome screen that asks.
 export default function Root() {
@@ -41,8 +43,15 @@ export default function Root() {
     window.addEventListener('racm-owner', again) // a sync found another account's records here
     return () => { window.removeEventListener('racm-signed-out', again); window.removeEventListener('racm-owner', again) }
   }, [])
+  const [needName, setNeedName] = useState(false) // signed in but no username yet: asked once per visit, and "Not now" is allowed
+  const who0 = appRole(configured), signed = (who0 === 'archer' && Boolean(account())) || (who0 === 'coach' && signedIn())
+  useEffect(() => {
+    if (!ready || !configured || !signed || sessionStorage.getItem('racm_name_later')) return
+    myUsername().then((n) => setNeedName(!n)).catch(() => {}) // offline: ask next time
+  }, [ready, signed])
   if (!ready) return null
-  const tr = t[lang], who = appRole(configured)
+  const tr = t[lang], who = who0
+  if (needName && signed) return <UsernamePrompt tr={tr} onDone={() => setNeedName(false)} onLater={() => { sessionStorage.setItem('racm_name_later', '1'); setNeedName(false) }} />
   if (who === 'archer') {
     return account() && myLink()
       ? <ArcherApp tr={tr} lang={lang} setLang={setLang} onLeft={again} />

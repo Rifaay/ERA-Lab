@@ -7,6 +7,8 @@ import { configured, account, signedIn, signOut, role, resetting } from "./sync"
 import { turnOff } from "./push";
 import { claim, claimStatus, loadLink, myLink, INVITE_RE } from "./archer";
 import { getUi, setUi } from "./ui";
+import { FindPeople, Requests } from "./PeopleViews";
+import { requestLink, problem } from "./people";
 
 export function WelcomeTop({ tr, lang, setLang }) {
   return (
@@ -32,6 +34,12 @@ export default function Welcome({ tr, lang, setLang, onDone }) {
 
   // A signed-in archer still needs their coach's code, unless this account is linked already (a second phone).
   const signedArcher = Boolean(account()) && role() === "archer" && !resetting();
+  const [asked, setAsked] = useState(""); // a coach this archer asked by username, until they accept
+  useEffect(() => {
+    if (!asked) return;
+    const t = setInterval(() => loadLink().then((l) => { if (l) finish("archer"); }).catch(() => {}), 5000);
+    return () => clearInterval(t);
+  }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
   const [waiting, setWaiting] = useState(""); // the archer profile this person has asked to join, until the coach approves
   const join = async (e) => {
     e?.preventDefault(); setBusy(true); setErr("");
@@ -94,6 +102,13 @@ export default function Welcome({ tr, lang, setLang, onDone }) {
             <button className="btn-primary wide-btn" disabled={busy || code.length !== 8}>{w.join}</button>
             {err && <p className="error-msg" role="alert">{err}</p>}
           </form>
+          <Requests tr={tr} mode="archer" onLinked={() => finish("archer")} />
+          <FindPeople tr={tr} label={tr.people.findCoach} busy={busy} onPick={async (u) => {
+            setBusy(true); setErr("");
+            try { await requestLink(u); setAsked(tr.people.sentTo.replace("{name}", u)); } catch (x) { setErr(problem(x, tr.people)); }
+            setBusy(false);
+          }} />
+          {asked && <p className="success-msg" role="status">{asked}</p>}
           <div className="card"><p><b>{w.seeTitle}</b></p><p className="muted">{w.seeBody}</p></div>
           <p className="muted">{tr.sync.signedIn.replace("{email}", account())}</p>
           <button className="link-btn" onClick={() => turnOff().then(signOut).then(() => setTick((n) => n + 1))}>{w.otherAccount}</button>

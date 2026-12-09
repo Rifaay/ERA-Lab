@@ -12,6 +12,8 @@ import SessionOverview, { PdfButton } from "../SessionOverview";
 import Icon from "../icons";
 import ChatSheet from "../ChatSheet";
 import useChat from "../useChat";
+import { FindPeople, SentRequest } from "../PeopleViews";
+import { requestLink, problem } from "../people";
 
 // A score that changes counts up to its new value (300 ms) instead of jumping; under "reduce motion" it just changes.
 const still = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -164,6 +166,7 @@ export function ArcherLink({ tr, athlete, onChange }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
+  const [asked, setAsked] = useState(""); // the request just sent
   const [, setTick] = useState(0);
   const on = configured && signedIn();
   useEffect(() => { if (on) refreshInvites().then(() => { setTick((n) => n + 1); onChange?.(); }).catch(() => {}); }, [on, athlete.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -207,6 +210,15 @@ export function ArcherLink({ tr, athlete, onChange }) {
             <p className="muted">{l.inviteIntro.replace("{name}", athlete.name)}</p>
             <button className="btn-primary small" disabled={busy} onClick={() => run(() => createInvite(athlete))}>{l.invite}</button>
           </>}
+      {on && !link?.claimed_by && <>
+        <FindPeople tr={tr} label={tr.people.findArcher} busy={busy} onPick={async (u) => {
+          setBusy(true); setErr("");
+          try { await requestLink(u, athlete.id, athlete.name); setAsked(tr.people.sentTo.replace("{name}", u)); } catch (x) { setErr(problem(x, tr.people)); }
+          setBusy(false);
+        }} />
+        {asked && <p className="success-msg" role="status">{asked}</p>}
+        <SentRequest tr={tr} athleteId={athlete.id} tick={asked} />
+      </>}
       {err && <p className="error-msg" role="alert">{err}</p>}
     </div>
   );

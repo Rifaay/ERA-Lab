@@ -6,6 +6,7 @@ import {
 import { digits } from "../lock";
 import { turnOff } from "../push";
 import { setUi } from "../ui";
+import { UsernameLine } from "../PeopleViews";
 
 // The sign-in form. Inside the coach's or the archer's app it is fixed to that role (`as`). On the welcome page `as` is
 // left out: signing in needs no role (the account knows it), and creating an account asks coach or archer.
@@ -244,6 +245,7 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
   return (
     <div className="acct">
       <p><b>{s.signedIn.replace("{email}", account())}</b></p>
+      {(!coach || signedIn()) && <UsernameLine tr={tr} />}
       {coach && <>
         <p className="acct-ok">✓ {s.twoStep}</p>
         <p className="muted">{lastSync() ? s.last.replace("{when}", new Date(lastSync()).toLocaleString()) : s.never}</p>
