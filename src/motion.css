@@ -86,11 +86,21 @@ input, select, textarea { transition: border-color var(--t-xs) var(--ease-out); 
 .st-move { transition: transform var(--t-l) var(--ease-in-out); }
 .st-r { transition: r var(--t-l) var(--ease-in-out); }
 
+/* A panel on the side (day editor, drawers) slides in from its own edge: the right, the left in Arabic. On a phone it still rises. */
+@keyframes slide-in { from { opacity: 0; transform: translateX(24px); } }
+@keyframes slide-in-rtl { from { opacity: 0; transform: translateX(-24px); } }
+@media (min-width: 900px) {
+  .pz-sheet { animation-name: slide-in; }
+  [dir=rtl] .pz-sheet { animation-name: slide-in-rtl; }
+}
+
 /* Printing and reduced motion: everything in its final place, at once */
 @media print { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (prefers-reduced-motion: reduce) {
   @keyframes rise { from { opacity: 0; } }
   @keyframes rise-small { from { opacity: 0; } }
+  @keyframes slide-in { from { opacity: 0; } }
+  @keyframes slide-in-rtl { from { opacity: 0; } }
   @keyframes drop { from { opacity: 0; } }
   @keyframes pop { from { opacity: 0; } }
   @keyframes grow-x { from { opacity: 0; } }
