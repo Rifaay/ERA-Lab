@@ -1085,3 +1085,18 @@ button.row:hover .row-name { color: var(--blue); }
 .roster-list .row-fig { font-size: 22px; padding-top: 2px; }
 .split-list .screen { padding: 20px 16px 32px; }
 .roster-list + .btn-ghost { margin-top: 16px; }
+
+/* Plotting: the target leads. Pattern, Details, Chat and More are sections under it that fold open and shut. */
+.rg-folds { margin-top: 12px; border-top: 1px solid var(--g200); }
+.rg-fold { border-bottom: 1px solid var(--g200); }
+.rg-fold-head { width: 100%; min-height: var(--tap); display: flex; align-items: center; justify-content: space-between; padding: 0 4px; background: none; border: 0; color: var(--black); font: 700 15px var(--font-head); text-transform: uppercase; letter-spacing: .06em; cursor: pointer; }
+.rg-fold-head:hover { color: var(--blue); }
+.rg-fold-head i { width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .18s var(--ease); }
+.rg-fold.on .rg-fold-head i { transform: rotate(-135deg); }
+.rg-fold-body { padding: 4px 4px 20px; }
+.rg-fold-body .rg-sheet-head { display: none; } /* the section's own title is the heading */
+.rg-fold-body .chat-log { max-height: 34dvh; overflow-y: auto; }
+.rg-thumb { position: static; gap: 8px; padding: 8px 0; border-top: 0; } /* right under the target, not stuck over the sections */
+.rg-thumb button { min-height: 44px; font-size: 15px; }
+.rg-thumb .rg-rec { flex: 1.4; }
+@media (prefers-reduced-motion: reduce) { .rg-fold-head i { transition: none; } }

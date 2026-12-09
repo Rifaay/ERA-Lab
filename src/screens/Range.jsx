@@ -1,5 +1,4 @@
 import { useState, useRef, useEffect } from "react";
-import { createPortal } from "react-dom";
 import { getAthletes, getRange, saveRange, saveSession, getReviews, saveReview, uid, getPlans } from "../storage";
 import { dayFilled } from "../plan";
 import { isoDay } from "../stats";
@@ -242,7 +241,7 @@ export default function Range({ tr, lang, selectedId }) {
   const [setup, setSetup] = useState(() => ({ ...BLANK, ...(getRange().setups?.[selectedId] || {}) }));
   const [view, setView] = useState(() => Math.max(0, (getRange().live?.ends.length || 1) - 1));
   const [pick, setPick] = useState(null);
-  const [sheet, setSheet] = useState(null); // "pattern" | "details" | "more": one bottom sheet at a time
+  const [folds, setFolds] = useState({}); // the sections under the target that are open: pattern, details, chat, more
   const [note, setNote] = useState(null); // { text, at }: "at" gives each message its own key, so its fade-out restarts
   const [savedEntry, setSavedEntry] = useState(null);
   const noteTimer = useRef(0);
@@ -514,20 +513,19 @@ export default function Range({ tr, lang, selectedId }) {
         </div>
       </div>
       <div className="rg-thumb">
-        <div className="rg-pills">
-          {["pattern", "details", ...(archer || chat.on ? ["chat"] : []), "more"].map((k) => <button key={k} className="btn-ghost" onClick={() => setSheet(k)}>{LABEL(k)}{k === "chat" && chat.unread > 0 && <b className="badge-dot">{chat.unread}</b>}</button>)}
-        </div>
         <button className="btn-ghost" onClick={undo}>{r.undoShort}</button>
         <button className="btn-ghost" onClick={() => hit({ score: "M" })}>{r.miss}</button>
         {!live.tuning && <button className="btn-primary rg-rec" onClick={() => setFilming(true)}><span className="dot" />{live.pendingClip ? r.recordAgain : r.record}</button>}
       </div>
-      {sheet === "chat" && <ChatSheet lang={lang} tr={tr} me="archer" name={tr.live.fromCoach} chat={chat} presets={tr.live.archerPresets} onClose={() => setSheet(null)} />}
-      {sheet && sheet !== "chat" && createPortal(
-        <div className="rg-sheet-wrap" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} onClick={() => setSheet(null)}>
-          <div className="rg-sheet" role="dialog" aria-modal="true" aria-label={LABEL(sheet)} onClick={(ev) => ev.stopPropagation()}>
-            <div className="rg-sheet-head"><h3>{LABEL(sheet)}</h3><button className="btn-ghost" onClick={() => setSheet(null)}>{r.close}</button></div>
-            {sheet === "pattern" && <Dispersion s={live} tr={tr} />}
-            {sheet === "details" && (<>
+      <div className="rg-folds">
+        {["pattern", "details", ...(archer || chat.on ? ["chat"] : []), "more"].map((k) => (
+          <section key={k} className={`rg-fold ${folds[k] ? "on" : ""}`}>
+            <button type="button" className="rg-fold-head" aria-expanded={Boolean(folds[k])} onClick={() => setFolds({ ...folds, [k]: !folds[k] })}>
+              <span>{LABEL(k)}{k === "chat" && chat.unread > 0 && <b className="badge-dot">{chat.unread}</b>}</span><i aria-hidden="true" />
+            </button>
+            {folds[k] && <div className="rg-fold-body">
+              {k === "pattern" && <Dispersion s={live} tr={tr} />}
+              {k === "details" && (<>
             <h3>{!shown ? r.lastArrow : pick != null ? fill(r.pickedArrow, { n: shown.arrow }) : `${r.lastArrow} (A${shown.arrow})`}</h3>
             <div className="form">
               <div><label>{r.feel}</label><Scale n={5} value={shown?.feel ?? null} onChange={(v) => shown && change((s) => { s.ends[view].arrows[shownIndex].feel = v; })} /></div>
@@ -541,14 +539,17 @@ export default function Range({ tr, lang, selectedId }) {
               {!archer && !live.tuning && <EndVideo tr={tr} athlete={athlete} sessionId={live.session_id} end={e.end} />}
             </div>
                       </>)}
-            {sheet === "more" && (<>
+              {k === "chat" && <ChatSheet inline lang={lang} tr={tr} me="archer" name={tr.live.fromCoach} chat={chat} presets={tr.live.archerPresets} />}
+              {k === "more" && (<>
               <label>{r.scoreOnly}</label>
-              <div className="rg-pad">{scoreKeys(face).map((k) => <button key={k} className="btn-ghost" onClick={() => { hit({ score: k }); setSheet(null); }}>{k}</button>)}</div>
+              <div className="rg-pad">{scoreKeys(face).map((k) => <button key={k} className="btn-ghost" onClick={() => { hit({ score: k }); setFolds({ ...folds, more: false }); }}>{k}</button>)}</div>
               <button className="btn-primary rg-wide" onClick={() => setStep("review")}>{r.finish}</button>
-              <button className="btn-ghost danger rg-wide" onClick={() => { setSheet(null); discard(); }}>{r.discard}</button>
+              <button className="btn-ghost danger rg-wide" onClick={() => { discard(); }}>{r.discard}</button>
             </>)}
-          </div>
-        </div>, document.body)}
+            </div>}
+          </section>
+        ))}
+      </div>
       {filming && <Recorder tr={tr} onDone={clipDone} onClose={() => setFilming(false)} />}
       {note && <div key={note.at} className="rg-toast" role="status">{note.text}</div>}
     </div>
