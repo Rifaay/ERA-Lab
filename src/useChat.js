@@ -12,7 +12,7 @@ export default function useChat(archerId, me, onIncoming) {
     const add = (from, text) => setMsgs((x) => [...x, { from, text }].slice(-100));
     const c = openChat(archerId, {
       onState: setState,
-      onDebug: (t) => setDbg((x) => [...x, t].slice(-6)),
+      onDebug: (t) => setDbg((x) => [...x, t].slice(-8)),
       onMessage: (m) => {
         if (typeof m?.text !== "string" || !m.text.trim() || m.from === me) return;
         add(me === "coach" ? "archer" : "coach", m.text.slice(0, MAX)); setUnread((n) => n + 1); incoming.current?.(m.text.slice(0, MAX));
