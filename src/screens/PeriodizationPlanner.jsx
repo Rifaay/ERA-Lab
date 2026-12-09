@@ -395,8 +395,8 @@ function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ramadan, 
         </> : <button className="btn-ghost small" onClick={() => setPaint(PHASES[0])}>{c.paint}</button>}
       </div>
       <div className="cy-list">{rows}</div>
-      {day && <Sheet label={day} closeLabel={pl.flow.closeDay} lang={lang} onClosed={() => setDay(null)}>
-        <DayEditor iso={day} plan={plan} lang={lang} pl={pl} exercises={exercises} comps={comps.filter((x) => x.date === day)}
+      {day && <Sheet dock label={day} closeLabel={pl.flow.closeDay} lang={lang} onClosed={() => setDay(null)}>
+        <DayEditor key={day} iso={day} plan={plan} lang={lang} pl={pl} exercises={exercises} comps={comps.filter((x) => x.date === day)}
           onChange={(patch) => onDay(day, patch)} onWeek={closeSheet} onClose={closeSheet} />
       </Sheet>}
     </div>
@@ -445,7 +445,7 @@ function WeekDays({ w, plan, year, lang, pl, comps, exercises, shot, ramadan, go
                   </> : <span className="muted">{f.nothing}</span>}
                 </span>
               </button>
-              {open === iso && <Sheet label={label(iso)} closeLabel={pl.flow.closeDay} lang={lang} onClosed={() => setOpen(null)}>
+              {open === iso && <Sheet dock label={label(iso)} closeLabel={pl.flow.closeDay} lang={lang} onClosed={() => setOpen(null)}>
                 <DayEditor iso={iso} plan={plan} lang={lang} pl={pl} exercises={exercises} comps={comps.filter((c) => c.date === iso)}
                   onChange={(patch) => onDay(iso, patch)} onWeek={() => { closeSheet(); setTargets(true); }} onClose={closeSheet} />
               </Sheet>}

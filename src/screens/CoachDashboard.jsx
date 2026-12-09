@@ -96,12 +96,13 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
 
   return (
     <div className="screen flush">
-      <div className="hero">
+      <div className="hero today-hero">
         <h2>{need.length === 0 ? h.needNone : need.length === 1 ? h.needOne : fill(h.needMany, { n: need.length })}</h2>
         <p>{today} · {total === 1 ? h.rosterOne : fill(h.rosterMany, { n: total })}</p>
       </div>
 
-      <div className="list">
+      <div className="list today">
+        <div className="today-top">
         <Claims tr={tr} onChange={onClaimsChange} />
         {configured && signedIn() && <Requests tr={tr} mode="coach" onChange={onClaimsChange} />}
         {live.length > 0 && (
@@ -116,7 +117,9 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
           <div><small>{t.kActive}</small><b>{fill(t.kOf, { n: rows.filter((f) => f.week > 0).length, total })}</b></div>
           <div><small>{t.kReady}</small><b>{scores.length ? Math.round(scores.reduce((x, y) => x + y, 0) / scores.length) : "–"}</b></div>
         </div>
+        </div>
 
+        <div className="today-main">
         <h3>{t.team}</h3>
         <div className="seg db-sort" role="radiogroup" aria-label={t.sort}>
           {[["need", t.sortNeed], ["ready", t.sortReady], ["shot", t.sortShot]].map(([k, label]) => (
@@ -161,7 +164,9 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
             ))}
           </div>
         </figure>
+        </div>
 
+        <div className="today-side">
         <h3>{t.planned}</h3>
         {planned.map(({ p, d, who }) => (
           <button key={p.id} className="today-plan" onClick={() => onPlan(p.id)}>
@@ -180,6 +185,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
         </>}
         {!planned.length && <p className="muted">{t.nothingPlanned}</p>}
         <button className="btn-ghost" style={{ marginTop: 16 }} onClick={onAll}>{t.allArchers} · {total}</button>
+        </div>
       </div>
     </div>
   );
