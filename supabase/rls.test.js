@@ -544,6 +544,7 @@ test("only the coach decides, with both steps, and only on their own waiting cla
 test("only the archer and their linked coach may join the archer's chat channel", async () => {
   await invite(); await link();
   const ok = async (who, ch, aal) => (await as(who, "select chat_allowed($1) as ok", [ch], aal)).rows[0].ok;
+  assert.equal(await ok(R, `chat:${R}`, "aal1"), true); // archers sign in with one step
   assert.equal(await ok(R, `chat:${R}`), true);
   assert.equal(await ok(A, `chat:${R}`), true);
   assert.equal(await ok(B, `chat:${R}`), false); // another coach

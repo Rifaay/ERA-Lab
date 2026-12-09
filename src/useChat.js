@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { openChat, MAX } from "./chat";
-import { configured, signedIn } from "./sync";
+import { configured, signedIn, account, role } from "./sync";
+
+const ready = () => configured && (signedIn() || (role() === "archer" && Boolean(account()))); // an archer has one sign-in step, a coach two
 
 // The live chat of one session: the messages live in this state only, so they end with the screen.
 export default function useChat(archerId, me, onIncoming) {
@@ -8,7 +10,7 @@ export default function useChat(archerId, me, onIncoming) {
   const link = useRef(null), incoming = useRef(onIncoming);
   useEffect(() => { incoming.current = onIncoming; });
   useEffect(() => {
-    if (!archerId || !configured || !signedIn()) return;
+    if (!archerId || !ready()) return;
     const add = (from, text) => setMsgs((x) => [...x, { from, text }].slice(-100));
     const c = openChat(archerId, {
       onState: setState,
@@ -27,6 +29,6 @@ export default function useChat(archerId, me, onIncoming) {
     link.current.add(me, text);
     return true;
   };
-  return { msgs, state, dbg, topic: archerId || "", unread, send, read: () => setUnread(0), on: Boolean(archerId && configured && signedIn()) };
+  return { msgs, state, dbg, topic: archerId || "", unread, send, read: () => setUnread(0), on: Boolean(archerId && ready()) };
 }
 
