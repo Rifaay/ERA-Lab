@@ -184,7 +184,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
           )))}
         </>}
         {!planned.length && <p className="muted">{t.nothingPlanned}</p>}
-        <button className="btn-ghost" style={{ marginTop: 16 }} onClick={onAll}>{t.allArchers} · {total}</button>
+        <button className="btn-ghost end-btn" onClick={onAll}>{t.allArchers} · {total}</button>
         </div>
       </div>
     </div>

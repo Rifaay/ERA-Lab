@@ -1100,3 +1100,12 @@ button.row:hover .row-name { color: var(--blue); }
 .rg-thumb button { min-height: 44px; font-size: 15px; }
 .rg-thumb .rg-rec { flex: 1.4; }
 @media (prefers-reduced-motion: reduce) { .rg-fold-head i { transition: none; } }
+
+/* Spacing floor: a button or a tab never touches a divider. 12 px from a line, 20 px above a button that ends a list. */
+.subnav { padding-block: 12px; }
+.ar-tiles { margin: 16px 0 20px; }
+.end-btn, .roster-list + .btn-ghost, .list + .btn-ghost, .screen > .card + .btn-ghost { margin-top: 20px; }
+.screen > .btn-ghost:last-child, .screen > .btn-primary:last-child { margin-bottom: 8px; }
+.card { padding-bottom: 8px; }
+.rg-fold-body .note-box { margin-top: 8px; }
+.rg-sheet .note-box { padding-bottom: 4px; }
