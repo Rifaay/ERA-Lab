@@ -514,7 +514,7 @@ export default function Range({ tr, lang, selectedId }) {
       </div>
       <div className="rg-thumb">
         <div className="rg-pills">
-          {["pattern", "details", ...(chat.on ? ["chat"] : []), "more"].map((k) => <button key={k} className="btn-ghost" onClick={() => setSheet(k)}>{LABEL(k)}{k === "chat" && chat.unread > 0 && <b className="badge-dot">{chat.unread}</b>}</button>)}
+          {["pattern", "details", ...(archer || chat.on ? ["chat"] : []), "more"].map((k) => <button key={k} className="btn-ghost" onClick={() => setSheet(k)}>{LABEL(k)}{k === "chat" && chat.unread > 0 && <b className="badge-dot">{chat.unread}</b>}</button>)}
         </div>
         <button className="btn-ghost" onClick={undo}>{r.undoShort}</button>
         <button className="btn-ghost" onClick={() => hit({ score: "M" })}>{r.miss}</button>

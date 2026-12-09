@@ -5,7 +5,7 @@ export default function ChatSheet({ tr, me, name, chat, presets, onClose }) {
   const l = tr.live, [text, setText] = useState(""), [full, setFull] = useState(false), log = useRef(null);
   useEffect(() => { chat.read(); log.current?.scrollTo(0, log.current.scrollHeight); }, [chat.msgs.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const send = (t) => { if (chat.send(t)) { setText(""); setFull(false); } else setFull(true); };
-  const note = chat.state === "denied" ? l.chatDenied : chat.state !== "open" ? l.chatOffline : l.chatNote;
+  const note = !chat.on ? l.chatSignIn : chat.state === "denied" ? l.chatDenied : chat.state !== "open" ? l.chatOffline : l.chatNote;
   const title = l.chatTitle.replace("{name}", name);
   return (
     <div className="rg-sheet-wrap" onClick={onClose}>
