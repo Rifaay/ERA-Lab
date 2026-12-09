@@ -12,6 +12,7 @@ export default function ChatSheet({ tr, me, name, chat, presets, onClose }) {
       <div className="rg-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="rg-sheet-head"><h3>{title}</h3><button className="btn-ghost" onClick={onClose}>{l.close}</button></div>
         <p className="muted" role="status">{note}</p>
+        <p className="muted" style={{ fontSize: 11, wordBreak: "break-all" }}>{/* TEMP debug */}{me} · {chat.state} · …{chat.topic.slice(-6)} · {chat.dbg.join(" | ")}</p>
         <div className="chat-log" ref={log} aria-live="polite">{chat.msgs.map((m, i) => <p key={i} className={`chat-bub ${m.from === me ? "mine" : ""}`}>{m.text}</p>)}</div>
         <form className="note-box" onSubmit={(e) => { e.preventDefault(); send(text); }}>
           <div className="chip-list">{presets.map((p) => <button key={p} type="button" className="chip" onClick={() => send(p)}>{p}</button>)}</div>

@@ -6,10 +6,10 @@ import { project, token } from "./sync.js";
 export const MAX = 300;
 const HEARTBEAT = 25000, RETRY = 3000, GAP = 400;
 
-export function openChat(archerId, { onMessage, onState, WS = globalThis.WebSocket, getToken = token, url = project.url, key = project.key }) {
+export function openChat(archerId, { onMessage, onState, onDebug = () => {}, WS = globalThis.WebSocket, getToken = token, url = project.url, key = project.key }) {
   const topic = `realtime:chat:${archerId}`;
   let ws, beat, retry, ref = 0, ready = false, closed = false, lastSent = 0;
-  const raw = (t, event, payload) => console.log("[chat] out", t, event) || ws.send(JSON.stringify({ topic: t, event, payload, ref: String(++ref) }));
+  const raw = (t, event, payload) => (console.log("[chat] out", t, event), onDebug(`out ${event}`), ws.send(JSON.stringify({ topic: t, event, payload, ref: String(++ref) })));
   const later = () => { if (!closed) retry = setTimeout(connect, RETRY); };
   async function connect() {
     onState("connecting");
@@ -23,7 +23,7 @@ export function openChat(archerId, { onMessage, onState, WS = globalThis.WebSock
     };
     ws.onmessage = (e) => {
       let m; try { m = JSON.parse(e.data); } catch { return; }
-      console.log("[chat] in", m.topic, m.event, JSON.stringify(m.payload)); // TEMP debug: remove once chat is confirmed
+      console.log("[chat] in", m.topic, m.event, JSON.stringify(m.payload)); onDebug(`in ${m.event}${m.payload?.status ? " " + m.payload.status : ""}${m.payload?.response?.reason ? " " + m.payload.response.reason : ""}`); // TEMP debug: remove once chat is confirmed
       if (m.topic !== topic) return;
       if (m.event === "phx_reply") { ready = m.payload?.status === "ok"; onState(ready ? "open" : "denied"); if (!ready) close(); }
       else if (m.event === "broadcast" && m.payload?.event === "msg") onMessage(m.payload.payload);
