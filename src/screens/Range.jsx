@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { getAthletes, getRange, saveRange, saveSession, getReviews, saveReview, uid, getPlans } from "../storage";
 import { dayFilled } from "../plan";
 import { isoDay } from "../stats";
@@ -520,9 +521,9 @@ export default function Range({ tr, lang, selectedId }) {
         <button className="btn-ghost" onClick={() => hit({ score: "M" })}>{r.miss}</button>
         {!live.tuning && <button className="btn-primary rg-rec" onClick={() => setFilming(true)}><span className="dot" />{live.pendingClip ? r.recordAgain : r.record}</button>}
       </div>
-      {sheet === "chat" && <ChatSheet tr={tr} me="archer" name={tr.live.fromCoach} chat={chat} presets={tr.live.archerPresets} onClose={() => setSheet(null)} />}
-      {sheet && sheet !== "chat" && (
-        <div className="rg-sheet-wrap" onClick={() => setSheet(null)}>
+      {sheet === "chat" && <ChatSheet lang={lang} tr={tr} me="archer" name={tr.live.fromCoach} chat={chat} presets={tr.live.archerPresets} onClose={() => setSheet(null)} />}
+      {sheet && sheet !== "chat" && createPortal(
+        <div className="rg-sheet-wrap" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} onClick={() => setSheet(null)}>
           <div className="rg-sheet" role="dialog" aria-modal="true" aria-label={LABEL(sheet)} onClick={(ev) => ev.stopPropagation()}>
             <div className="rg-sheet-head"><h3>{LABEL(sheet)}</h3><button className="btn-ghost" onClick={() => setSheet(null)}>{r.close}</button></div>
             {sheet === "pattern" && <Dispersion s={live} tr={tr} />}
@@ -547,8 +548,7 @@ export default function Range({ tr, lang, selectedId }) {
               <button className="btn-ghost danger rg-wide" onClick={() => { setSheet(null); discard(); }}>{r.discard}</button>
             </>)}
           </div>
-        </div>
-      )}
+        </div>, document.body)}
       {filming && <Recorder tr={tr} onDone={clipDone} onClose={() => setFilming(false)} />}
       {note && <div key={note.at} className="rg-toast" role="status">{note.text}</div>}
     </div>

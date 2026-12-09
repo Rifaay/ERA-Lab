@@ -167,7 +167,7 @@ function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, 
       {ends.length > 4 && <button className="link-btn live-all" onClick={() => setAll(!all)}>{all ? l.showFewer : l.showAll.replace("{n}", ends.length)}</button>}
       <button className="link-btn live-stop" disabled={busy} onClick={stop}>{live ? l.endSession : l.removeSession}</button>
       {err && <p className="error-msg" role="alert">{err}</p>}
-      {chatOpen && !dock && <ChatSheet tr={tr} me="coach" name={athlete.name} chat={chat} presets={l.notePresets} onClose={() => setChatOpen(false)} />}
+      {chatOpen && !dock && <ChatSheet lang={lang} tr={tr} me="coach" name={athlete.name} chat={chat} presets={l.notePresets} onClose={() => setChatOpen(false)} />}
       </div>
       {dock && <ChatSheet inline tr={tr} me="coach" name={athlete.name} chat={chat} presets={l.notePresets} />}
     </div>
