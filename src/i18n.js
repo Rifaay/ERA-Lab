@@ -62,6 +62,7 @@ export const t = {
       privacy: "Video never leaves the phone by itself: it is not in the cloud copy or the backup file.",
     },
     stats: {
+      arrowTitle: "By arrow", arrowNo: "Arrow", arrowFliers: "Fliers", arrowOff: "From group (cm)", arrowCheck: "Check", arrowHint: "Counted from ends with 6 or more plotted arrows on one face. “Check”: this arrow flies off often; look for damage.",
       noAthlete: "Choose an archer to see their statistics.", pick: "Choose the archer whose statistics to see", periodLabel: "Period", prev: "Previous", next: "Next",
       cm: "cm", kinds: { week: "Week", month: "Month", block: "Block", all: "All" }, allTime: "All sessions",
       noBlock: "No training block", noBlockHint: "This week has no phase in the archer's plan. Set phases in Plan to see statistics by training block.",
@@ -206,6 +207,7 @@ export const t = {
       stages: ["Stage 1 — Beginner", "Stage 2 — Builder", "Stage 3 — Performer", "Stage 4 — Elite"],
     },
     equip: {
+      arrowCount: "Numbered arrows in the set", arrowCountHelp: "Leave empty if your arrows are not numbered. With a number, each plotted arrow can be marked, and Stats shows which ones fly off.",
       title: "Equipment", none: "No equipment saved yet.", add: "Add equipment", change: "Change equipment", since: "Since", legacy: "This is the setup from your last session. Check it, then save.",
       bow: "Bow / riser", drawWeight: "Draw weight on fingers (lb)", drawLength: "Draw length (in)", arrows: "Arrows", shaft: "Arrow shaft width (mm)", shaftNone: "Not set", other: "Other", notes: "Setup notes",
       shaftHelp: "The plotting cross and the line scoring use this. Left empty, the centre of the arrow decides.",
@@ -213,6 +215,7 @@ export const t = {
       save: "Save", cancel: "Cancel", saved: "Equipment saved", historyN: "History ({n})", current: "Current", sessionUses: "Each session keeps the setup it was shot with.", lb: "lb", in: "in", mm: "mm", summary: "Equipment", edit: "Change",
     },
     range: {
+      warm: "Warm-up", warmShort: "W-up", warmQ: "What was this warm-up shot on?", onFace: "Target face", onBale: "Blank bale", cancel: "Cancel", baleShot: "arrows on the bale", baleAdd: "Add {n} arrows", baleDel: "Remove {n} arrows", placeNote: "Applies to this end if nothing is shot on it, else it starts the next end.", nock: "Arrow no.", warmShot: "Warm-up arrows",
       title: "Range", noAthlete: "Select an athlete first.",
       steps: ["Setup", "Range", "Review"],
       distance: "Distance (m)", face: "Target face", perEnd: "Arrows per end", other: "Other", who: "Who's shooting?", newSessionTitle: "New session", confirmEnd: "Clear end {n}? Its arrows are removed; the other ends keep their numbers.", swipeEnd: "Swipe an end towards the start of the line to clear it.", zoomOut: "Back to the whole face", zoomHint: "Two fingers zoom the face.", type: "Session type", faceShort: { 122: "122 cm", 80: "80 cm", "80r": "80 (5–10)", 40: "40 cm", "40s": "40 3-spot" }, sameAsLast: "Same as last time", setupLine: "{d} m · {face} · {n} per end · {type}", details: "Details: feel, notes, focus",
@@ -713,6 +716,7 @@ followers: {
       privacy: "لا يغادر الفيديو الهاتف من تلقاء نفسه: ليس في النسخة السحابية ولا في ملف النسخ الاحتياطي.",
     },
     stats: {
+      arrowTitle: "حسب السهم", arrowNo: "السهم", arrowFliers: "الشاردة", arrowOff: "البعد عن التجمع (سم)", arrowCheck: "افحصه", arrowHint: "تُحسب من جلسات فيها ٦ أسهم مرسومة أو أكثر على هدف واحد. «افحصه»: هذا السهم يشرد كثيرًا؛ تأكد من سلامته.",
       noAthlete: "اختر رامياً لرؤية إحصاءاته.", pick: "اختر الرامي الذي تريد رؤية إحصاءاته", periodLabel: "الفترة", prev: "السابق", next: "التالي",
       cm: "سم", kinds: { week: "أسبوع", month: "شهر", block: "مرحلة", all: "الكل" }, allTime: "كل الجلسات",
       noBlock: "لا توجد مرحلة تدريب", noBlockHint: "لا توجد مرحلة لهذا الأسبوع في خطة الرامي. حدّد المراحل في الخطة لرؤية الإحصاءات حسب مرحلة التدريب.",
@@ -858,6 +862,7 @@ followers: {
       stages: ["المرحلة ١ — مبتدئ", "المرحلة ٢ — بنّاء", "المرحلة ٣ — مؤدٍّ", "المرحلة ٤ — نخبة"],
     },
     equip: {
+      arrowCount: "عدد السهام المرقمة في المجموعة", arrowCountHelp: "اتركه فارغًا إن لم تكن سهامك مرقمة. مع العدد يمكن تعليم كل سهم، وتعرض الإحصاءات السهام الشاذة.",
       title: "المعدات", none: "لا توجد معدات محفوظة بعد.", add: "إضافة المعدات", change: "تغيير المعدات", since: "منذ", legacy: "هذا إعداد جلستك الأخيرة. راجعه ثم احفظ.",
       bow: "القوس / المقبض", drawWeight: "وزن السحب على الأصابع (رطل)", drawLength: "طول السحب (بوصة)", arrows: "السهام", shaft: "عرض عود السهم (مم)", shaftNone: "غير محدد", other: "أخرى", notes: "ملاحظات الإعداد",
       shaftHelp: "يستخدمه مؤشر التصويب وحساب الخطوط. إن تُرك فارغًا يُحسب السهم من مركزه.",
@@ -865,6 +870,7 @@ followers: {
       save: "حفظ", cancel: "إلغاء", saved: "تم حفظ المعدات", historyN: "السجل ({n})", current: "الحالي", sessionUses: "تحتفظ كل جلسة بالإعداد الذي رُميت به.", lb: "رطل", in: "بوصة", mm: "مم", summary: "المعدات", edit: "تغيير",
     },
     range: {
+      warm: "تسخين", warmShort: "تسخين", warmQ: "على ماذا رُمي هذا التسخين؟", onFace: "هدف", onBale: "بالة فارغة", cancel: "إلغاء", baleShot: "عدد الأسهم على البالة", baleAdd: "إضافة {n}", baleDel: "حذف {n}", placeNote: "يطبّق على هذه المجموعة إن لم يُرمَ فيها شيء، وإلا تبدأ مجموعة جديدة.", nock: "رقم السهم", warmShot: "أسهم التسخين",
       title: "الميدان", noAthlete: "اختر رياضياً أولاً.",
       steps: ["الإعداد", "الميدان", "المراجعة"],
       distance: "المسافة (م)", face: "وجه الهدف", perEnd: "السهام في كل جولة", other: "غير ذلك", who: "من يرمي؟", newSessionTitle: "جلسة جديدة", confirmEnd: "مسح الجولة {n}؟ تُحذف سهامها وتحتفظ الجولات الأخرى بأرقامها.", swipeEnd: "اسحب الجولة نحو بداية السطر لمسحها.", zoomOut: "عودة إلى الوجه كاملاً", zoomHint: "إصبعان لتكبير الوجه.", type: "نوع الجلسة", faceShort: { 122: "١٢٢ سم", 80: "٨٠ سم", "80r": "٨٠ (٥–١٠)", 40: "٤٠ سم", "40s": "٤٠ ثلاثي" }, sameAsLast: "كالمرة السابقة", setupLine: "{d} م · {face} · {n} لكل جولة · {type}", details: "التفاصيل: الإحساس، الملاحظات، التركيز",

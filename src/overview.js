@@ -1,5 +1,5 @@
 // How one session went: the figures the overview adds to the scorecard, and the pattern drawn while it is shot.
-import { scorecard, scoreValue, faceRadiusCm } from "./range.js";
+import { scorecard, faceOf, scoreValue, faceRadiusCm } from "./range.js";
 import { groupOf, periodStats, findings, isoDay } from "./stats.js";
 
 const mean = (xs) => (xs.length ? xs.reduce((t, x) => t + x, 0) / xs.length : null);
@@ -21,7 +21,7 @@ export function overview(s) {
   let run = 0, bestRun = 0;
   for (const a of all) { run = isNine(a) ? run + 1 : 0; bestRun = Math.max(bestRun, run); }
   const full = c.ends.filter((e) => e.arrows.length >= per).map((e) => e.sum);
-  const g = groupOf(all);
+  const g = c.mixed ? null : groupOf(all);
   const date = isoDay(new Date(s.start_ms));
   const entry = { id: "this", athleteId: "this", date, arrows: String(c.arrows), score: String(c.total), range: s };
   const found = all.length ? findings(periodStats({ kind: "all", from: date, to: date }, { sessions: [entry], athleteId: "this" })) : [];
@@ -32,7 +32,7 @@ export function overview(s) {
     endSpread: full.length > 1 ? Math.max(...full) - Math.min(...full) : null,
     groupCm: g && g.n > 1 ? g.radius * R : null,
     offCm: g ? Math.hypot(g.cx, g.cy) * R : null,
-    byEnd: c.ends.map((e) => { const q = groupOf(e.arrows); return { end: e.end, sum: e.sum, groupCm: q && q.n >= 3 ? q.radius * R : null }; }),
+    byEnd: c.ends.map((e) => { const q = groupOf(e.arrows); return { end: e.end, sum: e.sum, groupCm: q && q.n >= 3 ? q.radius * faceRadiusCm(faceOf(s, e)) : null }; }),
     byPosition: [...new Set(all.map((a) => a.arrow))].sort((a, b) => a - b).map((n) => ({ n, avg: mean(all.filter((a) => a.arrow === n).map((a) => scoreValue(a.score))) })),
     problem: found.find((f) => PROBLEMS.includes(f.kind)) || null,
   };
@@ -41,7 +41,7 @@ export function overview(s) {
 // Every plotted arrow of a session so far, and its group: centre, mean size, spread each way, fliers.
 // A bare shaft test keeps its two kinds of shaft apart.
 export function dispersion(s) {
-  const arrows = s.ends.flatMap((e) => e.arrows.map((a) => ({ ...a, end: e.end }))).filter((a) => a.x != null && a.score !== "M");
+  const arrows = s.ends.filter((e) => !e.warmup).flatMap((e) => e.arrows.map((a) => ({ ...a, end: e.end }))).filter((a) => a.x != null && a.score !== "M");
   const kinds = s.tuning ? ["fletched", "bare"] : [null];
   const groups = kinds.map((kind) => {
     const mine = arrows.filter((a) => !kind || (a.kind || "fletched") === kind);

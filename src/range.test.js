@@ -141,3 +141,37 @@ test("two sessions started in the same minute get different ids", () => {
   assert.ok(a.session_id.endsWith("_TestArcher"));
   assert.ok(newSession({ athlete: { id: "a", name: "x".repeat(300) }, setup: {}, now: 1000 }).session_id.length <= 120);
 });
+
+test("warm-up ends count as arrows shot, never as score; each distance and face keeps to itself", async () => {
+  const { setPlace, setWarmup, addBale, places, volumeOf } = await import("./range.js");
+  const s = fresh();
+  setWarmup(s.ends[0], "bale"); addBale(s.ends[0], 6); addBale(s.ends[0], -1);
+  s.ends.push({ end: 2, focus: null, routine: null, notes: "", arrows: [] });
+  let view = shoot(s, [{ x: 0, y: 0, score: "X" }, { x: 0.1, y: 0, score: "10" }]); // 3 to an end
+  view = setPlace(s, view, { distance_m: 18, face: "40" });
+  assert.equal(view, 2, "an end already shot keeps its distance: the change opens a new one");
+  record(s, view, null, { x: 0.5, y: 0, score: "6" }, start + 60000);
+  assert.equal(setPlace(s, 0, { face: "80" }), 0, "a past end is left alone");
+  assert.equal(s.ends[0].face, undefined);
+  const sum = summary(s);
+  assert.deepEqual([sum.arrows, sum.total, sum.warm], [3, 26, 5]);
+  assert.deepEqual(places(s).map((p) => [p.context.distance_m, p.context.face, p.ends.length]), [[70, "122", 1], [18, "40", 1]]);
+  const { placeAt } = await import("./range.js");
+  assert.equal(placeAt(s).context.distance_m, 18, "the newest end's place");
+  assert.equal(placeAt(s, s.ends[1]).context.distance_m, 70);
+  const entry = finish(s, "x1", start + 120000);
+  assert.deepEqual([entry.arrows, entry.warmup, entry.score, volumeOf(entry)], ["3", "5", "26", 8]);
+  setWarmup(s.ends[1], "face");
+  assert.deepEqual([summary(s).arrows, summary(s).warm], [1, 7]);
+  setWarmup(s.ends[1], null);
+  assert.equal(summary(s).arrows, 3, "unmarking brings the arrows back");
+});
+
+test("a numbered set: each arrow takes the next number not yet shot in the end", () => {
+  const s = fresh();
+  s.equipment.arrow_count = 3;
+  shoot(s, [{ score: "9" }, { score: "9" }]);
+  s.ends[0].arrows[1].no = 3;
+  record(s, 0, null, { score: "9" }, start + 60000);
+  assert.deepEqual(s.ends[0].arrows.map((a) => a.no), [1, 3, 2]);
+});

@@ -1,6 +1,7 @@
 // The season plan: phases built back from the archer's A competitions, week targets in archery terms, what was shot,
 // the load ratio and warnings. Every number here is a default the coach can change (plan.rules), and every week the
 // coach touches is theirs: building again never overwrites an edited week.
+import { volumeOf } from "./range.js";
 import { planWeek, planWeekStart, addDays, isoDay } from "./stats.js";
 
 // The calendar view: the year in months, a month in days. Each day sits in its plan week (phase, targets) and may
@@ -120,7 +121,7 @@ export const autoPlan = (plan, year, ramadan = ramadanWeeks(year)) => {
 // Arrows actually shot each week (range sessions and session logs), and the daily totals behind the load ratio.
 export const shotByDay = (sessions, athleteId) => {
   const out = {};
-  for (const s of sessions) if (s.athleteId === athleteId && s.date) out[s.date] = (out[s.date] || 0) + (+s.arrows || 0);
+  for (const s of sessions) if (s.athleteId === athleteId && s.date) out[s.date] = (out[s.date] || 0) + volumeOf(s);
   return out;
 };
 export const shotByWeek = (byDay, year) => {

@@ -2,7 +2,7 @@
 // range sessions it plots, and the coach's app shows them live and copies finished ones into the coach's records.
 // Only archers aged 18 or over can be invited: the owner's rule is no children's data on a server.
 import { api, token, userId, hash, isAdult } from "./sync.js";
-import { finish, shotIn } from "./range.js";
+import { FACES, finish, shotIn } from "./range.js";
 import { PULSE } from "./readiness.js";
 import { CHANGES } from "./tuning.js";
 import { getAthletes, getSessions, saveSession } from "./storage.js";
@@ -145,20 +145,24 @@ export const cleanSession = (d, athlete) => {
     schema: d.schema, session_id: d.session_id, athlete: athlete.name, athlete_id: athlete.id, type: text(d.type, 40),
     start_ms: d.start_ms, end_ms: Number.isFinite(d.end_ms) ? d.end_ms : null, tz_offset_min: num(d.tz_offset_min, -900, 900) ?? 0,
     context: {
-      distance_m: num(c.distance_m, 1, 150) ?? 18, face: ["122", "80", "80r", "40", "40s"].includes(c.face) ? c.face : "122",
+      distance_m: num(c.distance_m, 1, 150) ?? 18, face: FACES.includes(c.face) ? c.face : "122",
       arrows_per_end: num(c.arrows_per_end, 1, 24) ?? 6, place: text(c.place, 120), wind: text(c.wind, 20) || null, wind_from: text(c.wind_from, 20) || null,
       temp_c: num(c.temp_c, -40, 60), light: text(c.light, 20),
     },
-    equipment: { bow: text(eq.bow, 80), draw_weight_lb: num(eq.draw_weight_lb, 0, 100), arrows: text(eq.arrows, 80), draw_length_in: num(eq.draw_length_in, 0, 40), shaft_mm: num(eq.shaft_mm, 0, 15), notes: text(eq.notes, 500) },
+    equipment: { bow: text(eq.bow, 80), draw_weight_lb: num(eq.draw_weight_lb, 0, 100), arrows: text(eq.arrows, 80), draw_length_in: num(eq.draw_length_in, 0, 40), shaft_mm: num(eq.shaft_mm, 0, 15), arrow_count: num(eq.arrow_count, 1, 24), notes: text(eq.notes, 500) },
     mental_pre: { readiness: num(mp.readiness, 1, 10), confidence: num(mp.confidence, 1, 10), focus: num(mp.focus, 1, 10), energy: num(mp.energy, 1, 10), sleep_h: num(mp.sleep_h, 0, 24), goal: text(mp.goal, 300) },
     ends: d.ends.map((e, i) => ({
       end: i + 1, focus: num(e?.focus, 1, 5), routine: text(e?.routine, 20) || null, notes: text(e?.notes, 500),
       ...(d.tuning && e?.changes?.length && { changes: cleanChanges(e.changes) }),
+      ...(num(e?.distance_m, 1, 150) != null && { distance_m: num(e.distance_m, 1, 150) }),
+      ...(FACES.includes(e?.face) && { face: e.face }),
+      ...((e?.warmup === "face" || e?.warmup === "bale") && { warmup: e.warmup }),
+      ...(e?.warmup === "bale" && { shot: Math.round(num(e.shot, 0, 999) ?? 0) }),
       arrows: (Array.isArray(e?.arrows) ? e.arrows : []).slice(0, 24).map((a, j) => {
         const x = num(a?.x, -1.08, 1.08), y = num(a?.y, -1.08, 1.08), spot = num(a?.spot, 0, 2);
         return {
           arrow: j + 1, plot_ms: Number.isFinite(a?.plot_ms) ? a.plot_ms : d.start_ms, score: SCORES.has(String(a?.score)) ? String(a.score) : null,
-          x: y == null ? null : x, y: x == null ? null : y, feel: num(a?.feel, 1, 5), notes: text(a?.notes, 300), ...(spot != null && { spot: Math.round(spot) }),
+          x: y == null ? null : x, y: x == null ? null : y, feel: num(a?.feel, 1, 5), notes: text(a?.notes, 300), ...(spot != null && { spot: Math.round(spot) }), ...(num(a?.no, 1, 24) != null && { no: Math.round(num(a.no, 1, 24)) }),
           ...(d.tuning && { kind: a?.kind === "bare" ? "bare" : "fletched" }),
         };
       }),
@@ -215,7 +219,7 @@ export const importFinished = (rows, { athletes, sessions, saveSession }) => {
     const athlete = athletes.find((a) => a.id === r.athlete_id);
     if (!athlete || !isLinked(athlete.id) || have.has(r.session_id) || r.ended_by_coach) continue;
     const s = cleanSession(r.data, athlete);
-    if (!s || !s.end_ms || s.session_id !== r.session_id || !s.ends.some((e) => e.arrows.length)) continue;
+    if (!s || !s.end_ms || s.session_id !== r.session_id || !s.ends.some((e) => e.arrows.length || e.shot)) continue;
     saveSession({ ...finish(s, `archer-${s.session_id}`), fromArcher: true }); // the same id on every device of the coach's, so two devices copying it make one record
     have.add(r.session_id); n++;
   }

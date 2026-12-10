@@ -1130,3 +1130,23 @@ button.row:hover .row-name { color: var(--blue); }
 .eq-history li i { font-style: normal; color: var(--g600); }
 .eq-history li em { font-style: normal; margin-inline-start: 8px; padding: 1px 8px; border-radius: 10px; background: var(--blue-tint); color: var(--blue); font-size: 12px; }
 .eq .btn-row { margin-top: 12px; }
+
+/* Plotting: distance and face, warm-up ends, the blank-bale counter, numbered arrows */
+.rg-ctl { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.rg-ctl .chip { display: inline-flex; align-items: center; gap: 6px; }
+.rg-warm { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: var(--tap); margin: 0; font-weight: 600; color: var(--black); }
+.rg-warm input { width: 22px; height: 22px; margin: 0; accent-color: var(--black); }
+.rg-place { margin-top: 8px; padding: 12px 0; border-block: 1px solid var(--g200); }
+.rg-arrows.warm { opacity: .55; }
+.rg-arrows[hidden], .rg-thumb[hidden], .rg-hint[hidden] { display: none; }
+.rg-tot em { font-style: normal; font-size: 22px; }
+.rg-end.warm { color: var(--g500); }
+.rg-bale { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 40px 0; }
+.rg-bale > div { display: grid; gap: 12px; }
+.rg-bale .chip { min-width: 56px; min-height: 48px; justify-content: center; font: 700 18px var(--font-head); }
+.rg-bale p { margin: 0; display: grid; justify-items: center; gap: 4px; text-align: center; }
+.rg-bale p b { font: 800 96px/1 var(--font-head); font-variant-numeric: tabular-nums; }
+.rg-bale p span { color: var(--g600); font-size: 14px; }
+.rg-nocks { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 4px 0; scrollbar-width: none; }
+.rg-nocks > span { flex: none; font-size: 13px; color: var(--g600); }
+.rg-nocks .chip { flex: none; min-width: 40px; min-height: 40px; padding: 0; justify-content: center; }

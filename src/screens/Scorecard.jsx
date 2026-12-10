@@ -1,4 +1,4 @@
-import { RING_FILL, rings, scorecard, scoreValue } from "../range";
+import { places, summary, RING_FILL, rings, scorecard, scoreValue } from "../range";
 import { FAULTS } from "../clips";
 
 // The scorecard of a finished range session. The app renders it hidden and saves its markup as a standalone web
@@ -36,8 +36,9 @@ export default function Scorecard({ s, tr, lang, clips = [] }) {
   const most = Math.max(1, ...c.dist.map(([, n]) => n));
   const shift = c.cx == null ? null : `${c.cx > 0 ? r.right : r.left} ${Math.abs(c.cx * c.radiusCm).toFixed(1)} ${tr.common.cm} · ${c.cy > 0 ? r.high : r.low} ${Math.abs(c.cy * c.radiusCm).toFixed(1)} ${tr.common.cm}`;
   const ctx = s.context, mp = s.mental_pre || {};
+  const parts = places(s), at = (c0) => `${c0.distance_m} ${tr.common.m} · ${r.faces[c0.face]}`;
   const conditions = [
-    `${ctx.distance_m} ${tr.common.m}`, r.faces[ctx.face], ctx.place,
+    ...(parts.length ? parts : [s]).map((p) => at(p.context)), c.warm > 0 && `${r.warmShot}: ${c.warm}`, ctx.place,
     ctx.wind && `${r.wind}: ${r.winds[["Calm", "Light", "Moderate", "Strong", "Gusty"].indexOf(ctx.wind)] ?? ctx.wind}`,
     ctx.temp_c != null && `${ctx.temp_c} ${tr.common.degC}`, s.equipment?.bow, s.equipment?.draw_weight_lb && `${s.equipment.draw_weight_lb} ${tr.common.lb}`,
   ].filter(Boolean);
@@ -69,7 +70,12 @@ export default function Scorecard({ s, tr, lang, clips = [] }) {
       <div className="sc-two">
         <section>
           <h4>{sc.plot}</h4>
-          <Face s={s} sum={c} />
+          {(parts.length ? parts : [s]).map((p) => (
+            <div key={at(p.context)}>
+              {parts.length > 1 && <p className="sc-cap">{at(p.context)}</p>}
+              <Face s={p} sum={summary(p)} />
+            </div>
+          ))}
           <p className="sc-cap">{shift ? `${sc.centre}: ${shift}` : sc.noPlot}{c.spreadCm != null && <><br />{sc.spread}: {f1(c.spreadCm)} {tr.common.cm}</>}</p>
         </section>
         <section>

@@ -175,3 +175,14 @@ test("invite message: WhatsApp and mail links carry the whole text, link include
   assert.ok(mail.startsWith("mailto:?subject=Your%20ERA%20Lab%20invitation&body="));
   assert.equal(decodeURIComponent(mail.split("&body=")[1]), text);
 });
+
+test("a session from an archer's phone keeps warm-ups, per-end distance and face, and arrow numbers", async () => {
+  const { cleanSession } = await import("./archer.js");
+  const out = cleanSession({
+    schema: "racm.session.v1", session_id: "s", start_ms: 1, context: { distance_m: 70, face: "122" }, equipment: { arrow_count: 12 },
+    ends: [{ warmup: "bale", shot: 30, arrows: [] }, { distance_m: 18, face: "40", arrows: [{ score: "9", no: 7 }] }, { face: "nope", warmup: "yes", arrows: [] }],
+  }, { id: "a", name: "A" });
+  assert.deepEqual([out.ends[0].warmup, out.ends[0].shot], ["bale", 30]);
+  assert.deepEqual([out.ends[1].distance_m, out.ends[1].face, out.ends[1].arrows[0].no, out.equipment.arrow_count], [18, "40", 7, 12]);
+  assert.deepEqual([out.ends[2].face, out.ends[2].warmup], [undefined, undefined]);
+});

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { gearOf, saveGear, legacyGear, SHAFTS, gearLine } from "./gear";
 
-const BLANK = { bow: "", drawWeight: "", drawLength: "", arrows: "", shaftMm: "", notes: "" };
+const BLANK = { bow: "", drawWeight: "", drawLength: "", arrows: "", shaftMm: "", arrowCount: "", notes: "" };
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 
 // The equipment log of one archer: the current setup, a way to change it (new setup or fix a mistake) and the history.
@@ -26,7 +26,7 @@ export default function EquipmentView({ tr, lang, athleteId, onSaved }) {
   };
   const rows = cur && [
     [q.bow, cur.bow], [q.drawWeight, cur.drawWeight && `${cur.drawWeight} ${q.lb}`], [q.drawLength, cur.drawLength && `${cur.drawLength} ${q.in}`],
-    [q.arrows, cur.arrows], [q.shaft, cur.shaftMm ? `${cur.shaftMm} ${q.mm}` : q.shaftNone], [q.notes, cur.notes], [q.since, cur.from && day(cur.from)],
+    [q.arrows, cur.arrows], [q.shaft, cur.shaftMm ? `${cur.shaftMm} ${q.mm}` : q.shaftNone], [q.arrowCount, cur.arrowCount], [q.notes, cur.notes], [q.since, cur.from && day(cur.from)],
   ].filter(([, v]) => v);
 
   if (mode === "choose") return (
@@ -56,6 +56,8 @@ export default function EquipmentView({ tr, lang, athleteId, onSaved }) {
         </div>
         <p className="muted eq-help">{q.shaftHelp}</p>
       </div>
+      <label>{q.arrowCount}<input type="number" inputMode="numeric" min="1" max="24" step="1" value={form.arrowCount} onChange={(e) => set("arrowCount", e.target.value)} /></label>
+      <p className="muted eq-help">{q.arrowCountHelp}</p>
       <label>{q.notes}<input value={form.notes} onChange={(e) => set("notes", e.target.value)} /></label>
       <div className="btn-row">
         <button className="btn-primary">{q.save}</button>

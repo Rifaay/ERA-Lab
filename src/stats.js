@@ -1,7 +1,7 @@
 // ERA Lab statistics for one archer over one period (a week, a month, a training block from the plan, or everything).
 // Every figure compares the archer with their own arrows, at their own distances and faces; nothing here ranks them
 // against other people. Pure functions over the stored records, so the screen stays thin and the rules are testable.
-import { scoreValue, scoreOf, faceRadiusCm } from "./range.js";
+import { volumeOf, scoreValue, scoreOf, faceRadiusCm } from "./range.js";
 
 const DAY = 86400000;
 const pad = (n) => String(n).padStart(2, "0");
@@ -65,13 +65,14 @@ export function arrowsOf(sessions) {
   for (const s of sessions) {
     const r = s.range;
     if (!r?.ends) continue;
-    const c = r.context || {}, R = faceRadiusCm(c.face), mine = [];
-    for (const e of r.ends) for (const a of e.arrows) {
+    const c = r.context || {}, mine = [];
+    for (const e of r.ends) if (!e.warmup) for (const a of e.arrows) {
+      const face = e.face ?? c.face;
       if (a.score == null) continue;
       mine.push({
         sid: s.id, rsid: r.session_id, date: s.date, end: e.end, n: a.arrow, score: a.score, value: scoreValue(a.score),
         x: a.x ?? null, y: a.y ?? null, feel: a.feel ?? null, routine: e.routine ?? null,
-        distance: c.distance_m, face: c.face, R, shaft: r.equipment?.shaft_mm || 0, wind: c.wind || null, light: c.light || null, readiness: r.mental_pre?.readiness ?? null, sleep: r.mental_pre?.sleep_h ?? null,
+        distance: e.distance_m ?? c.distance_m, face, R: faceRadiusCm(face), no: a.no ?? null, set: `${r.equipment?.arrows || ""}|${r.equipment?.arrow_count || ""}`, shaft: r.equipment?.shaft_mm || 0, wind: c.wind || null, light: c.light || null, readiness: r.mental_pre?.readiness ?? null, sleep: r.mental_pre?.sleep_h ?? null,
       });
     }
     mine.forEach((a, i) => { a.idx = i; a.third = mine.length < 6 ? null : Math.min(2, Math.floor((3 * i) / mine.length)); });
@@ -112,7 +113,7 @@ export function pointsLost(arrows, reviews = []) {
   const out = { max: arrows.length * 10, scored: 0, lost: 0, misses: 0, fliers: 0, flierCount: 0, faults: {}, aim: 0, fatigue: 0, routine: 0, spread: 0 };
   const rest = new Set();
   const sessions = new Map();
-  for (const a of arrows) { if (!sessions.has(a.sid)) sessions.set(a.sid, []); sessions.get(a.sid).push(a); }
+  for (const a of arrows) { const k = `${a.sid}|${a.distance}|${a.face}`; if (!sessions.has(k)) sessions.set(k, []); sessions.get(k).push(a); } // a group is one face at one distance
   for (const list of sessions.values()) {
     const g = groupOf(list);
     let gain = 0;
@@ -139,6 +140,27 @@ export function pointsLost(arrows, reviews = []) {
   if (soft > room) { const k = room / soft; out.aim *= k; out.fatigue *= k; out.routine *= k; } // causes overlap: never explain more than was lost
   out.spread = Math.max(0, out.lost - named - out.aim - out.fatigue - out.routine);
   return out;
+}
+
+// ── Numbered arrows ────────────────────────────────────────────────────────────────────────
+// Each arrow of the set shot last: how often it was shot, how often it flew off its group, and how far it lands from it.
+// `suspect`: three fliers or more and at least a quarter of its shots, worth checking for damage.
+export function byArrow(arrows) {
+  const set = arrows.filter((a) => a.no != null).sort((a, b) => a.date.localeCompare(b.date)).at(-1)?.set;
+  const groups = new Map();
+  for (const a of arrows) { const k = `${a.sid}|${a.distance}|${a.face}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(a); }
+  const out = new Map();
+  for (const list of groups.values()) {
+    const g = groupOf(list);
+    if (!g || g.n < 6) continue; // too few arrows to call one of them a flier
+    for (const a of list) {
+      if (a.no == null || a.set !== set || a.x == null || a.score === "M") continue;
+      const x = out.get(a.no) || { no: a.no, shots: 0, fliers: 0, cm: 0 };
+      x.shots++; x.fliers += g.fliers.has(a) ? 1 : 0; x.cm += Math.hypot(a.x - g.cx, a.y - g.cy) * a.R;
+      out.set(a.no, x);
+    }
+  }
+  return [...out.values()].map((x) => ({ ...x, cm: x.cm / x.shots, suspect: x.fliers >= 3 && x.fliers >= x.shots / 4 })).sort((a, b) => a.no - b.no);
 }
 
 // ── The period's statistics ────────────────────────────────────────────────────────────────
@@ -182,7 +204,7 @@ export function periodStats(period, { sessions, reviews = [], athleteId }) {
   }).sort((a, b) => b.arrows - a.arrows);
 
   const ends = [];
-  for (const s of ss) for (const e of s.range?.ends || []) { const v = e.arrows.filter((a) => a.score != null).map((a) => scoreValue(a.score)); if (v.length) ends.push(mean(v)); }
+  for (const s of ss) for (const e of s.range?.ends || []) if (!e.warmup) { const v = e.arrows.filter((a) => a.score != null).map((a) => scoreValue(a.score)); if (v.length) ends.push(mean(v)); }
   const byThird = [0, 1, 2].map((t) => avgOf(arrows.filter((a) => a.third === t)));
   const positions = [...new Set(arrows.map((a) => a.n))].sort((a, b) => a - b).map((n) => ({ n, avg: avgOf(arrows.filter((a) => a.n === n)), count: arrows.filter((a) => a.n === n).length }));
   const by = (field) => [...new Set(arrows.map((a) => a[field]).filter(Boolean))].map((v) => ({ value: v, avg: avgOf(arrows.filter((a) => a[field] === v)), count: arrows.filter((a) => a[field] === v).length })).sort((a, b) => b.count - a.count);
@@ -202,12 +224,12 @@ export function periodStats(period, { sessions, reviews = [], athleteId }) {
   const weeks = [];
   if (period.kind !== "week") for (let from = addDays(period.from, -((parse(period.from).getDay() + 6) % 7)); from <= period.to; from = addDays(from, 7)) {
     const to = addDays(from, 6), wk = ss.filter((s) => s.date >= from && s.date <= to);
-    weeks.push({ from: from < period.from ? period.from : from, to: to > period.to ? period.to : to, sessions: wk.length, arrows: wk.reduce((t, s) => t + (+s.arrows || 0), 0), avg: loggedAvg(wk) });
+    weeks.push({ from: from < period.from ? period.from : from, to: to > period.to ? period.to : to, sessions: wk.length, arrows: wk.reduce((t, s) => t + volumeOf(s), 0), avg: loggedAvg(wk) });
   }
 
   return {
     period, sessions: ss, arrows,
-    count: { sessions: ss.length, arrows: ss.reduce((t, s) => t + (+s.arrows || 0), 0), plotted: arrows.filter((a) => a.x != null).length, scored: arrows.length },
+    count: { sessions: ss.length, arrows: ss.reduce((t, s) => t + volumeOf(s), 0), plotted: arrows.filter((a) => a.x != null).length, scored: arrows.length },
     avg: loggedAvg(ss), arrowAvg: overall,
     tens: arrows.filter((a) => a.score === "X" || a.score === "10").length, xs: arrows.filter((a) => a.score === "X").length, misses: arrows.filter((a) => a.score === "M").length,
     groups, endSd: ends.length >= 3 ? sd(ends) : null, byThird, positions,

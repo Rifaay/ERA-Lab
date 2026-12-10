@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import EquipmentView from "../EquipmentView";
 import { gearSetup, currentGear } from "../gear";
 import { getAthletes, getRange, saveRange, saveSession, getReviews, saveReview, uid, getPlans } from "../storage";
@@ -12,7 +13,7 @@ import QuickTag from "../QuickTag";
 import { useApp } from "../context";
 import { ringOf } from "../insights";
 import Icon from "../icons";
-import { FACES, RING_FILL, rings, spotsOf, scoreOf, faceRadiusCm, loupeAt, touchRole,scoreKeys, scoreValue, newSession, record, undoLast, summary, finish, shotIn } from "../range";
+import { FACES, RING_FILL, rings, spotsOf, scoreOf, faceRadiusCm, loupeAt, touchRole,scoreKeys, scoreValue, newSession, newEnd, faceOf, distanceOf, scoredEnds, places, placeAt, setPlace, setWarmup, addBale, shotCount, record, undoLast, summary, finish, shotIn } from "../range";
 import Scorecard from "./Scorecard";
 import { scorecardFile } from "../scorecardFile";
 import SessionOverview, { PdfButton } from "../SessionOverview";
@@ -208,7 +209,7 @@ function Target({ face, label, zoomOut, arrows, pick, shaftMm, onHit }) {
       {arrows.map((a, i) => (a.x == null || (aim && i === pick) ? null : (
         <g key={i}>
           <circle cx={a.x * 100} cy={rest(a) - a.y * 100} r={(i === pick ? 4.5 : 3.4) / Math.sqrt(view.k)} {...(a.kind === "bare" ? { fill: i === pick ? "#00e0c6" : "#fff", fillOpacity: i === pick ? 0.6 : 0.2, stroke: "#e0007a", strokeWidth: 2.2 / Math.sqrt(view.k) } : { fill: i === pick ? "#00e0c6" : "#00b8a3", stroke: "#000", strokeWidth: 1 / Math.sqrt(view.k) })} />
-          <text x={a.x * 100 + 5 / view.k} y={rest(a) - a.y * 100 - 5 / view.k} fontSize={8 / Math.sqrt(view.k)} fill="#000" fontFamily="monospace">{a.arrow}</text>
+          <text x={a.x * 100 + 5 / view.k} y={rest(a) - a.y * 100 - 5 / view.k} fontSize={8 / Math.sqrt(view.k)} fill="#000" fontFamily="monospace">{a.no ?? a.arrow}</text>
         </g>
       )))}
       {aim && <><circle cx={aim.x * 100} cy={spotY(aim.k) - aim.y * 100} r={1.8 / view.k} fill="none" stroke="#f2c40c" strokeWidth={1.1 / view.k} /><circle cx={aim.x * 100} cy={spotY(aim.k) - aim.y * 100} r={2.7 / view.k} fill="none" stroke="#000" strokeWidth={0.6 / view.k} /></>}
@@ -247,6 +248,8 @@ export default function Range({ tr, lang, selectedId }) {
   const [setup, setSetup] = useState(() => ({ ...BLANK, ...(getRange().setups?.[selectedId] || {}) }));
   const [view, setView] = useState(() => Math.max(0, (getRange().live?.ends.length || 1) - 1));
   const [pick, setPick] = useState(null);
+  const [placeOpen, setPlaceOpen] = useState(false); // the distance and face picker under the score bar
+  const [askWarm, setAskWarm] = useState(false); // "face or blank bale?" after ticking Warm-up
   const [folds, setFolds] = useState({}); // the sections under the target that are open: pattern, details, chat, more
   const [note, setNote] = useState(null); // { text, at }: "at" gives each message its own key, so its fade-out restarts
   const [savedEntry, setSavedEntry] = useState(null);
@@ -306,7 +309,7 @@ export default function Range({ tr, lang, selectedId }) {
   };
   const nextEnd = () => {
     if (view < live.ends.length - 1) setView(view + 1);
-    else if (live.ends[view].arrows.length) { change((s) => { s.ends.push({ end: s.ends.length + 1, focus: null, routine: null, notes: "", arrows: [] }); }); setView(view + 1); }
+    else if (shotCount(live.ends[view]) || live.ends[view].warmup) { change((s) => { s.ends.push(newEnd(s.ends.length + 1, s.ends[view])); }); setView(view + 1); }
     setPick(null);
   };
   const save = () => {
@@ -430,7 +433,12 @@ export default function Range({ tr, lang, selectedId }) {
     </div>
   );
 
-  const e = live.ends[view], per = live.context.arrows_per_end, face = live.context.face;
+  const e = live.ends[view], per = live.context.arrows_per_end, face = faceOf(live, e), dist = distanceOf(live, e);
+  const bale = e.warmup === "bale";
+  const here = placeAt(live, e); // this end's distance and face, for the pattern
+  const place = (patch) => { setView(change((s) => setPlace(s, view, patch))); setPick(null); };
+  const warm = (kind) => { change((s) => setWarmup(s.ends[view], kind)); setAskWarm(false); setPick(null); };
+  const nockArrow = pick != null ? pick : e.arrows.length - 1;
   const endSum = (x) => x.arrows.reduce((t, a) => t + scoreValue(a.score), 0);
   const shown = pick != null ? e.arrows[pick] : e.arrows[e.arrows.length - 1]; // the arrow the feel and note apply to
   const shownIndex = shown ? e.arrows.indexOf(shown) : -1;
@@ -444,17 +452,17 @@ export default function Range({ tr, lang, selectedId }) {
         <div className="card">
           <h3>{r.summary}</h3>
           <div className="rg-total">{sum.total}<span> / {sum.outOf} · {sum.arrows} {r.arrowsWord} · {r.avg} {sum.avg == null ? "–" : sum.avg.toFixed(2)}</span></div>
-          <p>{r.tens}: {sum.tens} · {r.misses}: {sum.misses}
-            {sum.cx != null && ` · ${r.centre} ${sum.cx > 0 ? r.right : r.left} ${Math.abs(sum.cx * 100).toFixed(0)}%, ${sum.cy > 0 ? r.high : r.low} ${Math.abs(sum.cy * 100).toFixed(0)}%`}</p>
+          <p>{r.tens}: {sum.tens} · {r.misses}: {sum.misses}{sum.warm > 0 && ` · ${r.warmShot}: ${sum.warm}`}
+            {sum.cx != null && places(live).length < 2 && ` · ${r.centre} ${sum.cx > 0 ? r.right : r.left} ${Math.abs(sum.cx * 100).toFixed(0)}%, ${sum.cy > 0 ? r.high : r.low} ${Math.abs(sum.cy * 100).toFixed(0)}%`}</p>
         </div>
         <div className="card rg-scroll">
           <h3>{r.ends}</h3>
           <div className="rg-ends" style={{ "--per": per }}>
             <div className="rg-end head"><span>{r.end}</span>{Array.from({ length: per }, (_, i) => <span key={i}>{i + 1}</span>)}<span>{r.sum}</span></div>
-            {live.ends.filter((x) => x.arrows.length).map((x) => (
+            {live.ends.filter((x) => shotCount(x) || x.arrows.length).map((x) => (
               // An end is cleared, not removed: the ends after it keep their numbers, so linked clips stay right
-              <SwipeRow key={x.end} label={tr.results.del} onDelete={() => { if (!window.confirm(fill(r.confirmEnd, { n: x.end }))) return false; change((s) => { s.ends.find((y) => y.end === x.end).arrows = []; }); }}>
-                <div className="rg-end"><span>{x.end}</span>{Array.from({ length: per }, (_, i) => <span key={i}>{x.arrows[i]?.score ?? ""}</span>)}<b>{endSum(x)}</b></div>
+              <SwipeRow key={x.end} label={tr.results.del} onDelete={() => { if (!window.confirm(fill(r.confirmEnd, { n: x.end }))) return false; change((s) => { const y = s.ends.find((z) => z.end === x.end); y.arrows = []; setWarmup(y, null); }); }}>
+                <div className={`rg-end ${x.warmup ? "warm" : ""}`} title={x.warmup ? r.warm : undefined}><span>{x.end}</span>{Array.from({ length: per }, (_, i) => <span key={i}>{x.arrows[i]?.score ?? ""}</span>)}<b>{x.warmup ? `${r.warmShort} ${shotCount(x)}` : endSum(x)}</b></div>
               </SwipeRow>
             ))}
           </div>
@@ -469,7 +477,7 @@ export default function Range({ tr, lang, selectedId }) {
             <label>{r.coachNotes}<textarea rows={3} value={live.coach_notes} onChange={(ev) => change((s) => { s.coach_notes = ev.target.value; })} /></label>
           </div>
         </div>
-        <button className="btn-primary rg-wide" onClick={save} disabled={!sum.arrows}>{r.save}</button>
+        <button className="btn-primary rg-wide" onClick={save} disabled={!sum.arrows && !sum.warm}>{r.save}</button>
         <div className="btn-row">
           <button className="btn-ghost" onClick={() => setStep("range")}>{r.back}</button>
           <button className="btn-ghost danger" onClick={discard}>{r.discard}</button>
@@ -488,15 +496,29 @@ export default function Range({ tr, lang, selectedId }) {
             <button aria-label={r.prevEnd} disabled={view === 0} onClick={() => { setView(view - 1); setPick(null); }}><Icon name="prev" /></button>
             <b>{r.end} {e.end}</b>
             <button aria-label={r.nextEnd} onClick={nextEnd}><Icon name="next" /></button>
-            <span className="rg-tot">{endSum(e)}<small>{r.total} {live.ends.reduce((t, x) => t + endSum(x), 0)}</small></span>
+            <span className="rg-tot">{e.warmup ? <em>{r.warmShort}</em> : endSum(e)}<small>{r.total} {scoredEnds(live).reduce((t, x) => t + endSum(x), 0)}</small></span>
           </div>
-          <div className="rg-arrows">
+          <div className={`rg-arrows ${e.warmup ? "warm" : ""}`} hidden={bale}>
             {e.arrows.map((a, i) => (
               <button key={i} type="button" className={`rg-arrow ${a.score == null ? "ring-none" : `ring-${ringOf(a.score)}`} ${i === pick ? "on" : ""}`} aria-pressed={i === pick} aria-label={`${r.end} ${e.end}, A${a.arrow}: ${a.score ?? ""}`} onClick={() => setPick(pick === i ? null : i)}>{a.score ?? "·"}</button>
             ))}
           </div>
+          {!live.tuning && (
+            <div className="rg-ctl">
+              <button type="button" className="chip" aria-expanded={placeOpen} disabled={view < live.ends.length - 1} onClick={() => setPlaceOpen(!placeOpen)}>{dist} {tr.common.m} · {r.faceShort[face]} <Icon name="down" size={14} /></button>
+              <label className="rg-warm"><input type="checkbox" checked={Boolean(e.warmup)} onChange={(ev) => (ev.target.checked ? setAskWarm(true) : warm(null))} />{r.warm}</label>
+            </div>
+          )}
+          {placeOpen && view === live.ends.length - 1 && !live.tuning && (
+            <div className="rg-place form">
+              <div><label>{r.distance}</label><Pick values={["18", "30", "50", "70", "90"]} value={String(dist)} onChange={(v) => +v >= 1 && +v <= 150 && +v !== dist && place({ distance_m: +v })} max={150} other={r.other} /></div>
+              <div><label>{r.face}</label><Choice className="rg-faces" values={FACES} names={FACES.map((f) => r.faces[f])} labels={FACES.map((f) => <><FaceMark face={f} /><small>{r.faceShort[f]}</small></>)} value={face} onChange={(v) => v && v !== face && place({ face: v })} /></div>
+              <p className="muted">{r.placeNote}</p>
+              <button type="button" className="btn-ghost small" onClick={() => setPlaceOpen(false)}>{r.close}</button>
+            </div>
+          )}
           {/* "how": only the press-and-slide instruction, which a short phone drops once the first arrow is in */}
-          <p className={`rg-hint ${pick == null && e.arrows.length < per && live.ends.some((x) => x.arrows.length) ? "how" : ""}`} role="status">
+          <p hidden={bale} className={`rg-hint ${pick == null && e.arrows.length < per && live.ends.some((x) => x.arrows.length) ? "how" : ""}`} role="status">
             {pick != null ? fill(r.hintPicked, { n: e.arrows[pick].arrow })
               : e.arrows.length >= per ? (live.tuning ? tr.tuning.roundFull : fill(r.hintFull, { n: e.end, m: e.end + 1 }))
               : fill(r.hintPlot, { n: e.arrows.length + 1, per })}
@@ -505,7 +527,13 @@ export default function Range({ tr, lang, selectedId }) {
             onPick={(kind) => change((s) => { if (pick != null) s.ends[view].arrows[pick].kind = kind; else s.shaft = kind; })} />}
         </div>
         <div className="rg-field">
-          <Target face={face} label={r.faces[face] || face} zoomOut={r.zoomOut} arrows={e.arrows} pick={pick} shaftMm={live.equipment?.shaft_mm || 0} onHit={hit} />
+          {bale ? (
+            <div className="rg-bale" dir="ltr">
+              <div>{[1, per].map((n, i) => <button key={i} type="button" className="chip" disabled={!e.shot} aria-label={fill(r.baleDel, { n })} onClick={() => change((s) => addBale(s.ends[view], -n))}>−{n}</button>)}</div>
+              <p role="status"><b>{e.shot || 0}</b><span>{r.baleShot}</span></p>
+              <div>{[1, per].map((n, i) => <button key={i} type="button" className="chip" aria-label={fill(r.baleAdd, { n })} onClick={() => { change((s) => addBale(s.ends[view], n)); navigator.vibrate?.(20); }}>+{n}</button>)}</div>
+            </div>
+          ) : <Target face={face} label={r.faces[face] || face} zoomOut={r.zoomOut} arrows={e.arrows} pick={pick} shaftMm={live.equipment?.shaft_mm || 0} onHit={hit} />}
         </div>
         <div className="rg-side">
           {live.pendingClip && (
@@ -516,11 +544,28 @@ export default function Range({ tr, lang, selectedId }) {
           {live.tuning && <TuningRound key={e.end} tr={tr} s={live} view={view} onChanges={(list) => change((s) => { s.ends[view].changes = list; })} onNext={nextEnd} />}
         </div>
       </div>
-      <div className="rg-thumb">
+      <div className="rg-thumb" hidden={bale}>
         <button className="btn-ghost" onClick={undo}>{r.undoShort}</button>
         <button className="btn-ghost" onClick={() => hit({ score: "M" })}>{r.miss}</button>
         {!live.tuning && <button className="btn-primary rg-rec" onClick={() => setFilming(true)}><span className="dot" />{live.pendingClip ? r.recordAgain : r.record}</button>}
       </div>
+      {!bale && !live.tuning && live.equipment?.arrow_count > 0 && nockArrow >= 0 && e.arrows[nockArrow] && (
+        <div className="rg-nocks" role="radiogroup" aria-label={r.nock}>
+          <span aria-hidden="true">{r.nock}</span>
+          {Array.from({ length: live.equipment.arrow_count }, (_, i) => i + 1).map((n) => (
+            <button key={n} type="button" role="radio" aria-checked={e.arrows[nockArrow].no === n} className={`chip ${e.arrows[nockArrow].no === n ? "active" : ""}`} onClick={() => change((s) => { s.ends[view].arrows[nockArrow].no = n; })}>{n}</button>
+          ))}
+        </div>
+      )}
+      {askWarm && createPortal(
+        <div className="rg-sheet-wrap" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} onClick={() => setAskWarm(false)}>
+          <div className="rg-sheet" role="dialog" aria-modal="true" aria-label={r.warmQ} onClick={(ev) => ev.stopPropagation()}>
+            <h3>{r.warmQ}</h3>
+            <button type="button" className="btn-primary rg-wide" autoFocus onClick={() => warm("face")}>{r.onFace}</button>
+            <button type="button" className="btn-ghost rg-wide" onClick={() => warm("bale")}>{r.onBale}</button>
+            <button type="button" className="btn-ghost rg-wide" onClick={() => setAskWarm(false)}>{r.cancel}</button>
+          </div>
+        </div>, document.body)}
       <div className="rg-folds">
         {["pattern", "details", ...(archer || chat.on ? ["chat"] : []), "more"].map((k) => (
           <section key={k} className={`rg-fold ${folds[k] ? "on" : ""}`}>
@@ -528,7 +573,7 @@ export default function Range({ tr, lang, selectedId }) {
               <span>{LABEL(k)}{k === "chat" && chat.unread > 0 && <b className="badge-dot">{chat.unread}</b>}</span><i aria-hidden="true" />
             </button>
             {folds[k] && <div className="rg-fold-body">
-              {k === "pattern" && <Dispersion s={live} tr={tr} />}
+              {k === "pattern" && <Dispersion s={here} tr={tr} />}
               {k === "details" && (<>
             <h3>{!shown ? r.lastArrow : pick != null ? fill(r.pickedArrow, { n: shown.arrow }) : `${r.lastArrow} (A${shown.arrow})`}</h3>
             <div className="form">

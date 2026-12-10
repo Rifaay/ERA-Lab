@@ -1,4 +1,4 @@
-import { shotIn } from "../range";
+import { placeAt, shotCount, shotIn } from "../range";
 import { TuningVerdict } from "../TuningViews";
 import { useEffect, useRef, useState } from "react";
 import { getAthletes, getSessions, deleteSession } from "../storage";
@@ -33,7 +33,8 @@ function CountUp({ value }) {
   return still() ? value : shown;
 }
 
-function Face({ s }) {
+function Face({ s: all }) {
+  const s = placeAt(all); // the distance and face being shot now
   const n = rings(s.context.face), ends = s.ends, last = ends.length - 1;
   return (
     <svg className="live-face" viewBox="-104 -104 208 208" aria-hidden="true">
@@ -93,7 +94,7 @@ export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
       <button key={s.session_id} type="button" className={`card live-mini ${done ? "done" : ""} ${s.session_id === open ? "current" : ""}`} onClick={() => setOpen(s.session_id)} aria-label={`${athlete.name}: ${sum.total} / ${sum.outOf}`}>
         <span className="live-mini-head"><b>{athlete.name}</b>{!done && <span className="live-dot" />}</span>
         <span className="live-mini-total" dir="ltr"><CountUp value={sum.total} /><small> / {sum.outOf}</small></span>
-        <span className="muted">{done ? l.finishedAt.replace("{t}", new Date(s.end_ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) : `${l.end.replace("{n}", cur.end)} · ${ago(updated, l)}`}</span>
+        <span className="muted">{done ? l.finishedAt.replace("{t}", new Date(s.end_ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) : `${l.end.replace("{n}", cur.end)}${cur.warmup ? ` · ${tr.range.warm}` : ""} · ${ago(updated, l)}`}</span>
         {s.tuning && <span className="tn-tag">{tr.tuning.title}</span>}
         {!done && <EndStrip scores={cur.arrows.map((a) => a.score)} />}
       </button>
@@ -122,7 +123,7 @@ export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
 
 // One archer, opened from the board: the target with every arrow, each end, and a video link for each end.
 function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, live, split, onBack, onGone }) {
-  const l = tr.live, sum = summary(s), ends = s.ends.filter((e) => e.arrows.length).reverse(); // newest end first
+  const l = tr.live, sum = summary(s), ends = s.ends.filter((e) => e.arrows.length || e.shot).reverse(); // newest end first
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [chatOpen, setChatOpen] = useState(false), [all, setAll] = useState(false);
@@ -153,14 +154,14 @@ function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, 
           <Face s={s} />
           <div>
             <div className="live-total" dir="ltr"><CountUp value={sum.total} /><small> / {sum.outOf}</small></div>
-            <div className="muted">{l.line.replace("{avg}", sum.avg == null ? "–" : sum.avg.toFixed(2)).replace("{arrows}", sum.arrows).replace("{dist}", s.context.distance_m)}</div>
+            <div className="muted">{l.line.replace("{avg}", sum.avg == null ? "–" : sum.avg.toFixed(2)).replace("{arrows}", sum.arrows).replace("{dist}", placeAt(s).context.distance_m)}</div>
           </div>
         </div>
       </article>}
       {live && s.tuning && <div className="card"><TuningVerdict tr={tr} s={s} /></div>}
       {(live || !s.tuning) && (all ? ends : ends.slice(0, 4)).map((e, i) => (
         <div key={e.end} className="card live-end-card">
-          <div className={`live-end ${i ? "past" : ""}`}><span>{l.end.replace("{n}", e.end)}</span><EndStrip scores={e.arrows.map((a) => a.score)} /><b dir="ltr">{endTotal(e)}</b></div>
+          <div className={`live-end ${i ? "past" : ""}`}><span>{l.end.replace("{n}", e.end)}{e.warmup && ` · ${tr.range.warm}`}</span>{e.warmup !== "bale" && <EndStrip scores={e.arrows.map((a) => a.score)} />}<b dir="ltr">{e.warmup ? shotCount(e) : endTotal(e)}</b></div>
           {!s.tuning && <EndVideo tr={tr} athlete={athlete} sessionId={s.session_id} end={e.end} />}
         </div>
       ))}

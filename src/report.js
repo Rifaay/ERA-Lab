@@ -1,7 +1,7 @@
 // What the archer report shows for one period: the period's statistics compared with the same length of time before,
 // progress over time, technique from the rubric, video review, goals. Plain data; screens/ReportDoc.jsx draws it.
 import { periodStats, findings, addDays, daysBetween, isoDay } from "./stats.js";
-import { scoreValue } from "./range.js";
+import { volumeOf, scoreValue } from "./range.js";
 
 const mean = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
 const domainOf = (key) => key.split("__")[0];
@@ -27,9 +27,9 @@ export function progress(period, sessions) {
     let total = 0, n = 0;
     for (const s of ss) {
       if (s.score !== "" && s.score != null && +s.arrows > 0) { total += +s.score; n += +s.arrows; continue; }
-      for (const e of s.range?.ends || []) for (const a of e.arrows) if (a.score != null) { total += scoreValue(a.score); n++; }
+      for (const e of s.range?.ends || []) for (const a of e.warmup ? [] : e.arrows) if (a.score != null) { total += scoreValue(a.score); n++; }
     }
-    out.push({ from, to, weekly, sessions: ss.length, arrows: ss.reduce((t, s) => t + (+s.arrows || 0), 0), avg: n ? total / n : null });
+    out.push({ from, to, weekly, sessions: ss.length, arrows: ss.reduce((t, s) => t + volumeOf(s), 0), avg: n ? total / n : null });
     from = addDays(to, 1);
   }
   return out;

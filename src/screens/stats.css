@@ -109,3 +109,4 @@
   .st-bar { grid-template-columns: 84px 1fr 40px; }
 }
 @media (min-width: 900px) { .screen.st.dash { align-items: start; } .screen.st.dash > .card, .screen.st.dash > .st-hero { margin-bottom: 0; } }
+.st-check { margin-inline-start: 8px; padding: 1px 8px; border-radius: 10px; border: 1.5px solid var(--red-text); color: var(--red-text); font-size: 12px; font-weight: 600; }

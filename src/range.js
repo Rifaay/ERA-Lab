@@ -24,7 +24,53 @@ export const scoreOf = (face, x, y, shaftMm = 0) => {
 export const scoreKeys = (face) =>
   ["X", "10", "9", "8", "7", "6", "5", "4", "3", "2", "1", "M"].filter((k) => k === "X" || k === "M" || +k >= 11 - rings(face));
 
-const newEnd = (n) => ({ end: n, focus: null, routine: null, notes: "", arrows: [] });
+// An end may be shot at its own distance and face (else the session's), and may be a warm-up: warmup "face" (plotted,
+// not scored) or "bale" (a blank bale: only `shot`, the number of arrows, counts; anything plotted before stays hidden).
+export const newEnd = (n, prev) => ({ end: n, focus: null, routine: null, notes: "", arrows: [], ...(prev?.distance_m && { distance_m: prev.distance_m }), ...(prev?.face && { face: prev.face }) });
+export const faceOf = (s, e) => e?.face ?? s.context.face;
+export const distanceOf = (s, e) => e?.distance_m ?? s.context.distance_m;
+export const scoredEnds = (s) => s.ends.filter((e) => !e.warmup);
+export const shotCount = (e) => (e.warmup === "bale" ? e.shot || 0 : e.arrows.length);
+export const warmupCount = (s) => s.ends.reduce((t, e) => t + (e.warmup ? shotCount(e) : 0), 0);
+export const volumeOf = (entry) => (+entry.arrows || 0) + (+entry.warmup || 0); // every arrow shot, warm-ups too
+
+// The scored ends split by distance and face, each part shaped like a session of its own: groups, patterns and target
+// drawings only make sense on one face at one distance.
+export const places = (s) => {
+  const out = new Map();
+  for (const e of scoredEnds(s)) {
+    if (!e.arrows.length) continue;
+    const distance_m = distanceOf(s, e), face = faceOf(s, e), k = `${distance_m}|${face}`;
+    if (!out.has(k)) out.set(k, { ...s, context: { ...s.context, distance_m, face }, ends: [] });
+    out.get(k).ends.push(e);
+  }
+  return [...out.values()];
+};
+
+// The part of the session at one end's distance and face (the newest end by default): what is being shot there.
+export const placeAt = (s, e = s.ends.at(-1)) => {
+  const distance_m = distanceOf(s, e), face = faceOf(s, e);
+  return places(s).find((p) => p.context.distance_m === distance_m && p.context.face === face) || { ...s, context: { ...s.context, distance_m, face }, ends: [] };
+};
+
+// A change of distance or face: this end if nothing is shot on it yet, else a new end. Past ends keep what they had.
+export const setPlace = (s, view, patch) => {
+  if (view < s.ends.length - 1) return view;
+  let e = s.ends[view];
+  if (shotCount(e)) { s.ends.push(newEnd(s.ends.length + 1, e)); e = s.ends[++view]; }
+  Object.assign(e, patch);
+  return view;
+};
+
+export const setWarmup = (e, kind) => {
+  if (!kind) { delete e.warmup; delete e.shot; return; }
+  e.warmup = kind;
+  if (kind === "bale") e.shot ??= e.arrows.length; else delete e.shot;
+};
+export const addBale = (e, n) => { e.shot = Math.min(999, Math.max(0, (e.shot || 0) + n)); };
+
+// The next arrow of a numbered set not yet shot in this end.
+const nextNock = (e, count) => { const used = new Set(e.arrows.map((a) => a.no)); for (let i = 1; i <= count; i++) if (!used.has(i)) return i; return null; };
 
 export const newSession = ({ athlete, setup, now = Date.now() }) => {
   const d = new Date(now), p = (n) => String(n).padStart(2, "0");
@@ -39,7 +85,7 @@ export const newSession = ({ athlete, setup, now = Date.now() }) => {
       distance_m: Math.min(150, Math.max(1, Math.round(+setup.distance) || 70)), face: setup.face, arrows_per_end: Math.min(24, Math.max(setup.tuning ? 6 : 1, Math.round(+setup.perEnd) || 6)), // a test round needs three of each place: setup.place || "",
       wind: setup.wind || null, wind_from: setup.windFrom || null, temp_c: num(setup.temp), light: setup.light || "",
     },
-    equipment: { bow: setup.bow || "", draw_weight_lb: num(setup.drawWeight), arrows: setup.arrows || "", draw_length_in: num(setup.drawLength), shaft_mm: num(setup.shaftMm), notes: setup.eqNotes || "" },
+    equipment: { bow: setup.bow || "", draw_weight_lb: num(setup.drawWeight), arrows: setup.arrows || "", draw_length_in: num(setup.drawLength), shaft_mm: num(setup.shaftMm), arrow_count: Math.min(24, Math.max(0, Math.round(+setup.arrowCount) || 0)) || null, notes: setup.eqNotes || "" },
     mental_pre: {
       readiness: setup.readiness ?? null, confidence: setup.confidence ?? null, focus: setup.focus ?? null, energy: setup.energy ?? null,
       sleep_h: num(setup.sleep), goal: setup.goal || "",
@@ -70,9 +116,10 @@ export const record = (s, view, pick, hit, now = Date.now()) => {
     if (now - last < 400) return { view, refused: "double" }; // two arrows are never recorded within half a second
     if (e.arrows.length >= s.context.arrows_per_end) {
       if (view < s.ends.length - 1 || s.tuning) return { view, refused: "full" }; // a test round is ended on purpose, so its change is noted
-      s.ends.push(newEnd(s.ends.length + 1)); view = s.ends.length - 1; e = s.ends[view];
+      s.ends.push(newEnd(s.ends.length + 1, e)); view = s.ends.length - 1; e = s.ends[view];
     }
-    a = { arrow: e.arrows.length + 1, plot_ms: now, score: null, x: null, y: null, feel: null, notes: "" };
+    const no = !s.tuning && s.equipment?.arrow_count ? nextNock(e, s.equipment.arrow_count) : null;
+    a = { arrow: e.arrows.length + 1, plot_ms: now, score: null, x: null, y: null, feel: null, notes: "", ...(no && { no }) };
     e.arrows.push(a);
   }
   if (!("x" in hit)) { a.x = null; a.y = null; delete a.spot; } // a typed score replaces an old plotted position
@@ -83,20 +130,25 @@ export const record = (s, view, pick, hit, now = Date.now()) => {
 // Removes the last arrow of the session. Returns the end to show, or null when there was nothing to undo.
 export const undoLast = (s) => {
   const last = s.ends[s.ends.length - 1];
-  if (!last.arrows.length) return null;
+  if (!last.arrows.length) { // an empty end opened by a change of distance or face: undo takes the change back
+    const before = s.ends[s.ends.length - 2];
+    if (!before || (distanceOf(s, last) === distanceOf(s, before) && faceOf(s, last) === faceOf(s, before))) return null;
+    s.ends.pop();
+    return s.ends.length - 1;
+  }
   last.arrows.pop();
   if (!last.arrows.length && s.ends.length > 1) s.ends.pop();
   return s.ends.length - 1;
 };
 
 export const summary = (s) => {
-  const all = s.ends.flatMap((e) => e.arrows), scored = all.filter((a) => a.score != null);
+  const all = scoredEnds(s).flatMap((e) => e.arrows), scored = all.filter((a) => a.score != null);
   const plotted = all.filter((a) => a.x != null), mean = (k) => (plotted.length ? plotted.reduce((t, a) => t + a[k], 0) / plotted.length : null);
   const total = scored.reduce((t, a) => t + scoreValue(a.score), 0);
   return {
     total, arrows: scored.length, outOf: scored.length * 10, avg: scored.length ? total / scored.length : null,
     tens: scored.filter((a) => a.score === "X" || a.score === "10").length, misses: scored.filter((a) => a.score === "M").length,
-    cx: mean("x"), cy: mean("y"),
+    cx: mean("x"), cy: mean("y"), warm: warmupCount(s),
   };
 };
 
@@ -106,9 +158,10 @@ export const faceRadiusCm = (face) => (face === "40s" ? 10 : parseInt(face, 10) 
 // Everything the printed scorecard shows: per-end and running totals, how often each score came up,
 // first half against second half, and the group's centre and size in cm on the real face.
 export const scorecard = (s) => {
-  const sum = summary(s), R = faceRadiusCm(s.context.face);
+  const parts = places(s), one = parts.length < 2 ? parts[0] || s : null; // centre and spread need a single face and distance
+  const sum = summary(s), R = faceRadiusCm((one || parts[0]).context.face);
   let run = 0;
-  const ends = s.ends.filter((e) => e.arrows.length).map((e) => {
+  const ends = scoredEnds(s).filter((e) => e.arrows.length).map((e) => {
     const total = e.arrows.reduce((t, a) => t + scoreValue(a.score), 0);
     return { ...e, sum: total, run: (run += total) };
   });
@@ -117,11 +170,12 @@ export const scorecard = (s) => {
   const plotted = all.filter((a) => a.x != null), half = Math.ceil(all.length / 2), sums = ends.map((e) => e.sum);
   return {
     ...sum, ends, radiusCm: R,
-    dist: scoreKeys(s.context.face).map((k) => [k, all.filter((a) => a.score === k).length]),
+    ...(!one && { cx: null, cy: null }), mixed: !one,
+    dist: ["X", "10", "9", "8", "7", "6", "5", "4", "3", "2", "1", "M"].filter((k) => (parts.length ? parts : [s]).some((p) => scoreKeys(p.context.face).includes(k))).map((k) => [k, all.filter((a) => a.score === k).length]),
     best: sums.length ? Math.max(...sums) : null, worst: sums.length ? Math.min(...sums) : null,
     firstHalf: avg(all.slice(0, half)), secondHalf: all.length > 1 ? avg(all.slice(half)) : null,
     // average distance of each plotted arrow from the group's centre
-    spreadCm: plotted.length > 1 ? (plotted.reduce((t, a) => t + Math.hypot(a.x - sum.cx, a.y - sum.cy), 0) / plotted.length) * R : null,
+    spreadCm: one && plotted.length > 1 ? (plotted.reduce((t, a) => t + Math.hypot(a.x - sum.cx, a.y - sum.cy), 0) / plotted.length) * R : null,
     feel: all.some((a) => a.feel) ? all.reduce((t, a) => t + (a.feel || 0), 0) / all.filter((a) => a.feel).length : null,
   };
 };
@@ -132,15 +186,15 @@ export const shotIn = (entry) => entry.range || entry.test;
 // The full session rides along in `range`, so backups, the Labeller file and athlete deletion all cover it.
 export const finish = (s, id, now = Date.now()) => {
   s.end_ms ??= now;
-  s.ends = s.ends.filter((e) => e.arrows.length);
+  s.ends = s.ends.filter((e) => e.arrows.length || e.shot);
   const sum = summary(s), d = new Date(s.start_ms), p = (n) => String(n).padStart(2, "0");
   return {
     id, athleteId: s.athlete_id, date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`,
     type: s.type, duration: String(Math.max(1, Math.round((s.end_ms - s.start_ms) / 60000))),
-    arrows: String(sum.arrows), distance: String(s.context.distance_m), round: "",
+    arrows: String(sum.arrows), ...(sum.warm && { warmup: String(sum.warm) }), distance: String((places(s)[0] || s).context.distance_m), round: "",
     // A tuning test's arrows count as volume, but not as scores: it is shot to read the setup. So it carries no score and
     // is kept as `test`, not `range`, which every average, flag and plot reads.
-    score: s.tuning ? "" : String(sum.total), outOf: s.tuning ? "" : String(sum.outOf),
+    score: s.tuning || !sum.arrows ? "" : String(sum.total), outOf: s.tuning || !sum.arrows ? "" : String(sum.outOf),
     condition: [s.context.wind, s.context.wind_from].filter(Boolean).join(", "),
     quality: s.post?.rating ? String(Math.ceil(s.post.rating / 2)) : "", // the logger's quality is 1 to 5; the range rating is 1 to 10
     archerReport: s.mental_pre?.goal || "", domains: [], notes: s.coach_notes || "", ramadan: false,

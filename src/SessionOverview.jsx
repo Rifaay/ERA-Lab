@@ -4,7 +4,7 @@ import { useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { overview, dispersion, drillKey } from "./overview";
-import { scoreValue } from "./range";
+import { places, warmupCount, scoreValue } from "./range";
 import { findingText } from "./findingText";
 import TargetFace from "./TargetFace";
 import EndStrip from "./EndStrip";
@@ -40,11 +40,14 @@ export default function SessionOverview({ s, tr, lang, print = false }) {
   const loc = lang === "ar" ? "ar-EG" : "en-GB";
   const time = (ms) => (ms ? new Date(ms).toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" }) : "–");
   const cm = (v) => (v == null ? "–" : `${v.toFixed(1)} ${tr.common.cm}`);
-  const map = dispersion(end == null ? s : { ...s, ends: s.ends.filter((e) => e.end === end) });
+  const maps = places(end == null ? s : { ...s, ends: s.ends.filter((e) => e.end === end) }).map((p) => ({ ...p.context, ...dispersion(p) })).filter((m) => m.arrows.length);
+  const at = (c0) => `${c0.distance_m} ${tr.common.m} · ${r.faces[c0.face]}`;
+  const shotAt = places(s).map((p) => at(p.context));
+  const warm = warmupCount(s);
   const best = c.byEnd.find((e) => e.sum === c.best);
   const halfAt = Math.ceil(c.ends.length / 2);
   const ctx = s.context, mp = s.mental_pre || {};
-  const conditions = [`${ctx.distance_m} ${tr.common.m}`, r.faces[ctx.face], ctx.place, ctx.wind && `${r.wind}: ${r.winds[WINDS.indexOf(ctx.wind)] ?? ctx.wind}`].filter(Boolean).join(" · ");
+  const conditions = [...(shotAt.length ? shotAt : [at(ctx)]), warm > 0 && `${r.warmShot}: ${warm}`, ctx.place, ctx.wind && `${r.wind}: ${r.winds[WINDS.indexOf(ctx.wind)] ?? ctx.wind}`].filter(Boolean).join(" · ");
   const checkIn = ["readiness", "confidence", "focus", "energy"].filter((k) => mp[k] != null).map((k) => `${r[k]} ${mp[k]}/10`);
 
   return (
@@ -88,8 +91,12 @@ export default function SessionOverview({ s, tr, lang, print = false }) {
               {[null, ...c.ends.map((e) => e.end)].map((n) => <button key={n ?? 0} type="button" className={`chip ${end === n ? "active" : ""}`} aria-pressed={end === n} onClick={() => setEnd(n)}>{n ?? o.all}</button>)}
             </div>
           )}
-          {map.arrows.length ? <TargetFace face={ctx.face} arrows={map.arrows} groups={map.groups} fit size={print ? 330 : undefined} label={o.map} />
-            : <p className="muted">{sc.noPlot}</p>}
+          {maps.length ? maps.map((m) => (
+            <div key={`${m.distance_m}|${m.face}`}>
+              {shotAt.length > 1 && <p className="muted">{at(m)}</p>}
+              <TargetFace face={m.face} arrows={m.arrows} groups={m.groups} fit size={print ? 330 : undefined} label={`${o.map} ${at(m)}`} />
+            </div>
+          )) : <p className="muted">{sc.noPlot}</p>}
         </section>
         <section>
           <h3>{o.ends}</h3>

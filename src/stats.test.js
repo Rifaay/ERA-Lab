@@ -70,3 +70,12 @@ test("a month: grouping in cm, fatigue, a personal best and the findings worth s
   const kinds = findings(st, prev).map((f) => f.kind);
   for (const k of ["fatigue", "pb", "trend"]) assert.ok(kinds.includes(k), k);
 });
+
+test("numbered arrows: the one that keeps flying off its group is marked to check", async () => {
+  const { byArrow, arrowsOf } = await import("./stats.js");
+  const end = (flier) => ({ end: 1, arrows: [1, 2, 3, 4, 5, 6].map((no) => ({ arrow: no, no, score: "9", x: no === flier ? 0.8 : 0.01 * no, y: 0 })) });
+  const sessions = [1, 2, 3].map((i) => ({ id: `n${i}`, date: `2026-12-0${i}`, range: { session_id: `n${i}`, context: { distance_m: 70, face: "122" }, equipment: { arrows: "X10", arrow_count: 6 }, ends: [end(4)] } }));
+  const out = byArrow(arrowsOf(sessions));
+  assert.deepEqual(out.map((x) => [x.no, x.shots, x.fliers, x.suspect]).filter(([, , f]) => f), [[4, 3, 3, true]]);
+  assert.equal(out.length, 6);
+});

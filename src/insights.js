@@ -1,6 +1,7 @@
 // What the home screen says about each archer: the latest facts, and whether the coach should look at them.
 // Pure functions over the stored records, so the rules are testable and the screens stay thin.
 
+import { volumeOf } from "./range.js";
 export const IDLE_DAYS = 14; // no session for this long means the archer needs a plan
 
 export const daysSince = (dateStr, now = new Date()) => {
@@ -27,8 +28,8 @@ export function athleteFacts(athlete, { sessions, assessments, goals }, now = ne
   const rubric = rubricAvg(rubrics[0]), prevRubric = rubricAvg(rubrics[1]);
   const open = goals.filter((g) => g.athleteId === athlete.id && !g.completed);
   const overdue = open.filter((g) => g.dueDate && daysSince(g.dueDate, now) > 0);
-  const plotted = mine.find((s) => s.range?.ends?.some((e) => e.arrows.length));
-  const lastEnd = plotted ? plotted.range.ends.filter((e) => e.arrows.length).at(-1).arrows.map((a) => a.score) : null;
+  const plotted = mine.find((s) => s.range?.ends?.some((e) => !e.warmup && e.arrows.length));
+  const lastEnd = plotted ? plotted.range.ends.filter((e) => !e.warmup && e.arrows.length).at(-1).arrows.map((a) => a.score) : null;
 
   // Most serious first. Each reason is data; the screen turns it into words in the coach's language.
   const reasons = [];
@@ -40,7 +41,7 @@ export function athleteFacts(athlete, { sessions, assessments, goals }, now = ne
 
   return {
     athlete, last, lastDays, lastEnd, lastEndDate: plotted?.date || null,
-    sessions30: month.length, arrows30: month.reduce((t, s) => t + (+s.arrows || 0), 0),
+    sessions30: month.length, arrows30: month.reduce((t, s) => t + volumeOf(s), 0),
     avg, trend: trendOf(avg, prevAvg, 0.1),
     rubric, prevRubric, rubricTrend: trendOf(rubric, prevRubric, 0.1), rubricDate: rubrics[0]?.date || null,
     openGoals: open, overdue, reasons,

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { getAthletes, getSessions, getReviews, getPlans } from "../storage";
 import { RING_FILL, rings } from "../range";
-import { periodOf, shiftPeriod, periodStats, findings, groupOf, isoDay } from "../stats";
+import { byArrow, arrowsOf, periodOf, shiftPeriod, periodStats, findings, groupOf, isoDay } from "../stats";
 import Icon from "../icons";
 import ArcherSelect from "../ArcherSelect";
 import { useApp } from "../context";
@@ -117,6 +117,7 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
   const period = periodOf(kind, kind === "all" ? isoDay(new Date()) : anchor, ctx);
   const data = { sessions, reviews, athleteId: selectedId };
   const st = useMemo(() => period && periodStats(period, data), [period?.from, period?.to, selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nocks = period ? byArrow(arrowsOf(sessions.filter((x) => x.athleteId === selectedId && x.date >= period.from && x.date <= period.to))) : [];
   const prevPeriod = period && shiftPeriod(period, -1, ctx);
   const prev = useMemo(() => prevPeriod && periodStats(prevPeriod, data), [prevPeriod?.from, prevPeriod?.to, selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -210,6 +211,19 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
               </div>
               <ShotMap key={`map${period.from}${period.to}`} st={st} prev={prev} s={{ ...s, faces: tr.range.faces }} onPick={setPicked} picked={picked} compare={compare} />
               {compare && <p className="st-note">{s.compareNote}</p>}
+            </section>
+          )}
+
+          {nocks.length > 0 && (
+            <section className="card">
+              <div className="card-title">{s.arrowTitle}</div>
+              <div className="st-scroll">
+                <table className="st-table">
+                  <thead><tr><th>{s.arrowNo}</th><th>{s.arrows}</th><th>{s.arrowFliers}</th><th>{s.arrowOff}</th></tr></thead>
+                  <tbody>{nocks.map((x) => <tr key={x.no}><td>{x.no}{x.suspect && <span className="st-check">{s.arrowCheck}</span>}</td><td>{x.shots}</td><td>{x.fliers}</td><td>{f1(x.cm)}</td></tr>)}</tbody>
+                </table>
+              </div>
+              <p className="st-note">{s.arrowHint}</p>
             </section>
           )}
 
