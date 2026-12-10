@@ -5,7 +5,7 @@ import { getAthletes, saveAthlete, getRange, uid } from "./storage.js";
 import { isoDay } from "./stats.js";
 
 export const SHAFTS = ["4.2", "5.5", "6.0"]; // common shaft widths in mm; "Other" takes any value
-const FIELDS = ["bow", "drawWeight", "drawLength", "arrows", "shaftMm", "arrowCount", "notes"];
+const FIELDS = ["bowType", "bow", "drawWeight", "drawLength", "arrows", "shaftMm", "arrowCount", "notes"];
 
 export const gearOf = (id) => getAthletes().find((a) => a.id === id)?.gear || [];
 export const currentGear = (id) => gearOf(id).at(-1) || null;
@@ -31,7 +31,7 @@ export const legacyGear = (id) => {
 };
 
 // What the session setup carries from the current gear (newSession reads these names).
-export const gearSetup = (g) => ({ bow: g?.bow || "", drawWeight: g?.drawWeight || "", arrows: g?.arrows || "", drawLength: g?.drawLength || "", eqNotes: g?.notes || "", shaftMm: g?.shaftMm || "", arrowCount: g?.arrowCount || "" });
+export const gearSetup = (g) => ({ bowType: g?.bowType || "", bow: g?.bow || "", drawWeight: g?.drawWeight || "", arrows: g?.arrows || "", drawLength: g?.drawLength || "", eqNotes: g?.notes || "", shaftMm: g?.shaftMm || "", arrowCount: g?.arrowCount || "" });
 
 // "Hoyt · 38 lb · 5.5 mm": one line for a summary.
 export const gearLine = (g, u = { lb: "lb", in: "in", mm: "mm" }) => !g ? "" : [g.bow, g.drawWeight && `${g.drawWeight} ${u.lb}`, g.arrows, g.shaftMm && `${g.shaftMm} ${u.mm}`].filter(Boolean).join(" · ");

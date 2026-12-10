@@ -16,7 +16,7 @@ test("a new setup is added after the old one; a fix replaces the current one", (
 });
 
 test("a session takes the current gear; an empty log gives blanks", () => {
-  assert.deepEqual(gearSetup(a), { bow: "Hoyt", drawWeight: "36", arrows: "X10", drawLength: "28", eqNotes: "", shaftMm: "5.5", arrowCount: "" });
+  assert.deepEqual(gearSetup(a), { bowType: "", bow: "Hoyt", drawWeight: "36", arrows: "X10", drawLength: "28", eqNotes: "", shaftMm: "5.5", arrowCount: "" });
   assert.equal(gearSetup(null).shaftMm, "");
   assert.equal(gearLine(a), "Hoyt · 36 lb · X10 · 5.5 mm");
   assert.equal(gearLine(null), "");

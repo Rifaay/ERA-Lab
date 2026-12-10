@@ -26,6 +26,7 @@ export function progress(period, sessions) {
     const ss = sessions.filter((s) => s.date >= from && s.date <= to && s.date >= period.from && s.date <= period.to);
     let total = 0, n = 0;
     for (const s of ss) {
+      if (s.range?.match) continue;
       if (s.score !== "" && s.score != null && +s.arrows > 0) { total += +s.score; n += +s.arrows; continue; }
       for (const e of s.range?.ends || []) for (const a of e.warmup ? [] : e.arrows) if (a.score != null) { total += scoreValue(a.score); n++; }
     }

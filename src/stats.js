@@ -179,11 +179,14 @@ const loggedAvg = (ss) => {
 };
 
 export function periodStats(period, { sessions, reviews = [], athleteId }) {
-  const all = sessions.filter((s) => s.athleteId === athleteId);
+  // Averages, groups and findings are read from training; matches have their own figures (matchStats), so the two can
+  // be compared. Arrows and sessions shot count everything.
+  const all = sessions.filter((s) => s.athleteId === athleteId && !s.range?.match);
+  const every = sessions.filter((s) => s.athleteId === athleteId).filter(inPeriod(period)).sort((a, b) => a.date.localeCompare(b.date));
   const ss = all.filter(inPeriod(period)).sort((a, b) => a.date.localeCompare(b.date));
   const arrows = arrowsOf(ss);
   const myReviews = reviews.filter((r) => r.athleteId === athleteId);
-  const periodReviews = myReviews.filter((r) => r.shot && ss.some((s) => s.range?.session_id === r.shot.session_id));
+  const periodReviews = myReviews.filter((r) => r.shot && every.some((s) => s.range?.session_id === r.shot.session_id));
 
   // Distances and faces shot, the most arrows first; grouping only makes sense within one of them.
   const groups = [...new Set(arrows.map(keyOf))].map((k) => {
@@ -223,13 +226,13 @@ export function periodStats(period, { sessions, reviews = [], athleteId }) {
   // Monday-to-Sunday weeks inside the period (a week view is one week).
   const weeks = [];
   if (period.kind !== "week") for (let from = addDays(period.from, -((parse(period.from).getDay() + 6) % 7)); from <= period.to; from = addDays(from, 7)) {
-    const to = addDays(from, 6), wk = ss.filter((s) => s.date >= from && s.date <= to);
-    weeks.push({ from: from < period.from ? period.from : from, to: to > period.to ? period.to : to, sessions: wk.length, arrows: wk.reduce((t, s) => t + volumeOf(s), 0), avg: loggedAvg(wk) });
+    const to = addDays(from, 6), inWeek = (s) => s.date >= from && s.date <= to, wk = ss.filter(inWeek), shot = every.filter(inWeek);
+    weeks.push({ from: from < period.from ? period.from : from, to: to > period.to ? period.to : to, sessions: shot.length, arrows: shot.reduce((t, s) => t + volumeOf(s), 0), avg: loggedAvg(wk) });
   }
 
   return {
-    period, sessions: ss, arrows,
-    count: { sessions: ss.length, arrows: ss.reduce((t, s) => t + volumeOf(s), 0), plotted: arrows.filter((a) => a.x != null).length, scored: arrows.length },
+    period, sessions: every, arrows,
+    count: { sessions: every.length, arrows: every.reduce((t, s) => t + volumeOf(s), 0), plotted: arrows.filter((a) => a.x != null).length, scored: arrows.length },
     avg: loggedAvg(ss), arrowAvg: overall,
     tens: arrows.filter((a) => a.score === "X" || a.score === "10").length, xs: arrows.filter((a) => a.score === "X").length, misses: arrows.filter((a) => a.score === "M").length,
     groups, endSd: ends.length >= 3 ? sd(ends) : null, byThird, positions,

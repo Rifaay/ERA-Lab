@@ -2,11 +2,21 @@
 // Pure functions on a plain session object, so the screen stays thin and this file is testable.
 // The session uses the same shape as RACM Field's file (racm.session.v1), which the Labeller reads.
 
-export const FACES = ["122", "80", "80r", "40", "40s"]; // 80r: 80 cm reduced, rings 5 to 10. 40s: 40 cm 3-spot, rings 6 to 10
-export const rings = (face) => ({ "40s": 5, "80r": 6 })[face] ?? 10;
-// A 3-spot has three faces stacked vertically. Arrows keep x, y on their own spot (0 top, 1 middle, 2 bottom), so
-// grouping and statistics overlay the three spots, as coaches read them.
-export const spotsOf = (face) => (face === "40s" ? 3 : 1);
+export const FACES = ["122", "80", "80r", "60", "40", "40s", "40t"];
+// Each face: the scoring area's radius in cm, its lowest zone, and for a 3-spot where the three golds sit (drawing units,
+// a spot's radius being 100; World Archery Book 2, 7.2.2: golds about 22 cm apart). A 3-spot's arrows keep x, y on their
+// own spot, so grouping and statistics overlay the three, as coaches read them.
+const FACE = {
+  "122": { r: 61, min: 1 }, "80": { r: 40, min: 1 }, "80r": { r: 24, min: 5 }, "60": { r: 30, min: 1 }, "40": { r: 20, min: 1 },
+  "40s": { r: 10, min: 6, spots: [[0, -220], [0, 0], [0, 220]] }, // vertical
+  "40t": { r: 10, min: 6, spots: [[-110, 64], [0, -127], [110, 64]] }, // triangle
+};
+export const rings = (face) => 11 - (FACE[face]?.min ?? 1);
+export const spotsOf = (face) => FACE[face]?.spots?.length ?? 1;
+export const spotAt = (face, k) => FACE[face]?.spots?.[k] ?? [0, 0];
+export const faceRadiusCm = (face) => FACE[face]?.r ?? parseInt(face, 10) / 2;
+// Compound indoors: only the inner 10 scores 10, the rest of the gold 9 (Book 2, 7.2.2.3).
+export const innerTenFor = (s, face) => s.discipline === "compound" && ["60", "40", "40s", "40t"].includes(face);
 export const scoreValue = (s) => (s === "X" ? 10 : s === "M" || s == null ? 0 : +s);
 
 // x, y: hit position in target radii, centre 0,0, y up.
@@ -14,15 +24,16 @@ export const scoreValue = (s) => (s === "X" ? 10 : s === "M" || s == null ? 0 : 
 // The plotted point is the shaft's centre, so the score is read at the shaft's inner edge: half the shaft width in from
 // the centre. shaftMm comes from the archer's equipment log; without it the centre alone decides (a line still goes up).
 const EPS = 1e-9;
-export const scoreOf = (face, x, y, shaftMm = 0) => {
+export const scoreOf = (face, x, y, shaftMm = 0, innerTen = false) => {
   const n = rings(face), r = Math.max(0, Math.hypot(x, y) - (shaftMm > 0 ? shaftMm / 20 / faceRadiusCm(face) : 0));
   if (r > 1 + EPS) return "M";
-  if (r <= 0.5 / n + EPS) return "X";
-  return String(Math.max(11 - n, 11 - Math.ceil(r * n - EPS)));
+  if (r <= 0.5 / n + EPS) return innerTen ? "10" : "X";
+  const v = Math.max(11 - n, 11 - Math.ceil(r * n - EPS));
+  return String(innerTen && v === 10 ? 9 : v);
 };
 
-export const scoreKeys = (face) =>
-  ["X", "10", "9", "8", "7", "6", "5", "4", "3", "2", "1", "M"].filter((k) => k === "X" || k === "M" || +k >= 11 - rings(face));
+export const scoreKeys = (face, innerTen = false) =>
+  ["X", "10", "9", "8", "7", "6", "5", "4", "3", "2", "1", "M"].filter((k) => (k === "X" ? !innerTen : k === "M" || +k >= 11 - rings(face)));
 
 // An end may be shot at its own distance and face (else the session's), and may be a warm-up: warmup "face" (plotted,
 // not scored) or "bale" (a blank bale: only `shot`, the number of arrows, counts; anything plotted before stays hidden).
@@ -79,7 +90,7 @@ export const newSession = ({ athlete, setup, now = Date.now() }) => {
   return {
     schema: "racm.session.v1",
     session_id: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${tail}_${athlete.name.replace(/\s+/g, "").slice(0, 80)}`, // 120 at most, or uploads are refused
-    athlete: athlete.name, athlete_id: athlete.id, type: setup.type,
+    athlete: athlete.name, athlete_id: athlete.id, type: setup.type, ...(setup.bowType === "compound" && { discipline: "compound" }),
     start_ms: now, end_ms: null, tz_offset_min: -d.getTimezoneOffset(),
     context: {
       distance_m: Math.min(150, Math.max(1, Math.round(+setup.distance) || 70)), face: setup.face, arrows_per_end: Math.min(24, Math.max(setup.tuning ? 6 : 1, Math.round(+setup.perEnd) || 6)), // a test round needs three of each place: setup.place || "",
@@ -111,10 +122,12 @@ export const touchRole = ({ others, onFace, aimingMs }) => {
 // Returns {view} on success, or {view, refused: "double" | "full"} with nothing changed.
 export const record = (s, view, pick, hit, now = Date.now()) => {
   let e = s.ends[view], a = pick != null ? e.arrows[pick] : null;
+  if (s.match && (s.match.result || view < s.match.done)) return { view, refused: "locked" }; // the opponent has been seen
   if (!a) {
     const last = Math.max(0, ...s.ends.flatMap((x) => x.arrows.map((b) => b.plot_ms || 0)));
     if (now - last < 400) return { view, refused: "double" }; // two arrows are never recorded within half a second
-    if (e.arrows.length >= s.context.arrows_per_end) {
+    if (e.arrows.length >= (e.so ? 1 : s.context.arrows_per_end)) {
+      if (s.match) return { view, refused: "full" }; // a set is closed on purpose: that is when the opponent shows
       if (view < s.ends.length - 1 || s.tuning) return { view, refused: "full" }; // a test round is ended on purpose, so its change is noted
       s.ends.push(newEnd(s.ends.length + 1, e)); view = s.ends.length - 1; e = s.ends[view];
     }
@@ -130,6 +143,7 @@ export const record = (s, view, pick, hit, now = Date.now()) => {
 // Removes the last arrow of the session. Returns the end to show, or null when there was nothing to undo.
 export const undoLast = (s) => {
   const last = s.ends[s.ends.length - 1];
+  if (s.match && (s.match.result || s.ends.length - 1 < s.match.done || !last.arrows.length)) return null;
   if (!last.arrows.length) { // an empty end opened by a change of distance or face: undo takes the change back
     const before = s.ends[s.ends.length - 2];
     if (!before || (distanceOf(s, last) === distanceOf(s, before) && faceOf(s, last) === faceOf(s, before))) return null;
@@ -152,10 +166,7 @@ export const summary = (s) => {
   };
 };
 
-export const RING_FILL = ["#f7f3ea", "#f7f3ea", "#1b1b1b", "#1b1b1b", "#2e7fd8", "#2e7fd8", "#e2483d", "#e2483d", "#f2c40c", "#f2c40c"]; // ring 1 to 10
-// The scoring area's radius. A reduced face is only its inner rings: a 3-spot's single face is 20 cm across (6 to 10 of a
-// 40 cm), and the 80 cm reduced face is 48 cm across (5 to 10 of an 80 cm).
-export const faceRadiusCm = (face) => ({ "40s": 10, "80r": 24 })[face] ?? parseInt(face, 10) / 2;
+export const RING_FILL = ["#fff", "#fff", "#111", "#111", "#00b5e2", "#00b5e2", "#ef3340", "#ef3340", "#fbe122", "#fbe122"]; // ring 1 to 10 (Book 2: Pantone 107U, 032U, 306U)
 
 // Everything the printed scorecard shows: per-end and running totals, how often each score came up,
 // first half against second half, and the group's centre and size in cm on the real face.
@@ -193,7 +204,7 @@ export const finish = (s, id, now = Date.now()) => {
   return {
     id, athleteId: s.athlete_id, date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`,
     type: s.type, duration: String(Math.max(1, Math.round((s.end_ms - s.start_ms) / 60000))),
-    arrows: String(sum.arrows), ...(sum.warm && { warmup: String(sum.warm) }), distance: String((places(s)[0] || s).context.distance_m), round: "",
+    arrows: String(sum.arrows), ...(sum.warm && { warmup: String(sum.warm) }), distance: String((places(s)[0] || s).context.distance_m), round: s.match?.round || "",
     // A tuning test's arrows count as volume, but not as scores: it is shot to read the setup. So it carries no score and
     // is kept as `test`, not `range`, which every average, flag and plot reads.
     score: s.tuning || !sum.arrows ? "" : String(sum.total), outOf: s.tuning || !sum.arrows ? "" : String(sum.outOf),

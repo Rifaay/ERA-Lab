@@ -1,3 +1,6 @@
+import { points } from "../match";
+import { MatchResult } from "../MatchViews";
+import FaceRings from "../FaceRings";
 import { placeAt, shotCount, shotIn } from "../range";
 import { TuningVerdict } from "../TuningViews";
 import { useEffect, useRef, useState } from "react";
@@ -5,7 +8,7 @@ import { getAthletes, getSessions, deleteSession } from "../storage";
 import { signedIn, configured } from "../sync";
 import { linkOf, isExpired, isLinked, canInvite, createInvite, unlink, refreshInvites, liveOf, finishedOf, pullArchers, inviteUrl, whatsappUrl, mailUrl, watching, endArcherSession, removeArcherSession } from "../archer";
 import { qrImage } from "../qr";
-import { RING_FILL, rings, summary, scoreValue } from "../range";
+import { summary, scoreValue } from "../range";
 import EndStrip from "../EndStrip";
 import EndVideo from "../EndVideo";
 import SessionOverview, { PdfButton } from "../SessionOverview";
@@ -35,10 +38,10 @@ function CountUp({ value }) {
 
 function Face({ s: all }) {
   const s = placeAt(all); // the distance and face being shot now
-  const n = rings(s.context.face), ends = s.ends, last = ends.length - 1;
+  const ends = s.ends, last = ends.length - 1;
   return (
     <svg className="live-face" viewBox="-104 -104 208 208" aria-hidden="true">
-      {Array.from({ length: n }, (_, i) => <circle key={i} r={(100 * (n - i)) / n - 0.3} fill={RING_FILL[10 - n + i]} stroke={10 - n + i < 2 ? "#222" : 10 - n + i < 4 ? "#bbb" : "#111"} strokeWidth=".6" />)}
+      <FaceRings face={s.context.face} />
       {ends.flatMap((e, k) => e.arrows.filter((a) => a.x != null).map((a) => (
         <circle key={`${k}-${a.arrow}`} className={k === last ? "live-new" : undefined} cx={a.x * 100} cy={-a.y * 100} r={k === last ? 5 : 3.2} {...(a.kind === "bare" ? BARE_DOT : { fill: k === last ? "#00e0c6" : "#fff", fillOpacity: k === last ? 1 : 0.55, stroke: "#000", strokeWidth: k === last ? 1.4 : 0.7 })} />
       )))}
@@ -96,6 +99,7 @@ export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
         <span className="live-mini-total" dir="ltr"><CountUp value={sum.total} /><small> / {sum.outOf}</small></span>
         <span className="muted">{done ? l.finishedAt.replace("{t}", new Date(s.end_ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) : `${l.end.replace("{n}", cur.end)}${cur.warmup ? ` · ${tr.range.warm}` : ""} · ${ago(updated, l)}`}</span>
         {s.tuning && <span className="tn-tag">{tr.tuning.title}</span>}
+        {s.match && <span className="tn-tag" dir="ltr">{tr.match.match} {points(s).me}–{points(s).them}</span>}
         {!done && <EndStrip scores={cur.arrows.map((a) => a.score)} />}
       </button>
     );
@@ -159,6 +163,7 @@ function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, 
         </div>
       </article>}
       {live && s.tuning && <div className="card"><TuningVerdict tr={tr} s={s} /></div>}
+      {live && s.match && <MatchResult tr={tr} s={s} />}
       {(live || !s.tuning) && (all ? ends : ends.slice(0, 4)).map((e, i) => (
         <div key={e.end} className="card live-end-card">
           <div className={`live-end ${i ? "past" : ""}`}><span>{l.end.replace("{n}", e.end)}{e.warmup && ` · ${tr.range.warm}`}</span>{e.warmup !== "bale" && <EndStrip scores={e.arrows.map((a) => a.score)} />}<b dir="ltr">{e.warmup ? shotCount(e) : endTotal(e)}</b></div>

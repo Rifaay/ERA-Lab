@@ -1,4 +1,5 @@
-import { RING_FILL, rings } from "../range";
+import { MatchReport } from "../MatchViews";
+import FaceRings from "../FaceRings";
 import { groupOf, isoDay } from "../stats";
 import { findingText } from "../findingText";
 import { FAULTS } from "../clips";
@@ -21,10 +22,10 @@ function Delta({ now, before, digits = 2, unit = "", lowerIsBetter = false }) {
 }
 
 function Face({ st, main }) {
-  const n = rings(main.face), arrows = st.arrows.filter((a) => `${a.distance}|${a.face}` === main.key && a.x != null), g = groupOf(arrows);
+  const arrows = st.arrows.filter((a) => `${a.distance}|${a.face}` === main.key && a.x != null), g = groupOf(arrows);
   return (
     <svg viewBox="-108 -108 216 216" className="rd-face" dir="ltr" role="img" aria-label={`${arrows.length}`}>
-      {Array.from({ length: n }, (_, i) => <circle key={i} r={(100 * (n - i)) / n} fill={RING_FILL[10 - n + i]} stroke={10 - n + i < 2 ? "#222" : 10 - n + i < 4 ? "#bbb" : "#111"} strokeWidth=".6" />)}
+      <FaceRings face={main.face} />
       {arrows.map((a, i) => <circle key={i} cx={a.x * 100} cy={-a.y * 100} r="2.3" fill="#00e0c6" fillOpacity=".9" stroke="#000" strokeWidth=".7" />)}
       {g && ["#000", "#ff0"].map((c, i) => (
         <g key={c} stroke={c} strokeWidth={i ? 1.8 : 3.8} fill="none">
@@ -101,6 +102,8 @@ export default function ReportDoc({ d, athlete, tr, lang, show, coach, waCategor
           </>
         )}
       </section>
+
+      <MatchReport tr={tr} lang={lang} sessions={st.sessions} />
 
       {has("points") && p?.lost > 0 && (
         <section className="rd-sec">

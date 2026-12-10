@@ -136,6 +136,16 @@ const text = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
 const cleanChanges = (list) => (Array.isArray(list) ? list : []).filter((c) => Object.hasOwn(CHANGES, c?.fix) && CHANGES[c.fix].dirs.includes(c.dir)).slice(0, 6)
   .map((c) => ({ fix: c.fix, dir: c.dir, amount: num(c.amount, 0, 1000), note: text(c.note, 200) }));
 const SCORES = new Set(["X", "M", "10", "9", "8", "7", "6", "5", "4", "3", "2", "1"]);
+// The opponent's planned arrows stay on the archer's phone: the coach gets what has been revealed.
+const cleanMatch = (m) => ({
+  format: m.format === "total" ? "total" : "set", opponent: m.opponent === "person" ? "person" : "cpu",
+  name: text(m.name, 80), round: text(m.round, 12), event: text(m.event, 120),
+  ...(["warm", "mirror", "even", "tough"].includes(m.level) && { level: m.level }),
+  ...(["club", "national", "elite"].includes(m.preset) && { preset: m.preset }),
+  done: Math.round(num(m.done, 0, 5) ?? 0), result: m.result === "won" || m.result === "lost" ? m.result : null,
+  opp: (Array.isArray(m.opp) ? m.opp : []).slice(0, 5).map((o) => ({ total: Math.round(num(o?.total, 0, 30) ?? 0) })),
+  ...(m.shootoff && { shootoff: { mine: SCORES.has(String(m.shootoff.mine)) ? String(m.shootoff.mine) : "M", theirs: SCORES.has(String(m.shootoff.theirs)) ? String(m.shootoff.theirs) : "M" } }),
+});
 export const cleanSession = (d, athlete) => {
   if (!d || d.schema !== "racm.session.v1" || !Array.isArray(d.ends) || d.ends.length > 80 || typeof d.context !== "object" || !d.context) return null;
   if (typeof d.session_id !== "string" || !d.session_id || d.session_id.length > 120 || !Number.isFinite(d.start_ms)) return null;
@@ -158,6 +168,7 @@ export const cleanSession = (d, athlete) => {
       ...(FACES.includes(e?.face) && { face: e.face }),
       ...((e?.warmup === "face" || e?.warmup === "bale") && { warmup: e.warmup }),
       ...(e?.warmup === "bale" && { shot: Math.round(num(e.shot, 0, 999) ?? 0) }),
+      ...(d.match && e?.so === true && { so: true }),
       arrows: (Array.isArray(e?.arrows) ? e.arrows : []).slice(0, 24).map((a, j) => {
         const x = num(a?.x, -1.08, 1.08), y = num(a?.y, -1.08, 1.08), spot = num(a?.spot, 0, 2);
         return {
@@ -168,6 +179,8 @@ export const cleanSession = (d, athlete) => {
       }),
     })),
     post: { rating: num(post.rating, 1, 10), effort: num(post.effort, 1, 10), ...Object.fromEntries(PULSE.map((k) => [k, num(post[k], 1, 5)])) }, coach_notes: text(d.coach_notes, 1000),
+    ...(d.discipline === "compound" && { discipline: "compound" }),
+    ...(d.match && typeof d.match === "object" && { match: cleanMatch(d.match) }),
     ...(d.tuning && typeof d.tuning === "object" && { tuning: { hand: d.tuning.hand === "left" ? "left" : "right", bow: d.tuning.bow === "barebow" ? "barebow" : "recurve", plunger: text(d.tuning.plunger, 40), point: text(d.tuning.point, 40), nock: text(d.tuning.nock, 40) } }),
   };
 };

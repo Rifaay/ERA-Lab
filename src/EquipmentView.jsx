@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { gearOf, saveGear, legacyGear, SHAFTS, gearLine } from "./gear";
 
-const BLANK = { bow: "", drawWeight: "", drawLength: "", arrows: "", shaftMm: "", arrowCount: "", notes: "" };
+const BLANK = { bowType: "", bow: "", drawWeight: "", drawLength: "", arrows: "", shaftMm: "", arrowCount: "", notes: "" };
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 
 // The equipment log of one archer: the current setup, a way to change it (new setup or fix a mistake) and the history.
@@ -25,7 +25,7 @@ export default function EquipmentView({ tr, lang, athleteId, onSaved }) {
     saveGear(athleteId, form, mode); setMode(null); setMsg(q.saved); setTick((n) => n + 1); onSaved?.();
   };
   const rows = cur && [
-    [q.bow, cur.bow], [q.drawWeight, cur.drawWeight && `${cur.drawWeight} ${q.lb}`], [q.drawLength, cur.drawLength && `${cur.drawLength} ${q.in}`],
+    [q.bowType, cur.bowType === "compound" ? q.compound : q.notCompound], [q.bow, cur.bow], [q.drawWeight, cur.drawWeight && `${cur.drawWeight} ${q.lb}`], [q.drawLength, cur.drawLength && `${cur.drawLength} ${q.in}`],
     [q.arrows, cur.arrows], [q.shaft, cur.shaftMm ? `${cur.shaftMm} ${q.mm}` : q.shaftNone], [q.arrowCount, cur.arrowCount], [q.notes, cur.notes], [q.since, cur.from && day(cur.from)],
   ].filter(([, v]) => v);
 
@@ -40,6 +40,13 @@ export default function EquipmentView({ tr, lang, athleteId, onSaved }) {
   if (mode) return (
     <form className="eq form" onSubmit={save}>
       {!cur && legacy && <p className="muted">{q.legacy}</p>}
+      <div>
+        <label>{q.bowType}</label>
+        <div className="rg-chips" role="radiogroup" aria-label={q.bowType}>
+          {[["", q.notCompound], ["compound", q.compound]].map(([k, text]) => <button key={k} type="button" role="radio" aria-checked={form.bowType === k} className={`chip ${form.bowType === k ? "active" : ""}`} onClick={() => set("bowType", k)}>{text}</button>)}
+        </div>
+        <p className="muted eq-help">{q.bowTypeHelp}</p>
+      </div>
       <label>{q.bow}<input value={form.bow} onChange={(e) => set("bow", e.target.value)} /></label>
       <div className="form-row">
         <label>{q.drawWeight}<input inputMode="decimal" value={form.drawWeight} onChange={(e) => set("drawWeight", e.target.value)} /></label>

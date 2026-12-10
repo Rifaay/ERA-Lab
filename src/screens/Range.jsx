@@ -1,6 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import EquipmentView from "../EquipmentView";
+import FaceRings from "../FaceRings";
+import { MatchSetup, MatchBar, matchChoice } from "../MatchViews";
+import { newMatch, finishSet, shootOff, PER } from "../match";
 import { gearSetup, currentGear } from "../gear";
 import { getAthletes, getRange, saveRange, saveSession, getReviews, saveReview, uid, getPlans } from "../storage";
 import { dayFilled } from "../plan";
@@ -13,7 +16,7 @@ import QuickTag from "../QuickTag";
 import { useApp } from "../context";
 import { ringOf } from "../insights";
 import Icon from "../icons";
-import { FACES, RING_FILL, rings, spotsOf, scoreOf, faceRadiusCm, loupeAt, touchRole,scoreKeys, scoreValue, newSession, newEnd, faceOf, distanceOf, scoredEnds, places, placeAt, setPlace, setWarmup, addBale, shotCount, record, undoLast, summary, finish, shotIn } from "../range";
+import { FACES, RING_FILL, rings, spotsOf, scoreOf, faceRadiusCm, spotAt, innerTenFor, loupeAt, touchRole,scoreKeys, scoreValue, newSession, newEnd, faceOf, distanceOf, scoredEnds, places, placeAt, setPlace, setWarmup, addBale, shotCount, record, undoLast, summary, finish, shotIn } from "../range";
 import Scorecard from "./Scorecard";
 import { scorecardFile } from "../scorecardFile";
 import SessionOverview, { PdfButton } from "../SessionOverview";
@@ -75,7 +78,7 @@ function FaceMark({ face }) {
   const n = rings(face), spots = spotsOf(face);
   return (
     <svg viewBox="-12 -12 24 24" aria-hidden="true">
-      {(spots > 1 ? [-8, 0, 8] : [0]).map((y) => Array.from({ length: n }, (_, i) => <circle key={`${y} ${i}`} cy={y} r={(spots > 1 ? 3.8 : 11.5) * (n - i) / n} fill={RING_FILL[10 - n + i]} />))}
+      {Array.from({ length: spots }, (_, k) => spotAt(face, k)).map(([x, y]) => Array.from({ length: n }, (_, i) => <circle key={`${x} ${y} ${i}`} cx={x * 0.037} cy={y * 0.037} r={(spots > 1 ? 3.8 : 11.5) * (n - i) / n} fill={RING_FILL[10 - n + i]} stroke={i ? undefined : "#111"} strokeWidth=".5" />))}
     </svg>
   );
 }
@@ -113,15 +116,18 @@ function Pick({ values, value, onChange, max, other }) {
 
 // Press, slide, lift. A fingertip covers about three rings on a phone, so the loupe shows the spot under the finger at 3x.
 // Only a touch that starts on the face plots: one that starts on the white around it scrolls the page as usual.
-const GAP = 220; // 3-spot: centre to centre, in the same units as a spot's radius (100)
 const ON_FACE = 1.04; // a little past the edge, for a finger on the outer line
 export const FACE_ZOOM = 4; // the most the face zooms in with two fingers
-function Target({ face, label, zoomOut, arrows, pick, shaftMm, onHit }) {
+function Target({ face, label, zoomOut, arrows, pick, shaftMm, innerTen, onHit }) {
   const ref = useRef(null);
   const [aim, setAim] = useState(null);
-  const [view, setView] = useState({ k: 1, x: 0, y: 0 }); // two-finger zoom: how far in, and the centre shown
+  const [zoomed, setView] = useState(null); // two-finger zoom: how far in, and the centre shown
   const fingers = useRef(new Map()), pinch = useRef(null), aiming = useRef(null); // aiming: {id, since} of the plotting finger
-  const n = rings(face), spots = spotsOf(face);
+  const spots = spotsOf(face);
+  const spot = (k) => spotAt(face, k), all = Array.from({ length: spots }, (_, k) => spot(k));
+  const bx = Math.min(...all.map((p) => p[0])) - 110, by = Math.min(...all.map((p) => p[1])) - 110; // the whole face, in drawing units
+  const W = Math.max(...all.map((p) => p[0])) + 110 - bx, H = Math.max(...all.map((p) => p[1])) + 110 - by;
+  const home = { k: 1, x: bx + W / 2, y: by + H / 2 }, view = zoomed || home;
   // The cross opens on the arrow itself: with a shaft width set, the gap and the ring are the shaft's size on this face
   // (target radius = 100 units); without one, the cross is the size it always was, a little smaller.
   const shaftR = shaftMm > 0 ? (shaftMm / 20 / faceRadiusCm(face)) * 100 : 0;
@@ -130,9 +136,6 @@ function Target({ face, label, zoomOut, arrows, pick, shaftMm, onHit }) {
   // shaft. The core is what scores: it touches a line, the higher zone counts.
   const coreR = Math.max(shaftR, 0.8 / view.k);
   const Z = 15 / view.k; // the loupe always shows 3× what the screen shows, however far the face is zoomed
-  const top = -(spots - 1) * GAP / 2; // centre of the first spot
-  const spotY = (k) => top + k * GAP;
-  const W = 220, H = 220 + (spots - 1) * GAP, bx = -110, by = top - 110; // the whole face, in drawing units
   const vb = (v) => { const w = W / v.k, h = H / v.k; return [v.x - w / 2, v.y - h / 2, w, h]; };
   const fit = (v) => { const k = Math.min(FACE_ZOOM, Math.max(1, v.k)), w = W / k / 2, h = H / k / 2;
     return { k, x: Math.min(bx + W - w, Math.max(bx + w, v.x)), y: Math.min(by + H - h, Math.max(by + h, v.y)) }; };
@@ -142,8 +145,8 @@ function Target({ face, label, zoomOut, arrows, pick, shaftMm, onHit }) {
     const svg = ref.current, pt = svg.createSVGPoint();
     pt.x = clientX; pt.y = clientY;
     const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-    const k = Math.max(0, Math.min(spots - 1, Math.round((p.y - top) / GAP)));
-    return { k, x: p.x / 100, y: -(p.y - spotY(k)) / 100 };
+    const far = all.map(([x, y]) => Math.hypot(p.x - x, p.y - y)), k = far.indexOf(Math.min(...far));
+    return { k, x: (p.x - spot(k)[0]) / 100, y: -(p.y - spot(k)[1]) / 100 };
   };
   const onFace = (clientX, clientY) => { const q = local(clientX, clientY); return Math.hypot(q.x, q.y) <= ON_FACE; };
   const at = (ev) => {
@@ -195,32 +198,30 @@ function Target({ face, label, zoomOut, arrows, pick, shaftMm, onHit }) {
     lift(ev);
     if (!aim || aiming.current?.id !== ev.pointerId) return;
     const p = at(ev), x = +p.x.toFixed(4), y = +p.y.toFixed(4);
-    aiming.current = null; setAim(null); onHit({ x, y, score: scoreOf(face, x, y, shaftMm), ...(spots > 1 && { spot: p.k }) });
+    aiming.current = null; setAim(null); onHit({ x, y, score: scoreOf(face, x, y, shaftMm, innerTen), ...(spots > 1 && { spot: p.k }) });
   };
   const cancel = (ev) => { lift(ev); if (aiming.current?.id === ev.pointerId) { aiming.current = null; setAim(null); } };
 
-  const rest = (a) => spotY(spots > 1 ? (a.spot ?? 1) : 0); // older 3-spot arrows have no spot: the middle one
+  const rest = (a) => spot(spots > 1 ? (a.spot ?? 1) : 0); // older 3-spot arrows have no spot: the middle one
+  const cx = aim ? spot(aim.k)[0] + aim.x * 100 : 0, cy = aim ? spot(aim.k)[1] - aim.y * 100 : 0;
   const drawing = (
     <>
       {Array.from({ length: spots }, (_, k) => (
-        <g key={k} transform={`translate(0 ${spotY(k)})`}>
-          {Array.from({ length: n }, (_, i) => <circle key={i} r={(100 * (n - i)) / n - 0.3} fill={RING_FILL[10 - n + i]} stroke={10 - n + i < 2 ? "#222" : 10 - n + i < 4 ? "#bbb" : "#111"} strokeWidth=".6" />)}
-          <circle r={50 / n - 0.2} fill="none" stroke="#111" strokeWidth=".4" />
-          <line x1="-3" x2="3" stroke="#111" strokeWidth=".5" /><line y1="-3" y2="3" stroke="#111" strokeWidth=".5" />
+        <g key={k} transform={`translate(${spot(k)[0]} ${spot(k)[1]})`}>
+          <FaceRings face={face} minLine={0.45 / view.k} />
         </g>
       ))}
       {arrows.map((a, i) => (a.x == null || (aim && i === pick) ? null : (
         <g key={i}>
-          {i === pick && <circle cx={a.x * 100} cy={rest(a) - a.y * 100} r={5 / view.k} fill="none" stroke="#00e0c6" strokeWidth={1.2 / view.k} />}
-          <circle cx={a.x * 100} cy={rest(a) - a.y * 100} r={Math.max(shaftR, 2.4 / view.k)} {...(a.kind === "bare" ? { fill: "#fff", fillOpacity: 0.35, stroke: "#e0007a", strokeWidth: 0.7 / view.k } : { fill: "#00e0c6", fillOpacity: 0.5, stroke: "#000", strokeWidth: 0.35 / view.k })} />
-          <circle cx={a.x * 100} cy={rest(a) - a.y * 100} r={coreR} fill="#000" />
-          <text x={a.x * 100 + 5 / view.k} y={rest(a) - a.y * 100 - 5 / view.k} fontSize={8 / Math.sqrt(view.k)} fill="#000" fontFamily="monospace">{a.no ?? a.arrow}</text>
+          {i === pick && <circle cx={rest(a)[0] + a.x * 100} cy={rest(a)[1] - a.y * 100} r={5 / view.k} fill="none" stroke="#00e0c6" strokeWidth={1.2 / view.k} />}
+          <circle cx={rest(a)[0] + a.x * 100} cy={rest(a)[1] - a.y * 100} r={Math.max(shaftR, 2.4 / view.k)} {...(a.kind === "bare" ? { fill: "#fff", fillOpacity: 0.35, stroke: "#e0007a", strokeWidth: 0.7 / view.k } : { fill: "#00e0c6", fillOpacity: 0.5, stroke: "#000", strokeWidth: 0.35 / view.k })} />
+          <circle cx={rest(a)[0] + a.x * 100} cy={rest(a)[1] - a.y * 100} r={coreR} fill="#000" />
+          <text x={rest(a)[0] + a.x * 100 + 5 / view.k} y={rest(a)[1] - a.y * 100 - 5 / view.k} fontSize={8 / Math.sqrt(view.k)} fill="#000" fontFamily="monospace">{a.no ?? a.arrow}</text>
         </g>
       )))}
-      {aim && <><circle cx={aim.x * 100} cy={spotY(aim.k) - aim.y * 100} r={1.8 / view.k} fill="none" stroke="#f2c40c" strokeWidth={1.1 / view.k} /><circle cx={aim.x * 100} cy={spotY(aim.k) - aim.y * 100} r={2.7 / view.k} fill="none" stroke="#000" strokeWidth={0.6 / view.k} /></>}
+      {aim && <><circle cx={cx} cy={cy} r={1.8 / view.k} fill="none" stroke="#f2c40c" strokeWidth={1.1 / view.k} /><circle cx={cx} cy={cy} r={2.7 / view.k} fill="none" stroke="#000" strokeWidth={0.6 / view.k} /></>}
     </>
   );
-  const cx = aim ? aim.x * 100 : 0, cy = aim ? spotY(aim.k) - aim.y * 100 : 0;
   const cross = (w, c) => (
     <g stroke={c} strokeWidth={w}>
       <line x1={cx - Z} x2={cx - g} y1={cy} y2={cy} /><line x1={cx + g} x2={cx + Z} y1={cy} y2={cy} />
@@ -231,12 +232,12 @@ function Target({ face, label, zoomOut, arrows, pick, shaftMm, onHit }) {
   return (
     <div className={`rg-target ${spots > 1 ? "spots" : ""}`} dir="ltr">
       <p className="rg-face">{label}</p>
-      <svg ref={ref} viewBox={view.k === 1 ? `${bx} ${by} ${W} ${H}` : vb(view).join(" ")} role="img" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}>{drawing}</svg>
-      {view.k > 1 && <button type="button" className="rg-zoom" onClick={() => setView({ k: 1, x: 0, y: 0 })} aria-label={zoomOut}>{view.k.toFixed(1).replace(/\.0$/, "")}×</button>}
+      <svg ref={ref} viewBox={vb(view).join(" ")} role="img" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}>{drawing}</svg>
+      {view.k > 1 && <button type="button" className="rg-zoom" onClick={() => setView(null)} aria-label={zoomOut}>{view.k.toFixed(1).replace(/\.0$/, "")}×</button>}
       {aim && (
         <svg className="rg-loupe" style={{ left: aim.lx, top: aim.ly, width: aim.size }} viewBox={`${cx - Z} ${cy - Z} ${2 * Z} ${2 * Z}`} aria-hidden="true">
           {drawing}{shaftR > 0 && <circle cx={cx} cy={cy} r={g} fill="none" stroke="#000" strokeWidth={0.25 / view.k} />}{cross(0.7 / view.k, "#000")}{cross(0.3 / view.k, "#fff")}
-          <text x={cx} y={cy + Z - 3 / view.k} fontSize={5.5 / view.k} fontWeight="700" textAnchor="middle" fill="#f2c40c" stroke="#000" strokeWidth={0.5 / view.k} paintOrder="stroke" fontFamily="monospace">{scoreOf(face, aim.x, aim.y, shaftMm)}</text>
+          <text x={cx} y={cy + Z - 3 / view.k} fontSize={5.5 / view.k} fontWeight="700" textAnchor="middle" fill="#f2c40c" stroke="#000" strokeWidth={0.5 / view.k} paintOrder="stroke" fontFamily="monospace">{scoreOf(face, aim.x, aim.y, shaftMm, innerTen)}</text>
         </svg>
       )}
     </div>
@@ -289,10 +290,12 @@ export default function Range({ tr, lang, selectedId }) {
   };
 
   const start = () => {
-    const s = newSession({ athlete, setup: { ...setup, ...gearSetup(currentGear(athlete.id)) } }); // the equipment log, not the form
+    const match = setup.match && !setup.tuning;
+    const s = newSession({ athlete, setup: { ...setup, ...gearSetup(currentGear(athlete.id)), ...(match && { perEnd: String(PER), type: "Competition" }) } }); // the equipment log, not the form
+    if (match) s.match = newMatch({ ...matchChoice(athlete, setup), face: s.context.face, shaft: s.equipment.shaft_mm || 0, discipline: s.discipline });
     const store = getRange();
     // a tuning test is shot close up on a small face: that distance and face aren't the archer's usual ones
-    const kept = (k) => (setup.tuning && (k === "distance" || k === "face" || k === "perEnd") ? store.setups?.[athlete.id]?.[k] ?? BLANK[k] : setup[k]);
+    const kept = (k) => ((setup.tuning && (k === "distance" || k === "face" || k === "perEnd")) || (match && (k === "perEnd" || k === "type")) ? store.setups?.[athlete.id]?.[k] ?? BLANK[k] : setup[k]);
     saveRange({ live: s, setups: { ...store.setups, [athlete.id]: Object.fromEntries(KEPT.map((k) => [k, kept(k)])) } });
     setLive(s); setView(0); setPick(null); setSavedEntry(null); setStep("range");
   };
@@ -303,7 +306,7 @@ export default function Range({ tr, lang, selectedId }) {
       if (!o.refused) o.linked = linkClip(s, o.view, pick != null ? pick : s.ends[o.view].arrows.length - 1);
       return o;
     });
-    if (out.refused) { say(out.refused === "double" ? r.refusedDouble : live.tuning ? tr.tuning.roundFull : r.refusedFull); return; }
+    if (out.refused) { say(out.refused === "double" ? r.refusedDouble : out.refused === "locked" ? tr.match.locked : live.match ? tr.match.setFull : live.tuning ? tr.tuning.roundFull : r.refusedFull); return; }
     setView(out.view); setPick(null); navigator.vibrate?.(30);
     if (out.linked) { setTagId(out.linked); say(r.clipLinked); }
   };
@@ -314,7 +317,7 @@ export default function Range({ tr, lang, selectedId }) {
   };
   const nextEnd = () => {
     if (view < live.ends.length - 1) setView(view + 1);
-    else if (shotCount(live.ends[view]) || live.ends[view].warmup) { change((s) => { s.ends.push(newEnd(s.ends.length + 1, s.ends[view])); }); setView(view + 1); }
+    else if (!live.match && (shotCount(live.ends[view]) || live.ends[view].warmup)) { change((s) => { s.ends.push(newEnd(s.ends.length + 1, s.ends[view])); }); setView(view + 1); }
     setPick(null);
   };
   const save = () => {
@@ -368,15 +371,20 @@ export default function Range({ tr, lang, selectedId }) {
     <div className="screen rg-setup-screen" key={step}>
       {header}
       {!archer && <div className="rg-who-wrap"><label className="rg-who-label">{r.who}</label><Who label={r.who} selectedId={selectedId} onPick={setSelectedId} /></div>}
+      {!setup.tuning && (
+        <div className="seg rg-mode" role="radiogroup" aria-label={tr.match.mode}>
+          {[[false, tr.match.session], [true, tr.match.match]].map(([k, label]) => <button key={label} type="button" role="radio" aria-checked={Boolean(setup.match) === k} className={Boolean(setup.match) === k ? "active" : ""} onClick={() => set("match", k)}>{label}</button>)}
+        </div>
+      )}
       <div className="card">
         <div className="form rg-setup">
           <div><label>{r.distance}</label><Pick values={["18", "30", "50", "70", "90"]} value={setup.distance} onChange={(v) => set("distance", v)} max={150} other={r.other} /></div>
           <div><label>{r.face}</label><Choice className="rg-faces" values={FACES} names={FACES.map((f) => r.faces[f])} labels={FACES.map((f) => <><FaceMark face={f} /><small>{r.faceShort[f]}</small></>)} value={setup.face} onChange={(v) => v && set("face", v)} /></div>
-          <div><label>{r.perEnd}</label><Pick values={["3", "6"]} value={setup.perEnd} onChange={(v) => set("perEnd", v)} max={24} other={r.other} /></div>
+          {!(setup.match && !setup.tuning) && <div><label>{r.perEnd}</label><Pick values={["3", "6"]} value={setup.perEnd} onChange={(v) => set("perEnd", v)} max={24} other={r.other} /></div>}
         </div>
       </div>
 
-      <TuningSetup tr={tr} setup={setup} set={set} athlete={athlete} />
+      {setup.match && !setup.tuning ? <MatchSetup tr={tr} athlete={athlete} setup={setup} set={set} /> : <TuningSetup tr={tr} setup={setup} set={set} athlete={athlete} />}
 
       <details className="card rg-fold">
         <summary>{r.checkIn}</summary>
@@ -415,7 +423,7 @@ export default function Range({ tr, lang, selectedId }) {
 
       <div className="rg-startbar">
         <p>{same && <b>{r.sameAsLast} · </b>}{fill(r.setupLine, { d: setup.distance, face: r.faceShort[setup.face] || setup.face, n: setup.perEnd, type: tr.session.types[TYPES.indexOf(setup.type)] || setup.type })}</p>
-        <button className="btn-primary rg-wide" onClick={start}>{r.start}</button>
+        <button className="btn-primary rg-wide" onClick={start}>{setup.match && !setup.tuning ? tr.match.start : r.start}</button>
       </div>
     </div>
   );
@@ -466,12 +474,12 @@ export default function Range({ tr, lang, selectedId }) {
             <div className="rg-end head"><span>{r.end}</span>{Array.from({ length: per }, (_, i) => <span key={i}>{i + 1}</span>)}<span>{r.sum}</span></div>
             {live.ends.filter((x) => shotCount(x) || x.arrows.length).map((x) => (
               // An end is cleared, not removed: the ends after it keep their numbers, so linked clips stay right
-              <SwipeRow key={x.end} label={tr.results.del} onDelete={() => { if (!window.confirm(fill(r.confirmEnd, { n: x.end }))) return false; change((s) => { const y = s.ends.find((z) => z.end === x.end); y.arrows = []; setWarmup(y, null); }); }}>
+              <SwipeRow key={x.end} label={tr.results.del} onDelete={() => { if (live.match || !window.confirm(fill(r.confirmEnd, { n: x.end }))) return false; change((s) => { const y = s.ends.find((z) => z.end === x.end); y.arrows = []; setWarmup(y, null); }); }}>
                 <div className={`rg-end ${x.warmup ? "warm" : ""}`} title={x.warmup ? r.warm : undefined}><span>{x.end}</span>{Array.from({ length: per }, (_, i) => <span key={i}>{x.arrows[i]?.score ?? ""}</span>)}<b>{x.warmup ? `${r.warmShort} ${shotCount(x)}` : endSum(x)}</b></div>
               </SwipeRow>
             ))}
           </div>
-          <p className="muted swipe-hint">{r.swipeEnd}</p>
+          {!live.match && <p className="muted swipe-hint">{r.swipeEnd}</p>}
         </div>
         <div className="card">
           <h3>{r.after}</h3>
@@ -497,9 +505,12 @@ export default function Range({ tr, lang, selectedId }) {
       <h2 className="sr-only">{r.title}</h2>
       <div className="rg-board">
         <div className="rg-top">
+          {live.match && <MatchBar tr={tr} s={live} onSave={() => setStep("review")}
+            onFinish={(theirs) => { setView(change((s) => { finishSet(s, theirs); return s.ends.length - 1; })); setPick(null); }}
+            onShootOff={(opts) => { const out = change((s) => shootOff(s, opts)); setView(getRange().live.ends.length - 1); return out; }} />}
           <div className="rg-endbar">
             <button aria-label={r.prevEnd} disabled={view === 0} onClick={() => { setView(view - 1); setPick(null); }}><Icon name="prev" /></button>
-            <b>{r.end} {e.end}</b>
+            <b>{e.so ? tr.match.shootOff : live.match ? `${tr.match.set} ${e.end}` : `${r.end} ${e.end}`}</b>
             <button aria-label={r.nextEnd} onClick={nextEnd}><Icon name="next" /></button>
             <span className="rg-tot">{e.warmup ? <em>{r.warmShort}</em> : endSum(e)}<small>{r.total} {scoredEnds(live).reduce((t, x) => t + endSum(x), 0)}</small></span>
           </div>
@@ -508,7 +519,7 @@ export default function Range({ tr, lang, selectedId }) {
               <button key={i} type="button" className={`rg-arrow ${a.score == null ? "ring-none" : `ring-${ringOf(a.score)}`} ${i === pick ? "on" : ""}`} aria-pressed={i === pick} aria-label={`${r.end} ${e.end}, A${a.arrow}: ${a.score ?? ""}`} onClick={() => setPick(pick === i ? null : i)}>{a.score ?? "·"}</button>
             ))}
           </div>
-          {!live.tuning && (
+          {!live.tuning && !live.match && (
             <div className="rg-ctl">
               <button type="button" className="chip" aria-expanded={placeOpen} disabled={view < live.ends.length - 1} onClick={() => setPlaceOpen(!placeOpen)}>{dist} {tr.common.m} · {r.faceShort[face]} <Icon name="down" size={14} /></button>
               <label className="rg-warm"><input type="checkbox" checked={Boolean(e.warmup)} onChange={(ev) => (ev.target.checked ? setAskWarm(true) : warm(null))} />{r.warm}</label>
@@ -525,7 +536,9 @@ export default function Range({ tr, lang, selectedId }) {
           {/* "how": only the press-and-slide instruction, which a short phone drops once the first arrow is in */}
           <p hidden={bale} className={`rg-hint ${pick == null && e.arrows.length < per && live.ends.some((x) => x.arrows.length) ? "how" : ""}`} role="status">
             {pick != null ? fill(r.hintPicked, { n: e.arrows[pick].arrow })
-              : e.arrows.length >= per ? (live.tuning ? tr.tuning.roundFull : fill(r.hintFull, { n: e.end, m: e.end + 1 }))
+              : live.match && (view < live.match.done || live.match.result) ? tr.match.locked
+              : e.so ? tr.match.soHint
+              : e.arrows.length >= per ? (live.match ? tr.match.setFull : live.tuning ? tr.tuning.roundFull : fill(r.hintFull, { n: e.end, m: e.end + 1 }))
               : fill(r.hintPlot, { n: e.arrows.length + 1, per })}
           </p>
           {live.tuning && <ShaftPicker tr={tr} s={live} end={e} picked={pick != null ? e.arrows[pick] : null}
@@ -538,7 +551,7 @@ export default function Range({ tr, lang, selectedId }) {
               <p role="status"><b>{e.shot || 0}</b><span>{r.baleShot}</span></p>
               <div>{[1, per].map((n, i) => <button key={i} type="button" className="chip" aria-label={fill(r.baleAdd, { n })} onClick={() => { change((s) => addBale(s.ends[view], n)); navigator.vibrate?.(20); }}>+{n}</button>)}</div>
             </div>
-          ) : <Target face={face} label={r.faces[face] || face} zoomOut={r.zoomOut} arrows={e.arrows} pick={pick} shaftMm={live.equipment?.shaft_mm || 0} onHit={hit} />}
+          ) : <Target face={face} label={r.faces[face] || face} zoomOut={r.zoomOut} arrows={e.arrows} pick={pick} shaftMm={live.equipment?.shaft_mm || 0} innerTen={innerTenFor(live, face)} onHit={hit} />}
         </div>
         <div className="rg-side">
           {live.pendingClip && (
@@ -596,7 +609,7 @@ export default function Range({ tr, lang, selectedId }) {
               {k === "chat" && <ChatSheet inline lang={lang} tr={tr} me="archer" name={tr.live.fromCoach} chat={chat} presets={tr.live.archerPresets} />}
               {k === "more" && (<>
               <label>{r.scoreOnly}</label>
-              <div className="rg-pad">{scoreKeys(face).map((k) => <button key={k} className="btn-ghost" onClick={() => { hit({ score: k }); setFolds({ ...folds, more: false }); }}>{k}</button>)}</div>
+              <div className="rg-pad">{scoreKeys(face, innerTenFor(live, face)).map((k) => <button key={k} className="btn-ghost" onClick={() => { hit({ score: k }); setFolds({ ...folds, more: false }); }}>{k}</button>)}</div>
               <button className="btn-primary rg-wide" onClick={() => setStep("review")}>{r.finish}</button>
               <button className="btn-ghost danger rg-wide" onClick={() => { discard(); }}>{r.discard}</button>
             </>)}

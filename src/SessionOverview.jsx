@@ -1,4 +1,5 @@
 // How a range session went, on one screen. The same component, drawn off screen at A4 width, is the PDF.
+import { MatchResult } from "./MatchViews";
 import "./overview.css";
 import { useState } from "react";
 import { flushSync } from "react-dom";
@@ -56,6 +57,8 @@ export default function SessionOverview({ s, tr, lang, print = false }) {
         <div><small>{o.title}</small><b>{s.athlete}</b></div>
         <span>{new Date(s.start_ms).toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "long", year: "numeric" })} · {tr.session.types[TYPES.indexOf(s.type)] ?? s.type}</span>
       </header>
+
+      {s.match && <MatchResult tr={tr} s={s} />}
 
       {s.tuning ? <div className="so-block"><TuningVerdict tr={tr} s={s} /></div> : (
         <div className="so-tiles">

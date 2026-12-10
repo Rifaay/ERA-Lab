@@ -26,7 +26,8 @@ export default function ArcherResults({ tr, lang, selectedId }) {
   const d = DAYS[span];
   const pick = (from, to) => all.filter((s) => s.range.start_ms >= from && s.range.start_ms < to);
   const cur = d ? pick(now - d * 864e5, now + 1) : all, prev = d ? pick(now - 2 * d * 864e5, now - d * 864e5) : [];
-  const sum = (list) => { const arrows = list.flatMap((s) => s.range.ends); return summary({ ends: arrows }); };
+  // the average is training only (matches have their own); arrows shot count both
+  const sum = (list) => ({ ...summary({ ends: list.filter((s) => !s.range.match).flatMap((s) => s.range.ends) }), arrows: summary({ ends: list.flatMap((s) => s.range.ends) }).arrows });
   const a = sum(cur), b = sum(prev), diff = a.avg != null && b.avg != null ? a.avg - b.avg : null;
   const remove = async (s, ask = x.confirmDel) => {
     if (!window.confirm(ask)) return false;

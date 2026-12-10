@@ -176,3 +176,10 @@ test("a numbered set: each arrow takes the next number not yet shot in the end",
   record(s, 0, null, { score: "9" }, start + 60000);
   assert.deepEqual(s.ends[0].arrows.map((a) => a.no), [1, 3, 2]);
 });
+
+test("a compound bow in the equipment log marks the session, so only the inner ten scores 10 indoors", async () => {
+  const { innerTenFor } = await import("./range.js");
+  const make = (bowType) => newSession({ athlete: { id: "a", name: "A" }, setup: { ...setup, bowType }, now: 0 });
+  assert.deepEqual([make("compound").discipline, make("").discipline], ["compound", undefined]);
+  assert.deepEqual([innerTenFor(make("compound"), "40"), innerTenFor(make("compound"), "122"), innerTenFor(make(""), "40")], [true, false, false]);
+});

@@ -186,3 +186,14 @@ test("a session from an archer's phone keeps warm-ups, per-end distance and face
   assert.deepEqual([out.ends[1].distance_m, out.ends[1].face, out.ends[1].arrows[0].no, out.equipment.arrow_count], [18, "40", 7, 12]);
   assert.deepEqual([out.ends[2].face, out.ends[2].warmup], [undefined, undefined]);
 });
+
+test("a match from an archer's phone: the revealed sets travel, the opponent's unshot arrows do not", async () => {
+  const { cleanSession } = await import("./archer.js");
+  const out = cleanSession({
+    schema: "racm.session.v1", session_id: "m", start_ms: 1, context: { distance_m: 18, face: "40t" }, discipline: "compound",
+    match: { format: "total", opponent: "cpu", level: "even", done: 1, result: "x", opp: [{ total: 99, arrows: [1] }], planned: [{}], soPlanned: [{}] },
+    ends: [{ arrows: [] }, { so: true, arrows: [] }],
+  }, { id: "a", name: "A" });
+  assert.deepEqual([out.context.face, out.discipline, out.match.format, out.match.result, out.match.opp, out.ends[1].so], ["40t", "compound", "total", null, [{ total: 30 }], true]);
+  assert.equal(out.match.planned, undefined);
+});

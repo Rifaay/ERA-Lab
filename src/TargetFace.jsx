@@ -1,18 +1,18 @@
 // A target face with arrows on it and, per group, its centre and the oval that holds most of its arrows.
 // Everything is drawn with attributes and an optional fixed size: the PDF maker cannot read the style sheet into a drawing.
-import { RING_FILL, rings } from "./range";
+import FaceRings from "./FaceRings";
+import { } from "./range";
 import { dispersion } from "./overview";
 
 const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 
 export default function TargetFace({ face, arrows, groups = [], latest, fit, size, label, className = "" }) {
-  const n = rings(face);
   const reach = Math.max(0, ...arrows.map((a) => Math.hypot(a.x, a.y))) * 120;
   const half = fit && arrows.length ? Math.min(112, Math.max(42, reach)) : 108; // zoomed to the arrows, never past the inner third
   const dot = half / 30;
   return (
     <svg className={`tf ${className}`} viewBox={`${-half} ${-half} ${2 * half} ${2 * half}`} width={size} height={size} dir="ltr" role="img" aria-label={label}>
-      {Array.from({ length: n }, (_, i) => <circle key={i} r={(100 * (n - i)) / n - 0.3} fill={RING_FILL[10 - n + i]} stroke={10 - n + i < 2 ? "#222" : 10 - n + i < 4 ? "#bbb" : "#111"} strokeWidth=".6" />)}
+      <FaceRings face={face} />
       {arrows.map((a, i) => {
         const flier = groups.some((g) => g.fliers.has(a));
         const look = a.kind === "bare" ? { fill: "#fff", stroke: "#e0007a", strokeWidth: dot * 0.7 }

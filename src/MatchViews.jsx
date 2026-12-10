@@ -1,0 +1,186 @@
+// The match parts of the app: choosing the match, the score bar over the target, and the result table.
+import { useState } from "react";
+import { ROUNDS, LEVELS, PRESETS, ENOUGH, PER, poolOf, points, status, suggestLevel, matchStats } from "./match";
+import { arrowsOf } from "./stats";
+import { currentGear } from "./gear";
+import { getSessions } from "./storage";
+import { scoreKeys, scoreValue, innerTenFor, faceOf } from "./range";
+
+const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
+const total = (e) => (e?.arrows || []).reduce((t, a) => t + scoreValue(a.score), 0);
+
+function Chips({ label, options, value, onChange }) {
+  return (
+    <div>
+      <label>{label}</label>
+      <div className="rg-chips" role="radiogroup" aria-label={label}>
+        {options.map(([k, text]) => <button key={k} type="button" role="radio" aria-checked={value === k} className={`chip ${value === k ? "active" : ""}`} onClick={() => onChange(k)}>{text}</button>)}
+      </div>
+    </div>
+  );
+}
+
+// What the setup chose, with the defaults filled in: the format from the archer's bow, the setting from past matches.
+// eslint-disable-next-line react-refresh/only-export-components
+export const matchChoice = (athlete, setup) => {
+  const sessions = getSessions();
+  const pool = poolOf(arrowsOf(sessions.filter((x) => x.athleteId === athlete.id)), setup.face, Math.round(+setup.distance) || 70);
+  const next = suggestLevel(sessions, athlete.id);
+  return {
+    format: setup.mFormat || (currentGear(athlete.id)?.bowType === "compound" ? "total" : "set"), opponent: setup.mOpp || "cpu",
+    name: setup.mName || "", round: setup.mRound || "", event: setup.mEvent || "",
+    level: setup.mLevel || next.level, stepped: !setup.mLevel && next.stepped, preset: setup.mPreset || "national", pool,
+  };
+};
+
+export function MatchSetup({ tr, athlete, setup, set }) {
+  const m = tr.match, c = matchChoice(athlete, setup), own = c.pool.length >= ENOUGH;
+  return (
+    <div className="card">
+      <div className="form">
+        <Chips label={m.scoring} value={c.format} onChange={(v) => set("mFormat", v)} options={[["set", m.sets], ["total", m.totals]]} />
+        <Chips label={m.opponent} value={c.opponent} onChange={(v) => set("mOpp", v)} options={[["cpu", m.cpu], ["person", m.person]]} />
+        {c.opponent === "person" ? <label>{m.name}<input value={c.name} maxLength={80} onChange={(e) => set("mName", e.target.value)} /></label>
+          : own ? (
+            <div>
+              <Chips label={m.setting} value={c.level} onChange={(v) => set("mLevel", v)} options={LEVELS.map((k) => [k, m.levels[k]])} />
+              <p className="muted">{fill(m.fromYours, { n: c.pool.length })}{c.stepped && ` ${fill(m.stepped, { level: m.levels[c.level] })}`}</p>
+            </div>
+          ) : (
+            <div>
+              <Chips label={m.level} value={c.preset} onChange={(v) => set("mPreset", v)} options={Object.keys(PRESETS).map((k) => [k, m.presets[k]])} />
+              <p className="muted">{fill(m.fewArrows, { n: c.pool.length, need: ENOUGH })}</p>
+            </div>
+          )}
+        <div className="form-row">
+          <label>{m.round}<select value={c.round} onChange={(e) => set("mRound", e.target.value)}><option value="">–</option>{ROUNDS.map((k) => <option key={k} value={k}>{m.rounds[k] || k}</option>)}</select></label>
+          <label>{m.event}<input value={c.event} maxLength={120} onChange={(e) => set("mEvent", e.target.value)} /></label>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Over the target: the set points, and the one thing to do next (finish the set, settle the shoot-off, or save).
+export function MatchBar({ tr, s, onFinish, onShootOff, onSave }) {
+  const m = tr.match, match = s.match, now = status(s), p = points(s), end = s.ends.at(-1);
+  const [theirs, setTheirs] = useState("");
+  const [ask, setAsk] = useState(false); // a tie that only the distance to the centre can settle
+  const ready = now === "play" && end.arrows.length >= PER, soReady = now === "so" && end.arrows.length > 0;
+  const person = match.opponent === "person";
+  const them = person ? match.name || m.them : match.level ? m.levels[match.level] : m.presets[match.preset];
+  const settle = (closer) => { const out = onShootOff({ theirs, closer }); setAsk(out === "ask"); if (out !== "ask") setTheirs(""); };
+  return (
+    <div className="mt-bar">
+      <div className="mt-score" role="status">
+        <div><b>{p.me}</b><span>{m.you}</span></div>
+        <small>{match.format === "set" ? m.setPoints : m.total}{match.opponent === "cpu" && <em>{m.practice}</em>}</small>
+        <div><b>{p.them}</b><span>{them}</span></div>
+      </div>
+      {match.done > 0 && (
+        <ol className="mt-sets">{match.opp.map((o, i) => <li key={i}><i>{i + 1}</i><b dir="ltr">{total(s.ends[i])}–{o.total}</b></li>)}</ol>
+      )}
+      {match.shootoff && <p className="muted">{fill(m.soLine, { a: match.shootoff.mine, b: match.shootoff.theirs })}</p>}
+      {now === "so" && !soReady && <p className="mt-msg">{m.shootOff}</p>}
+      {ready && (
+        <form className="mt-next" onSubmit={(e) => { e.preventDefault(); onFinish(theirs); setTheirs(""); }}>
+          {person && <label>{m.theirSet}<input type="number" inputMode="numeric" min="0" max="30" required value={theirs} onChange={(e) => setTheirs(e.target.value)} /></label>}
+          <button className="btn-primary">{person ? m.finishSet : m.reveal}</button>
+        </form>
+      )}
+      {soReady && !ask && (
+        <form className="mt-next" onSubmit={(e) => { e.preventDefault(); settle(); }}>
+          {person && <label>{m.theirArrow}<select required value={theirs} onChange={(e) => setTheirs(e.target.value)}><option value="">–</option>{scoreKeys(faceOf(s, end), innerTenFor(s, faceOf(s, end))).map((k) => <option key={k} value={k}>{k}</option>)}</select></label>}
+          <button className="btn-primary">{m.settle}</button>
+        </form>
+      )}
+      {ask && (
+        <div className="mt-next">
+          <p>{m.closer}</p>
+          <div className="btn-row"><button type="button" className="btn-primary" onClick={() => settle("me")}>{m.you}</button><button type="button" className="btn-ghost" onClick={() => settle("them")}>{them}</button></div>
+        </div>
+      )}
+      {(now === "won" || now === "lost") && (
+        <div className="mt-next"><p className="mt-msg">{now === "won" ? m.won : m.lost}</p><button type="button" className="btn-primary" onClick={onSave}>{m.save}</button></div>
+      )}
+    </div>
+  );
+}
+
+// The match in the session overview and its PDF: who, what, the result and each set.
+export function MatchResult({ tr, s }) {
+  const m = tr.match, match = s.match, p = points(s);
+  const them = match.opponent === "person" ? match.name || m.them : `${m.cpu} · ${match.level ? m.levels[match.level] : m.presets[match.preset]}`;
+  return (
+    <section className="so-block">
+      <h3>{match.result === "won" ? m.won : match.result === "lost" ? m.lost : m.unfinished} <span dir="ltr">{p.me}–{p.them}</span></h3>
+      <p className="muted">{[match.opponent === "cpu" && m.practice, them, m.rounds[match.round] || match.round, match.event, match.shootoff && fill(m.soLine, { a: match.shootoff.mine, b: match.shootoff.theirs })].filter(Boolean).join(" · ")}</p>
+      {match.done > 0 && <ol className="mt-sets">{match.opp.map((o, i) => <li key={i}><i>{i + 1}</i><b dir="ltr">{total(s.ends[i])}–{o.total}</b></li>)}</ol>}
+    </section>
+  );
+}
+
+const f2 = (v) => (v == null ? "–" : v.toFixed(2));
+const shortDay = (iso, lang) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" }); };
+const opponentName = (m, x) => x.name || (x.level ? `${m.cpu} · ${m.levels[x.level]}` : x.preset ? `${m.cpu} · ${m.presets[x.preset]}` : m.them);
+const findingLine = (m, f) => f.kind === "so" ? fill(m.fSo, { won: f.won, n: f.n })
+  : f.kind === "first" ? fill(m.fFirst, { first: f.first.toFixed(2), later: f.later.toFixed(2) })
+    : fill(f.kind === "below" ? m.fBelow : m.fAbove, { v: f.v.toFixed(2) });
+
+// Stats: the record of the period's matches, real and practice apart. Nothing is drawn when there were none.
+export function MatchStats({ tr, lang, sessions }) {
+  const m = tr.match, all = matchStats(sessions);
+  const [pick, setPick] = useState(null);
+  if (!all.real && !all.practice) return null;
+  const kind = pick && all[pick] ? pick : all.real ? "real" : "practice", d = all[kind];
+  const bars = [[m.training, all.training], [m.matches, d.avg], [m.firstSet, d.first], [m.deciding, d.deciding]];
+  return (
+    <section className="card span">
+      <div className="card-title">{m.matches}</div>
+      {all.real && all.practice && (
+        <div className="seg" role="radiogroup" aria-label={m.matches}>
+          {[["real", m.real], ["practice", m.practiceMany]].map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={kind === k} className={kind === k ? "active" : ""} onClick={() => setPick(k)}>{label}</button>)}
+        </div>
+      )}
+      <div className="mt-hero">
+        <div><b dir="ltr">{d.won}–{d.lost}</b><span>{m.wonLost}</span></div>
+        <div><b>{d.setShare == null ? "–" : `${Math.round(d.setShare * 100)}%`}</b><span>{m.setShare}</span></div>
+        <div><b dir="ltr">{d.soShot ? `${d.soWon}/${d.soShot}` : "–"}</b><span>{m.soWon}</span></div>
+      </div>
+      <p className="st-note">{m.perArrow}</p>
+      {bars.map(([label, v]) => v != null && (
+        <div className="mt-vs" key={label}><span>{label}</span><i><em style={{ width: `${Math.max(0, Math.min(100, ((v - 6) / 4) * 100))}%` }} /></i><b>{f2(v)}</b></div>
+      ))}
+      {d.findings.length > 0 && <ul className="mt-find">{d.findings.map((f) => <li key={f.kind}>{findingLine(m, f)}</li>)}</ul>}
+      <ul className="mt-list">
+        {d.matches.slice(0, 10).map((x) => (
+          <li key={x.id}>
+            <i className={x.result || ""}>{x.result === "won" ? m.w : x.result === "lost" ? m.l : "–"}</i>
+            <span>{opponentName(m, x)}<small>{[m.rounds[x.round] || x.round, x.event, shortDay(x.date, lang)].filter(Boolean).join(" · ")}</small></span>
+            <b dir="ltr">{x.me}–{x.them}</b>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+// The report's competition page: real matches as a table, practice matches as one line.
+export function MatchReport({ tr, lang, sessions }) {
+  const m = tr.match, { training, real, practice } = matchStats(sessions);
+  if (!real && !practice) return null;
+  return (
+    <section className="rd-sec">
+      <h2>{m.competition}</h2>
+      {real && <>
+        <p>{fill(m.record, { won: real.won, lost: real.lost })}{real.setShare != null && ` · ${Math.round(real.setShare * 100)}% ${m.setShare}`} · {m.matches} {f2(real.avg)} · {m.training} {f2(training)}</p>
+        {real.findings.map((f) => <p key={f.kind}>{findingLine(m, f)}</p>)}
+        <table className="rd-table">
+          <thead><tr><th>{tr.session.date}</th><th>{m.opponent}</th><th>{m.round}</th><th className="n">{m.result}</th></tr></thead>
+          <tbody>{real.matches.map((x) => <tr key={x.id}><td>{shortDay(x.date, lang)}</td><td>{opponentName(m, x)}</td><td>{[m.rounds[x.round] || x.round, x.event].filter(Boolean).join(" · ")}</td><td className="n" dir="ltr">{x.result === "won" ? m.w : x.result === "lost" ? m.l : "–"} {x.me}–{x.them}</td></tr>)}</tbody>
+        </table>
+      </>}
+      {practice && <p className="rd-note">{m.practiceMany}: {fill(m.record, { won: practice.won, lost: practice.lost })} · {f2(practice.avg)}</p>}
+    </section>
+  );
+}

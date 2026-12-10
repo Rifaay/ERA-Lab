@@ -23,7 +23,7 @@ export function overview(s) {
   const full = c.ends.filter((e) => e.arrows.length >= per).map((e) => e.sum);
   const g = c.mixed ? null : groupOf(all);
   const date = isoDay(new Date(s.start_ms));
-  const entry = { id: "this", athleteId: "this", date, arrows: String(c.arrows), score: String(c.total), range: s };
+  const entry = { id: "this", athleteId: "this", date, arrows: String(c.arrows), score: String(c.total), range: { ...s, match: undefined } };
   const found = all.length ? findings(periodStats({ kind: "all", from: date, to: date }, { sessions: [entry], athleteId: "this" })) : [];
   return {
     ...c, date, bestRun,

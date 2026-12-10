@@ -1,6 +1,7 @@
+import { MatchStats } from "../MatchViews";
+import FaceRings from "../FaceRings";
 import { useMemo, useState } from "react";
 import { getAthletes, getSessions, getReviews, getPlans } from "../storage";
-import { RING_FILL, rings } from "../range";
 import { byArrow, arrowsOf, periodOf, shiftPeriod, periodStats, findings, groupOf, isoDay } from "../stats";
 import Icon from "../icons";
 import ArcherSelect from "../ArcherSelect";
@@ -48,7 +49,7 @@ function ShotMap({ st, prev, s, onPick, picked, compare }) {
   const [group, setGroup] = useState(key);
   const g = st.groups.find((x) => x.key === group) || st.groups[0];
   if (!g) return null;
-  const face = g.face, n = rings(face);
+  const face = g.face;
   const pick = (as) => as.filter((a) => `${a.distance}|${a.face}` === g.key && a.x != null);
   const shown = pick(st.arrows).filter((a) => sel === "all" || a.sid === sel);
   const old = compare && prev ? pick(prev.arrows) : [];
@@ -68,7 +69,7 @@ function ShotMap({ st, prev, s, onPick, picked, compare }) {
       </div>
       <div className="st-map" dir="ltr">
         <svg viewBox="-110 -110 220 220" role="img" aria-label={fill(s.mapLabel, { n: shown.length })}>
-          {Array.from({ length: n }, (_, i) => <circle key={i} r={(100 * (n - i)) / n} fill={RING_FILL[10 - n + i]} stroke={10 - n + i < 2 ? "#222" : 10 - n + i < 4 ? "#bbb" : "#111"} strokeWidth=".6" />)}
+          <FaceRings face={face} />
           {old.map((a, i) => <circle key={`o${i}`} cx={a.x * 100} cy={-a.y * 100} r="2.2" className="st-old" />)}
           {oldOutline && <Ring x={oldOutline.cx * 100} y={-oldOutline.cy * 100} r={oldOutline.radius * 100} className="st-before" />}
           {shown.map((a, i) => {
@@ -213,6 +214,8 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
               {compare && <p className="st-note">{s.compareNote}</p>}
             </section>
           )}
+
+          <MatchStats tr={tr} lang={lang} sessions={sessions.filter((x) => x.athleteId === selectedId && x.date >= period.from && x.date <= period.to)} />
 
           {nocks.length > 0 && (
             <section className="card">

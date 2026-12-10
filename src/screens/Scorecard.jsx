@@ -1,4 +1,5 @@
-import { places, summary, RING_FILL, rings, scorecard, scoreValue } from "../range";
+import FaceRings from "../FaceRings";
+import { places, summary, scorecard, scoreValue } from "../range";
 import { FAULTS } from "../clips";
 
 // The scorecard of a finished range session. The app renders it hidden and saves its markup as a standalone web
@@ -9,12 +10,10 @@ const f1 = (v) => (v == null ? "–" : v.toFixed(1));
 const f2 = (v) => (v == null ? "–" : v.toFixed(2));
 
 function Face({ s, sum }) {
-  const n = rings(s.context.face);
   const arrows = s.ends.flatMap((e) => e.arrows.map((a) => ({ ...a, end: e.end }))).filter((a) => a.x != null);
   return (
     <svg viewBox="-110 -110 220 220" className="sc-face" dir="ltr">
-      {Array.from({ length: n }, (_, i) => <circle key={i} r={(100 * (n - i)) / n - 0.3} fill={RING_FILL[10 - n + i]} stroke={10 - n + i < 2 ? "#222" : 10 - n + i < 4 ? "#bbb" : "#111"} strokeWidth=".6" />)}
-      <circle r={50 / n - 0.2} fill="none" stroke="#111" strokeWidth=".4" />
+      <FaceRings face={s.context.face} />
       {sum.cx != null && (
         <g stroke="#000" strokeWidth="1.6">
           <line x1={sum.cx * 100 - 7} x2={sum.cx * 100 + 7} y1={-sum.cy * 100} y2={-sum.cy * 100} />
