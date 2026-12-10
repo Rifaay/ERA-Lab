@@ -126,6 +126,9 @@ function Target({ face, label, zoomOut, arrows, pick, shaftMm, onHit }) {
   // (target radius = 100 units); without one, the cross is the size it always was, a little smaller.
   const shaftR = shaftMm > 0 ? (shaftMm / 20 / faceRadiusCm(face)) * 100 : 0;
   const g = shaftR ? Math.max(shaftR, 0.35 / view.k) : 1.1 / view.k;
+  // A plotted arrow: a see-through marker to find it by (the lines show through), and a solid core the size of the
+  // shaft. The core is what scores: it touches a line, the higher zone counts.
+  const coreR = Math.max(shaftR, 0.8 / view.k);
   const Z = 15 / view.k; // the loupe always shows 3× what the screen shows, however far the face is zoomed
   const top = -(spots - 1) * GAP / 2; // centre of the first spot
   const spotY = (k) => top + k * GAP;
@@ -201,14 +204,16 @@ function Target({ face, label, zoomOut, arrows, pick, shaftMm, onHit }) {
     <>
       {Array.from({ length: spots }, (_, k) => (
         <g key={k} transform={`translate(0 ${spotY(k)})`}>
-          {Array.from({ length: n }, (_, i) => <circle key={i} r={(100 * (n - i)) / n} fill={RING_FILL[10 - n + i]} stroke={10 - n + i < 2 ? "#222" : 10 - n + i < 4 ? "#bbb" : "#111"} strokeWidth=".6" />)}
-          <circle r={50 / n} fill="none" stroke="#111" strokeWidth=".4" />
+          {Array.from({ length: n }, (_, i) => <circle key={i} r={(100 * (n - i)) / n - 0.3} fill={RING_FILL[10 - n + i]} stroke={10 - n + i < 2 ? "#222" : 10 - n + i < 4 ? "#bbb" : "#111"} strokeWidth=".6" />)}
+          <circle r={50 / n - 0.2} fill="none" stroke="#111" strokeWidth=".4" />
           <line x1="-3" x2="3" stroke="#111" strokeWidth=".5" /><line y1="-3" y2="3" stroke="#111" strokeWidth=".5" />
         </g>
       ))}
       {arrows.map((a, i) => (a.x == null || (aim && i === pick) ? null : (
         <g key={i}>
-          <circle cx={a.x * 100} cy={rest(a) - a.y * 100} r={(i === pick ? 4.5 : 3.4) / Math.sqrt(view.k)} {...(a.kind === "bare" ? { fill: i === pick ? "#00e0c6" : "#fff", fillOpacity: i === pick ? 0.6 : 0.2, stroke: "#e0007a", strokeWidth: 2.2 / Math.sqrt(view.k) } : { fill: i === pick ? "#00e0c6" : "#00b8a3", stroke: "#000", strokeWidth: 1 / Math.sqrt(view.k) })} />
+          {i === pick && <circle cx={a.x * 100} cy={rest(a) - a.y * 100} r={5 / view.k} fill="none" stroke="#00e0c6" strokeWidth={1.2 / view.k} />}
+          <circle cx={a.x * 100} cy={rest(a) - a.y * 100} r={Math.max(shaftR, 2.4 / view.k)} {...(a.kind === "bare" ? { fill: "#fff", fillOpacity: 0.35, stroke: "#e0007a", strokeWidth: 0.7 / view.k } : { fill: "#00e0c6", fillOpacity: 0.5, stroke: "#000", strokeWidth: 0.35 / view.k })} />
+          <circle cx={a.x * 100} cy={rest(a) - a.y * 100} r={coreR} fill="#000" />
           <text x={a.x * 100 + 5 / view.k} y={rest(a) - a.y * 100 - 5 / view.k} fontSize={8 / Math.sqrt(view.k)} fill="#000" fontFamily="monospace">{a.no ?? a.arrow}</text>
         </g>
       )))}

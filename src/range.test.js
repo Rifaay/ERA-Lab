@@ -102,7 +102,8 @@ test("80 cm reduced face scores 5 to 10; a 3-spot has three spots; typing a scor
   assert.equal(scoreOf("80r", 0.95, 0), "5");
   assert.equal(scoreOf("80r", 1.01, 0), "M");
   assert.deepEqual(scoreKeys("80r"), ["X", "10", "9", "8", "7", "6", "5", "M"]);
-  assert.equal(faceRadiusCm("80r"), 40);
+  assert.equal(faceRadiusCm("80r"), 24);
+  assert.equal(faceRadiusCm("80"), 40);
   assert.equal(spotsOf("40s"), 3);
   assert.equal(spotsOf("122"), 1);
   const s = newSession({ athlete: { id: "a", name: "A" }, setup: { distance: "18", face: "40s", perEnd: "3", type: "Technical" }, now: 0 });

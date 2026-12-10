@@ -153,7 +153,9 @@ export const summary = (s) => {
 };
 
 export const RING_FILL = ["#f7f3ea", "#f7f3ea", "#1b1b1b", "#1b1b1b", "#2e7fd8", "#2e7fd8", "#e2483d", "#e2483d", "#f2c40c", "#f2c40c"]; // ring 1 to 10
-export const faceRadiusCm = (face) => (face === "40s" ? 10 : parseInt(face, 10) / 2); // a 3-spot's single face is 20 cm across
+// The scoring area's radius. A reduced face is only its inner rings: a 3-spot's single face is 20 cm across (6 to 10 of a
+// 40 cm), and the 80 cm reduced face is 48 cm across (5 to 10 of an 80 cm).
+export const faceRadiusCm = (face) => ({ "40s": 10, "80r": 24 })[face] ?? parseInt(face, 10) / 2;
 
 // Everything the printed scorecard shows: per-end and running totals, how often each score came up,
 // first half against second half, and the group's centre and size in cm on the real face.

@@ -13,8 +13,8 @@ function Face({ s, sum }) {
   const arrows = s.ends.flatMap((e) => e.arrows.map((a) => ({ ...a, end: e.end }))).filter((a) => a.x != null);
   return (
     <svg viewBox="-110 -110 220 220" className="sc-face" dir="ltr">
-      {Array.from({ length: n }, (_, i) => <circle key={i} r={(100 * (n - i)) / n} fill={RING_FILL[10 - n + i]} stroke={10 - n + i < 2 ? "#222" : 10 - n + i < 4 ? "#bbb" : "#111"} strokeWidth=".6" />)}
-      <circle r={50 / n} fill="none" stroke="#111" strokeWidth=".4" />
+      {Array.from({ length: n }, (_, i) => <circle key={i} r={(100 * (n - i)) / n - 0.3} fill={RING_FILL[10 - n + i]} stroke={10 - n + i < 2 ? "#222" : 10 - n + i < 4 ? "#bbb" : "#111"} strokeWidth=".6" />)}
+      <circle r={50 / n - 0.2} fill="none" stroke="#111" strokeWidth=".4" />
       {sum.cx != null && (
         <g stroke="#000" strokeWidth="1.6">
           <line x1={sum.cx * 100 - 7} x2={sum.cx * 100 + 7} y1={-sum.cy * 100} y2={-sum.cy * 100} />
