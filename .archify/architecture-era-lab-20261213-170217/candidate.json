@@ -1,0 +1,317 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "ERA Lab System Architecture",
+    "output": ".archify/architecture-era-lab-20261213-170217/architecture-era-lab.html",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/Rifaay/ERA-Lab.git",
+      "provider": "github",
+      "revision": "99c1a0872cee1ae3c33d93e3f4e542d5e664bdad"
+    },
+    "views": [
+      {
+        "id": "overview",
+        "label": "System overview",
+        "focus": ["coach-ui", "archer-ui", "root-router", "local-storage", "supabase"],
+        "note": "Main coach and archer journeys with local persistence and cloud sync"
+      },
+      {
+        "id": "sync",
+        "label": "Sync and API",
+        "focus": ["sync-service", "supabase-rest", "supabase-db", "local-storage"],
+        "note": "Three-way record synchronization and Supabase REST"
+      },
+      {
+        "id": "review",
+        "label": "Video review",
+        "focus": ["video-review", "clip-store", "pose-worker", "pose-models"],
+        "note": "Local clips, worker-based pose analysis, and optional model engines"
+      }
+    ]
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "coach-ui",
+      "type": "frontend",
+      "label": "Coach React App",
+      "sublabel": "Today, Archers, Range, Plan, Video",
+      "icon": "frontend",
+      "emphasis": true,
+      "sources": [
+        { "path": "src/App.jsx", "line": 27, "end_line": 58 }
+      ]
+    },
+    {
+      "id": "archer-ui",
+      "type": "frontend",
+      "label": "Archer React App",
+      "sublabel": "Range, Plan, Results, Account",
+      "icon": "frontend",
+      "sources": [
+        { "path": "src/ArcherApp.jsx", "line": 17, "end_line": 65 }
+      ]
+    },
+    {
+      "id": "root-router",
+      "type": "frontend",
+      "label": "Root role router",
+      "sublabel": "Coach / Archer / Welcome",
+      "icon": "decision",
+      "sources": [
+        { "path": "src/Root.jsx", "line": 12, "end_line": 60 }
+      ]
+    },
+    {
+      "id": "vite-react",
+      "type": "frontend",
+      "label": "Vite + React",
+      "sublabel": "SPA, offline build, code splitting",
+      "icon": "frontend",
+      "sources": [
+        { "path": "vite.config.js", "line": 1, "end_line": 31 },
+        { "path": "package.json", "line": 1, "end_line": 31 }
+      ]
+    },
+    {
+      "id": "local-storage",
+      "type": "database",
+      "label": "Browser localStorage",
+      "sublabel": "Athletes, sessions, plans, settings",
+      "icon": "database",
+      "sources": [
+        { "path": "src/storage.js", "line": 1, "end_line": 100 }
+      ]
+    },
+    {
+      "id": "clip-store",
+      "type": "database",
+      "label": "IndexedDB clip store",
+      "sublabel": "Video clips and report snapshots",
+      "icon": "database",
+      "sources": [
+        { "path": "src/clipStore.js", "line": 1, "end_line": 36 }
+      ]
+    },
+    {
+      "id": "sync-service",
+      "type": "backend",
+      "label": "Sync service",
+      "sublabel": "Hashing, three-way merge, API calls",
+      "icon": "backend",
+      "emphasis": true,
+      "sources": [
+        { "path": "src/sync.js", "line": 1, "end_line": 105 }
+      ]
+    },
+    {
+      "id": "chat-service",
+      "type": "backend",
+      "label": "Realtime chat client",
+      "sublabel": "Phoenix protocol over WebSocket",
+      "icon": "messagebus",
+      "sources": [
+        { "path": "src/chat.js", "line": 1, "end_line": 45 }
+      ]
+    },
+    {
+      "id": "video-review",
+      "type": "frontend",
+      "label": "Video review / Labeller",
+      "sublabel": "Frames, faults, markers, reports",
+      "icon": "frontend",
+      "sources": [
+        { "path": "src/screens/Clips.jsx", "line": 1, "end_line": 40 },
+        { "path": "src/review/Labeller.jsx", "line": 1, "end_line": 45 }
+      ]
+    },
+    {
+      "id": "pose-worker",
+      "type": "backend",
+      "label": "Pose Web Worker",
+      "sublabel": "Frame queue and point extraction",
+      "icon": "backend",
+      "sources": [
+        { "path": "src/review/pose.worker.js", "line": 1, "end_line": 73 }
+      ]
+    },
+    {
+      "id": "pose-models",
+      "type": "external",
+      "label": "Pose model engines",
+      "sublabel": "MediaPipe and local RTMPose/ONNX",
+      "icon": "cloud",
+      "sources": [
+        { "path": "src/review/pose.worker.js", "line": 7, "end_line": 55 }
+      ]
+    },
+    {
+      "id": "service-worker",
+      "type": "frontend",
+      "label": "Service Worker",
+      "sublabel": "Network-first app cache and push events",
+      "icon": "frontend",
+      "sources": [
+        { "path": "public/sw.js", "line": 1, "end_line": 53 }
+      ]
+    },
+    {
+      "id": "offline-build",
+      "type": "frontend",
+      "label": "Single-file offline build",
+      "sublabel": "Inlined JS and CSS",
+      "icon": "frontend",
+      "sources": [
+        { "path": "scripts/single-file.mjs", "line": 1, "end_line": 29 }
+      ]
+    },
+    {
+      "id": "supabase-auth",
+      "type": "security",
+      "label": "Supabase Auth",
+      "sublabel": "Email/password, AAL2, roles",
+      "icon": "security",
+      "sources": [
+        { "path": "supabase/migrations/0005_roles.sql", "line": 5, "end_line": 32 }
+      ]
+    },
+    {
+      "id": "supabase-rest",
+      "type": "backend",
+      "label": "PostgREST / RPC",
+      "sublabel": "REST calls and PostgreSQL functions",
+      "icon": "backend",
+      "sources": [
+        { "path": "src/sync.js", "line": 89, "end_line": 105 },
+        { "path": "supabase/migrations/0004_archers.sql", "line": 46, "end_line": 68 }
+      ]
+    },
+    {
+      "id": "supabase-db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Records, invites, sessions, plans, pushes",
+      "icon": "database",
+      "sources": [
+        { "path": "supabase/migrations/0001_records.sql", "line": 1, "end_line": 27 },
+        { "path": "supabase/migrations/0004_archers.sql", "line": 46, "end_line": 68 }
+      ]
+    },
+    {
+      "id": "supabase-realtime",
+      "type": "messagebus",
+      "label": "Supabase Realtime",
+      "sublabel": "Private Broadcast chat channel",
+      "icon": "messagebus",
+      "sources": [
+        { "path": "supabase/migrations/0017_chat_channel.sql", "line": 1, "end_line": 23 },
+        { "path": "src/chat.js", "line": 1, "end_line": 45 }
+      ]
+    },
+    {
+      "id": "notify-edge",
+      "type": "backend",
+      "label": "Notify Edge Function",
+      "sublabel": "VAPID keys and Web Push delivery",
+      "icon": "backend",
+      "sources": [
+        { "path": "supabase/functions/notify/index.ts", "line": 1, "end_line": 61 }
+      ]
+    },
+    {
+      "id": "push-services",
+      "type": "external",
+      "label": "Web Push services",
+      "sublabel": "Browser notification delivery",
+      "icon": "external",
+      "sources": [
+        { "path": "supabase/functions/notify/webpush.js", "line": 1, "end_line": 48 }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Browser device",
+      "wraps": ["coach-ui", "archer-ui", "root-router", "vite-react", "local-storage", "clip-store", "sync-service", "chat-service", "video-review", "pose-worker", "service-worker", "offline-build"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Supabase backend",
+      "wraps": ["supabase-auth", "supabase-rest", "supabase-db", "supabase-realtime", "notify-edge"]
+    }
+  ],
+  "connections": [
+    { "id": "vite-coach", "from": "vite-react", "to": "coach-ui", "label": "renders", "variant": "emphasis" },
+    { "id": "vite-archer", "from": "vite-react", "to": "archer-ui", "label": "renders" },
+    { "id": "router-coach", "from": "root-router", "to": "coach-ui", "label": "coach role" },
+    { "id": "router-archer", "from": "root-router", "to": "archer-ui", "label": "archer role" },
+    { "id": "coach-storage", "from": "coach-ui", "to": "local-storage", "label": "read and save records" },
+    { "id": "archer-storage", "from": "archer-ui", "to": "local-storage", "label": "record and queue sessions" },
+    { "id": "storage-sync", "from": "local-storage", "to": "sync-service", "label": "local kinds and hashes" },
+    { "id": "sync-auth", "from": "sync-service", "to": "supabase-auth", "label": "AAL2 bearer token", "variant": "security" },
+    { "id": "sync-rest", "from": "sync-service", "to": "supabase-rest", "label": "GET /rest/v1 / POST RPC", "variant": "emphasis" },
+    { "id": "rest-db", "from": "supabase-rest", "to": "supabase-db", "label": "RLS-protected SQL" },
+    { "id": "auth-db", "from": "supabase-auth", "to": "supabase-db", "label": "auth.users and role", "variant": "security" },
+    { "id": "chat-realtime", "from": "chat-service", "to": "supabase-realtime", "label": "private broadcast over WebSocket", "variant": "emphasis" },
+    { "id": "realtime-db", "from": "supabase-realtime", "to": "supabase-db", "label": "chat_allowed policy" },
+    { "id": "review-clips", "from": "video-review", "to": "clip-store", "label": "clips and snapshots" },
+    { "id": "review-worker", "from": "video-review", "to": "pose-worker", "label": "frames" },
+    { "id": "worker-model", "from": "pose-worker", "to": "pose-models", "label": "MediaPipe / ONNX inference" },
+    { "id": "worker-points", "from": "pose-worker", "to": "video-review", "label": "tracked points", "variant": "emphasis" },
+    { "id": "cache-app", "from": "service-worker", "to": "vite-react", "label": "cache app shell" },
+    { "id": "build-offline", "from": "vite-react", "to": "offline-build", "label": "emit one-file artifact" },
+    { "id": "notify-db", "from": "notify-edge", "to": "supabase-db", "label": "read subscriptions and plans" },
+    { "id": "notify-push", "from": "notify-edge", "to": "push-services", "label": "encrypted VAPID push", "variant": "security" },
+    { "id": "push-to-device", "from": "push-services", "to": "service-worker", "label": "push event", "variant": "dashed" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Dependencies",
+      "items": [
+        "React 19 and React DOM provide the coach and archer UIs",
+        "Ariakit supplies menus; animejs supplies entrance motion",
+        "jsPDF/html2canvas generate reports; QR and PDF font assets are local",
+        "MediaPipe and ONNX Runtime perform optional browser pose analysis"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Primary data flow",
+      "items": [
+        "Screen state dispatches localStorage writes",
+        "Sync compares local, remote, and last-seen record hashes",
+        "Archer sessions upload separately through REST/RPC",
+        "Chat stays ephemeral over private Supabase Realtime Broadcast",
+        "Video clips remain in IndexedDB and never enter cloud backup"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Architecture findings",
+      "items": [
+        "Static analysis reports one package-level dependency cycle across src and src/screens",
+        "Range and planPdf are complexity hotspots that combine orchestration with substantial domain logic",
+        "The browser currently mixes UI routing, persistence, sync, and domain modules rather than exposing repositories or services",
+        "Supabase security is largely enforced in RLS policies and RPC checks, which is appropriate but leaves no schema-first data API layer"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Recommended improvements",
+      "items": [
+        "Extract a routing/state transition module and typed local repository facade",
+        "Split Range and planPdf into setup, session, review, and PDF formatting modules",
+        "Consolidate Supabase REST endpoint strings and sync conflict policy behind one adapter",
+        "Keep domain modules pure; move browser storage and network I/O behind injectable ports",
+        "Add architecture boundaries and import rules to prevent src/screens to src package loops"
+      ]
+    }
+  ]
+}

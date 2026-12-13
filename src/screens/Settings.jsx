@@ -4,10 +4,11 @@ import Account from "./Account";
 import Notifications from "./Notifications";
 import { LockSettings } from "../DeviceLock";
 import { hasPin } from "../lock";
-import { configured, signedIn, forgetBase } from "../sync";
+import { configured, signedIn, forgetBase, signOut } from "../sync";
 import { getErrors, clearErrors, downloadErrors } from "../errors";
 import { getSettings, saveSettings, exportBackup, importBackup, storageUsageKB, clearAllData, mergeEdit } from "../storage";
 import { leaveDevice } from "../push";
+import { setUi } from "../ui";
 
 export default function Settings({ tr, onDataCleared, onGo }) {
   const s = tr.settings;
@@ -21,6 +22,7 @@ export default function Settings({ tr, onDataCleared, onGo }) {
   const daysSinceBackup = () => { const t = localStorage.getItem("racm_last_backup"); return t ? Math.floor((Date.now() - new Date(t)) / 864e5) : null; };
   const [backupDays, setBackupDays] = useState(daysSinceBackup);
   const [open, setOpen] = useState(null); // null: the list of settings; otherwise the one screen open
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const [, setTick] = useState(0); // the status chips re-read the lock and sign-in after a change below
   const changed = () => setTick((n) => n + 1);
@@ -56,6 +58,18 @@ export default function Settings({ tr, onDataCleared, onGo }) {
     onDataCleared && onDataCleared();
   };
 
+  const handleLogout = async () => {
+    if (!window.confirm(s.logoutConfirm)) return;
+    setLoggingOut(true);
+    try {
+      await leaveDevice();
+    } catch {
+      await signOut(false).catch(() => {});
+    }
+    setUi({ role: "", local: false, selectedId: "", screen: "dashboard", loggedOut: true });
+    setLoggingOut(false);
+  };
+
   const pct = Math.min(100, Math.round(usageKB / 50)); // ~5MB quota
 
   return (
@@ -73,6 +87,11 @@ export default function Settings({ tr, onDataCleared, onGo }) {
             <span className={`badge ${hasPin() ? "teal" : "amber"}`}>{hasPin() ? s.lockOn : s.lockOff}</span>
             {configured && <span className={`badge ${signedIn() ? "teal" : "gray"}`}>{signedIn() ? s.cloudOn : s.cloudOff}</span>}
           </div>
+          {signedIn() && (
+            <button className="btn-ghost danger profile-logout" type="button" disabled={loggingOut} onClick={handleLogout}>
+              {loggingOut ? "…" : s.logout}
+            </button>
+          )}
         </div>
       </div>
       <div className="list settings-list">
@@ -97,7 +116,12 @@ export default function Settings({ tr, onDataCleared, onGo }) {
           <label>{s.club}
             <input value={settings.club || ""} autoComplete="organization" onChange={(e) => set("club", e.target.value)} />
           </label>
-          <button className="btn-primary small" style={{ alignSelf: "flex-start" }} onClick={handleSave}>{s.save}</button>
+          <div className="profile-actions">
+            <button className="btn-primary small" onClick={handleSave}>{s.save}</button>
+            <button className="btn-ghost danger" type="button" disabled={loggingOut} onClick={handleLogout}>
+              {loggingOut ? "…" : s.logout}
+            </button>
+          </div>
           {saved && <p className="success-msg">{s.saved}</p>}
         </div>
       </div>}

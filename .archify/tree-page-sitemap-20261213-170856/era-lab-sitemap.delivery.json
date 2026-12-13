@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "250fd39a-36c6-499c-a2fb-843e565360da",
+  "status": "current",
+  "command": "deliver",
+  "type": "tree",
+  "input": "D:\\ERA-Lab\\.archify\\tree-page-sitemap-20261213-170856\\candidate.json",
+  "output": "D:\\ERA-Lab\\.archify\\tree-page-sitemap-20261213-170856\\era-lab-sitemap.html",
+  "specification": {
+    "sha256": "09bbf5c748f5d6b0dc7b9596f9c98219e59f93e93eadd6e2d94fdcb23f8780c1",
+    "bytes": 9474
+  },
+  "artifact": {
+    "sha256": "d585e051655f14fd7481b516c4b029f4871e82ab6174303ab3d7812c3835c5e6",
+    "bytes": 1009598
+  }
+}

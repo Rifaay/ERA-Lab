@@ -21,6 +21,7 @@ export default function Plans({ tr, onOpen }) {
   const plans = getPlans().sort((a, b) => b.year - a.year || a.name.localeCompare(b.name));
   const planned = new Set(plans.filter((x) => x.year === year).flatMap((x) => x.archers));
   const without = athletes.filter((a) => !planned.has(a.id));
+  const sample = p.sample;
 
   const create = () => {
     if (!form.name.trim()) return;
@@ -65,6 +66,41 @@ export default function Plans({ tr, onOpen }) {
         <button className="btn-primary small" onClick={() => setMaking(true)}><Icon name="plus" size={18} />{p.new}</button>
       </div>
       {!plans.length && <div className="card"><p>{p.none}</p></div>}
+      {!plans.length && sample && (
+        <section className="plans-preview" aria-labelledby="plans-preview-title">
+          <div className="plans-preview-head">
+            <span className="plans-preview-label">{sample.label}</span>
+            <span className="plans-preview-note">{sample.notSaved}</span>
+          </div>
+          <div className="plans-preview-title">
+            <div>
+              <h3 id="plans-preview-title">{sample.title}</h3>
+              <p>{sample.duration}</p>
+            </div>
+            <span className="plans-preview-volume">{sample.volume}</span>
+          </div>
+          <div className="plans-preview-progress">
+            <div><b>{sample.status}</b><span>{sample.statusValue}</span></div>
+            <div><b>{sample.progress}</b><span>{sample.progressWeeks}</span></div>
+            <progress value={6} max={16} aria-label={`${sample.progress}: ${sample.progressWeeks}`}>6/16</progress>
+          </div>
+          <div className="plans-preview-objective">
+            <h4>{sample.objectiveTitle}</h4>
+            <p>{sample.objective}</p>
+          </div>
+          <div className="plans-preview-schedule">
+            <h4>{sample.weekTitle}</h4>
+            <ul>
+              {sample.sessions.map((session) => (
+                <li key={session.day}>
+                  <div><b>{session.day} · {session.focus}</b><small>{session.drill}</small></div>
+                  <span>{session.target}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
       <div className="plans-list">
         {plans.map((x) => {
           const k = x.year === year ? x.weeks?.[week] : null;

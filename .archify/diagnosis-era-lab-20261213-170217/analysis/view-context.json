@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "mode": "standalone",
+  "ir": null,
+  "map": null,
+  "inputs": {
+    "graphSha256": "f86f093ade6235a17005290b379c80369fb39f706c66d4e34dec813136c4623a",
+    "findingsSha256": "52681aa5b46c99f3979dc18ba4f428cf34bf5ffe089d301927c8e17c5b8fb193"
+  },
+  "run": {
+    "locale": "en",
+    "openAnalysis": true,
+    "resume": {
+      "command": "node C:\\Users\\Dell\\.agents\\skills\\archify\\bin\\archify.mjs start D:\\ERA-Lab --out D:\\ERA-Lab\\.archify\\diagnosis-era-lab-20261213-170217 --locale en --language ts --baseline D:\\ERA-Lab\\.archify\\diagnosis-era-lab-20261213-170217\\baseline.json --quality standard",
+      "shell": "cmd.exe"
+    },
+    "suppressed": [],
+    "exclude": [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/build/**",
+      "**/target/**/*.java",
+      "**/coverage/**",
+      "**/*.d.ts",
+      "**/venv/**",
+      "**/venv-*/**",
+      "**/.venv/**",
+      "**/site-packages/**",
+      "**/__pycache__/**",
+      "**/.pytest_cache/**",
+      "**/.git/**",
+      "**/_archive/**"
+    ],
+    "otherLanguages": [],
+    "boundaries": null
+  }
+}

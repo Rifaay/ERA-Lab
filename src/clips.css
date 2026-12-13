@@ -6,14 +6,14 @@
 .link-btn { background: none; border: 0; padding: 4px 0; color: var(--blue); font: 600 14px var(--font-body); text-decoration: underline; cursor: pointer; }
 
 .recorder { position: fixed; inset: 0; z-index: 60; background: #000; color: #fff; display: flex; flex-direction: column; }
-.recorder video { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #000; }
+.recorder video { flex: 1; min-height: 0; width: 100%; max-height: calc(100svh - 168px); object-fit: contain; background: #000; }
 .rec-time { position: absolute; top: max(16px, env(safe-area-inset-top)); inset-inline-start: 50%; translate: -50% 0; display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; background: rgba(0, 0, 0, .6); font: 700 18px var(--font-head); font-variant-numeric: tabular-nums; }
 [dir="rtl"] .rec-time { translate: 50% 0; }
 .rec-time i { width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: rec-blink 1s steps(2) infinite; }
 @keyframes rec-blink { 50% { opacity: .2; } }
 @media (prefers-reduced-motion: reduce) { .rec-time i { animation: none; } }
 .rec-error { position: absolute; inset: 30% 16px auto; padding: 16px; border-radius: var(--r-md); background: #1a1a1a; text-align: center; line-height: 1.5; }
-.rec-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 16px 24px max(16px, env(safe-area-inset-bottom)); background: #000; }
+.rec-bar { min-height: 108px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 12px clamp(16px, 8vw, 48px) max(12px, env(safe-area-inset-bottom)); background: #000; }
 .rec-side { justify-self: center; width: 52px; height: 52px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #222; color: #fff; cursor: pointer; }
 .rec-side:disabled { opacity: .3; }
 .rec-btn { width: 76px; height: 76px; display: grid; place-items: center; border: 4px solid #fff; border-radius: 50%; background: none; cursor: pointer; }
