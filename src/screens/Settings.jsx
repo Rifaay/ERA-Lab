@@ -7,7 +7,7 @@ import { hasPin } from "../lock";
 import { configured, signedIn, forgetBase, signOut } from "../sync";
 import { getErrors, clearErrors, downloadErrors } from "../errors";
 import { getSettings, saveSettings, exportBackup, importBackup, storageUsageKB, clearAllData, mergeEdit } from "../storage";
-import { leaveDevice } from "../push";
+import { leaveDevice, turnOff } from "../push";
 import { setUi } from "../ui";
 
 export default function Settings({ tr, onDataCleared, onGo }) {
@@ -61,13 +61,12 @@ export default function Settings({ tr, onDataCleared, onGo }) {
   const handleLogout = async () => {
     if (!window.confirm(s.logoutConfirm)) return;
     setLoggingOut(true);
-    try {
-      await leaveDevice();
-    } catch {
-      await signOut(false).catch(() => {});
-    }
     setUi({ role: "", local: false, selectedId: "", screen: "dashboard", loggedOut: true });
-    setLoggingOut(false);
+    try {
+      await Promise.all([turnOff(), signOut(false)]);
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   const pct = Math.min(100, Math.round(usageKB / 50)); // ~5MB quota

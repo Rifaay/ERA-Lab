@@ -237,6 +237,14 @@ const renew = async (a, f) => {
 };
 // everywhere: also ends the sessions on the coach's other devices (a lost phone).
 export const signOut = async (everywhere = false) => {
+  if (!everywhere) {
+    const auth = get(AUTH, null);
+    localStorage.removeItem(AUTH);
+    globalThis.dispatchEvent?.(new Event("racm-signed-out"));
+    if (!auth?.token) return;
+    try { await call("/auth/v1/logout?scope=local", { method: "POST", token: auth.token }); } catch { /* local sign-out must still finish offline */ }
+    return;
+  }
   try { await call(`/auth/v1/logout?scope=${everywhere ? "global" : "local"}`, { method: "POST", token: await token() }); }
   catch (e) {
     // "Everywhere" is for a lost phone: if the server wasn't reached, say so. A session that is already over still ends here.

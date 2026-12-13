@@ -359,11 +359,21 @@ test("sign out everywhere fails openly with no connection; a dead session still 
   globalThis.fetch = async () => { throw new TypeError("offline"); };
   await assert.rejects(signOut(true));
   assert.equal(account(), "u1@x");
-  await signOut(false);
+  const localSignOut = signOut(false);
   assert.equal(account(), "");
+  await localSignOut;
   asUser("u1"); globalThis.fetch = async () => ({ ok: false, status: 403, text: async () => JSON.stringify({ error_code: "session_not_found" }) });
   await signOut(true);
   assert.equal(account(), "");
+});
+
+test("an explicit local logout takes precedence over saved account and device-only state", async () => {
+  const { appRole } = await import("./ui.js");
+  mem = new Map();
+  asUser("u1");
+  mem.set("racm_ui", JSON.stringify({ loggedOut: true, local: true }));
+  mem.set("racm_athletes", JSON.stringify([{ id: "a1" }]));
+  assert.equal(appRole(false), "");
 });
 
 test("an open range session keeps the sign-in for a day", async () => {

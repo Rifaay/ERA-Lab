@@ -89,11 +89,10 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
   const logout = async () => {
     if (!window.confirm(m.logoutConfirm)) return;
     setLoggingOut(true);
+    setUi({ role: "", local: false, selectedId: "", screen: "dashboard", loggedOut: true });
     try {
-      await turnOff();
+      await Promise.all([turnOff(), signOut(false)]);
     } finally {
-      await signOut(false).catch(() => {});
-      setUi({ role: "", local: false, selectedId: "", screen: "dashboard", loggedOut: true });
       setLoggingOut(false);
       onLeft();
     }
