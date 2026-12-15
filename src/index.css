@@ -72,7 +72,7 @@ p { color: var(--g600); font-size: 14px; max-width: 70ch; }
 .archer-btn:hover { border-color: var(--white); }
 .icon-btn { width: var(--tap); height: var(--tap); display: grid; place-items: center; background: none; border: 0; border-radius: var(--r-md); color: inherit; cursor: pointer; }
 .topbar .icon-btn:hover, .lang-toggle:hover { background: var(--g800); }
-.lang-toggle { min-height: var(--tap); padding: 0 10px; background: none; border: 0; border-radius: var(--r-md); color: var(--white); font: 600 14px var(--font-body); cursor: pointer; }
+.lang-toggle { min-height: var(--tap); min-width: var(--tap); padding: 0 10px; background: none; border: 0; border-radius: var(--r-md); color: var(--white); font: 600 14px var(--font-body); cursor: pointer; }
 
 .app-body { flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; }
 .main-area { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; } /* min-width: a grid inside must not widen the page past the rail */
