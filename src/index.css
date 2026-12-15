@@ -598,7 +598,6 @@ button.row:hover .row-name { color: var(--blue); }
 .player-hero h2 { margin: 2px 0 6px; font-size: 28px; }
 .player-hero p:last-child { color: var(--g600); }
 .profile-logout { margin-inline-start: auto; align-self: flex-start; }
-.profile-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .coach-head { flex-wrap: wrap; }
 .archer-account-actions { display: flex; justify-content: center; margin: 12px 16px 24px; }
 .plans-new { width: 100%; max-width: 620px; margin-inline: auto; }

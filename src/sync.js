@@ -238,19 +238,27 @@ const renew = async (a, f) => {
   return s.access_token;
 };
 // everywhere: also ends the sessions on the coach's other devices (a lost phone).
-export const signOut = async (everywhere = false) => {
+// Signing out of this device shows the sign-in page at once; the server is told afterwards. `before` is server cleanup
+// that still needs the old sign-in (notifications), so it is handed the token and user id.
+export const signOut = async (everywhere = false, before) => {
   if (!everywhere) {
-    const auth = get(AUTH, null);
+    const auth = get(AUTH, null), uid = userId();
     localStorage.removeItem(AUTH);
     globalThis.dispatchEvent?.(new Event("racm-signed-out"));
-    if (!auth?.token) return;
-    try { await call("/auth/v1/logout?scope=local", { method: "POST", token: auth.token }); } catch { /* local sign-out must still finish offline */ }
+    let tok = auth?.token;
+    if (tok && Date.now() > auth.expires - 60_000) { // the server refuses an expired token, so renew it just to end it
+      try { tok = (await call("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: auth.refresh } })).access_token; } catch { /* offline, or already over */ }
+    }
+    // Started, not awaited first: stopping notifications can stall on the phone, and the session must still end.
+    const cleanup = Promise.resolve(before?.(tok && { token: tok, uid })).catch(() => {});
+    if (tok) try { await call("/auth/v1/logout?scope=local", { method: "POST", token: tok }); } catch { /* local sign-out must still finish offline */ }
+    await cleanup;
     return;
   }
-  try { await call(`/auth/v1/logout?scope=${everywhere ? "global" : "local"}`, { method: "POST", token: await token() }); }
+  try { await call("/auth/v1/logout?scope=global", { method: "POST", token: await token() }); }
   catch (e) {
     // "Everywhere" is for a lost phone: if the server wasn't reached, say so. A session that is already over still ends here.
-    if (everywhere && (e instanceof TypeError || e.status >= 500 || e.status === 429)) throw e;
+    if (e instanceof TypeError || e.status >= 500 || e.status === 429) throw e;
   }
   localStorage.removeItem(AUTH);
   globalThis.dispatchEvent?.(new Event("racm-signed-out"));

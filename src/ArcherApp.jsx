@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { AppContext } from "./context";
 import { getAthletes, saveAthlete, getRange, saveRange, getSessions } from "./storage";
-import { account, signOut } from "./sync";
-import { turnOff } from "./push";
+import { account } from "./sync";
+import { logOut } from "./push";
 import { myLink, uploadSessions, waiting, leaveCoach, coachWatching, endedByCoach, dropUpload } from "./archer";
 import Range from "./screens/Range";
 import ArcherResults from "./screens/ArcherResults";
@@ -17,7 +17,6 @@ import { hasPin } from "./lock";
 import Logo from "./Logo";
 import Icon from "./icons";
 import { useEntrance } from "./entrance";
-import { setUi } from "./ui";
 
 const TABS = [["range", "target"], ["plan", "calendar"], ["results", "chart"], ["me", "archer"]];
 
@@ -32,7 +31,6 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
   const [watched, setWatched] = useState(false); // the coach has Live scores open
   const [note, setNote] = useState(null); // "the coach ended this session", until tapped away or 20 s have passed
   const [rangeKey, setRangeKey] = useState(0); // a new key reopens Range after the coach ended its session
-  const [loggingOut, setLoggingOut] = useState(false);
 
   // Asks every 20 s; every 5 s while the coach is watching, when they may end the session.
   useEffect(() => {
@@ -86,17 +84,7 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
     try { await leaveCoach(); onLeft(); } catch { window.alert(tr.sync.offline); }
   };
 
-  const logout = async () => {
-    if (!window.confirm(m.logoutConfirm)) return;
-    setLoggingOut(true);
-    setUi({ role: "", local: false, selectedId: "", screen: "dashboard", loggedOut: true });
-    try {
-      await Promise.all([turnOff(), signOut(false)]);
-    } finally {
-      setLoggingOut(false);
-      onLeft();
-    }
-  };
+  const logout = () => { if (window.confirm(m.logoutConfirm)) logOut(); };
 
   return (
     <AppContext.Provider value={ctx}>
@@ -132,9 +120,7 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
                   ))}
                 </div>
                 {!me && <div className="archer-account-actions">
-                  <button className="btn-ghost danger" type="button" disabled={loggingOut} onClick={logout}>
-                    {loggingOut ? "…" : m.logout}
-                  </button>
+                  <button className="btn-ghost danger" type="button" onClick={logout}>{m.logout}</button>
                 </div>}
               </div>
             )}
