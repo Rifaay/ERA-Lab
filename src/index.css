@@ -341,9 +341,7 @@ button.row:hover .row-name { color: var(--blue); }
 
 /* ── Wider screens: the stage bar becomes a rail on the leading side ── */
 @media (min-width: 900px) {
-  .app-body { flex-direction: row; direction: ltr; }
-  .app-body > .stage-nav { order: 1; }
-  .app-body > .main-area { order: 2; }
+  .app-body { flex-direction: row-reverse; }
   .stage-nav { width: var(--rail-w); height: auto; grid-template-columns: 1fr; grid-auto-rows: 84px; align-content: start; padding: 12px 0; }
   .stage-btn.go .disc { margin-top: 0; box-shadow: none; }
   .screen { padding: 32px 32px 48px; }

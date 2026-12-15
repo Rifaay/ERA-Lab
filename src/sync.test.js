@@ -374,6 +374,13 @@ test("an explicit local logout takes precedence over saved account and device-on
   mem.set("racm_ui", JSON.stringify({ loggedOut: true, local: true }));
   mem.set("racm_athletes", JSON.stringify([{ id: "a1" }]));
   assert.equal(appRole(false), "");
+  // signing in again by an emailed link, which never passes through the Welcome page, opens the app
+  const { finishLinkSignIn } = await import("./sync.js");
+  globalThis.location = { href: "https://x.test/#access_token=a.b.c&refresh_token=r", hash: "#access_token=a.b.c&refresh_token=r" };
+  globalThis.history = { replaceState: () => {} };
+  globalThis.fetch = async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ id: "u1", email: "u1@x", user_metadata: {} }) });
+  await finishLinkSignIn();
+  assert.equal(appRole(false), "coach");
 });
 
 test("an open range session keeps the sign-in for a day", async () => {

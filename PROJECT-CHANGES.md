@@ -22,7 +22,7 @@ This report consolidates the main application, cleanup, and UI/UX changes made d
 
 ### Navigation and sessions
 
-- Kept the desktop navigation rail on the left and the mobile navigation at the bottom.
+- Kept the desktop navigation rail on the leading side (left in English, right in Arabic) and the mobile navigation at the bottom.
 - Kept Finish and Discard actions visible outside the Range “More” section, including during active/review states.
 - Improved the layout of Range setup and session actions for smaller screens.
 
@@ -52,14 +52,6 @@ This report consolidates the main application, cleanup, and UI/UX changes made d
 - Removed a duplicate `src/review/pose.test.js` entry from the `npm test` script.
 - The reviewed `package.json` diff does not remove a package dependency. Pure JavaScript logic and test files remain `.js`; React screens/components use `.jsx`.
 
-## Architecture deliverables
-
-- [Interactive architecture diagram](.archify/architecture-era-lab-20261213-170217/architecture-era-lab.html)
-- [Interactive architecture diagnosis](.archify/diagnosis-era-lab-20261213-170217/analysis/repo.analysis.html)
-- [Interactive page sitemap](.archify/tree-page-sitemap-20261213-170856/era-lab-sitemap.html)
-
-The diagnosis is static analysis, not proof of runtime failure. It reported 77 findings and a package-level cycle; it did not identify direct file-level cycles.
-
 ## Validation and remaining limitations
 
 - The full project test suite passed earlier in the work: 246 tests, 0 failures. The latest logout regression run passed all 29 sync tests, including immediate local sign-out and saved-state precedence.
@@ -73,9 +65,8 @@ The diagnosis is static analysis, not proof of runtime failure. It reported 77 f
 
 ## Files changed
 
-- Application behavior: `src/App.jsx`, `src/ArcherApp.jsx`, `src/Welcome.jsx`, `src/ui.js`, `src/sync.js`, `src/push.js`
+- Application behavior: `src/App.jsx`, `src/ArcherApp.jsx`, `src/Welcome.jsx`, `src/ui.js`, `src/sync.js`
 - Screens and tests: `src/screens/AthleteProfile.jsx`, `src/screens/Live.jsx`, `src/screens/Plans.jsx`, `src/screens/PeriodizationPlanner.jsx`, `src/screens/Range.jsx`, `src/screens/Settings.jsx`, `src/sync.test.js`
 - Styling and localization: `src/index.css`, `src/clips.css`, `src/i18n.js`
 - Project scripts/manifests: `package.json`, `package-lock.json`
 - Removed assets: `public/icons.svg`, `src/assets/hero.png`, `src/assets/vite.svg`
-- Architecture artifacts: the three HTML reports linked above
