@@ -7,6 +7,7 @@
 import { readKind, writeKind, damaged, repaired, getRange, clearRecords } from "./storage.js";
 import { qrImage } from "./qr.js";
 import { UPDATED } from "./legal.js";
+import { setUi } from "./ui.js";
 
 const env = import.meta.env || {};
 const URL_ = (env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
@@ -128,6 +129,7 @@ const keep = (s, extra = {}) => {
     put(STATE, { user: s.user.id, base: {} }); // and drop the last archer's coach link so this one doesn't upload into it
     for (const k of ["racm_link", "racm_uploaded", "racm_shared_plans"]) localStorage.removeItem(k);
   }
+  setUi({ loggedOut: false }); // any new sign-in, an emailed link included, ends an earlier log-out
   put(AUTH, { email: s.user.email, token: s.access_token, refresh: s.refresh_token, expires: Date.now() + s.expires_in * 1000, aal: claims(s.access_token).aal || "aal1", uid: s.user.id, role: s.user.user_metadata?.role === "archer" ? "archer" : "coach", ...extra });
 };
 
@@ -237,6 +239,14 @@ const renew = async (a, f) => {
 };
 // everywhere: also ends the sessions on the coach's other devices (a lost phone).
 export const signOut = async (everywhere = false) => {
+  if (!everywhere) {
+    const auth = get(AUTH, null);
+    localStorage.removeItem(AUTH);
+    globalThis.dispatchEvent?.(new Event("racm-signed-out"));
+    if (!auth?.token) return;
+    try { await call("/auth/v1/logout?scope=local", { method: "POST", token: auth.token }); } catch { /* local sign-out must still finish offline */ }
+    return;
+  }
   try { await call(`/auth/v1/logout?scope=${everywhere ? "global" : "local"}`, { method: "POST", token: await token() }); }
   catch (e) {
     // "Everywhere" is for a lost phone: if the server wasn't reached, say so. A session that is already over still ends here.

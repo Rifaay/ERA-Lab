@@ -490,8 +490,8 @@ export default function Range({ tr, lang, selectedId }) {
             <label>{r.coachNotes}<textarea rows={3} value={live.coach_notes} onChange={(ev) => change((s) => { s.coach_notes = ev.target.value; })} /></label>
           </div>
         </div>
-        <button className="btn-primary rg-wide" onClick={save} disabled={!sum.arrows && !sum.warm}>{r.save}</button>
-        <div className="btn-row">
+        <div className="rg-session-actions rg-review-actions">
+          <button className="btn-primary" onClick={save} disabled={!sum.arrows && !sum.warm}>{r.save}</button>
           <button className="btn-ghost" onClick={() => setStep("range")}>{r.back}</button>
           <button className="btn-ghost danger" onClick={discard}>{r.discard}</button>
         </div>
@@ -610,12 +610,14 @@ export default function Range({ tr, lang, selectedId }) {
               {k === "more" && (<>
               <label>{r.scoreOnly}</label>
               <div className="rg-pad">{scoreKeys(face, innerTenFor(live, face)).map((k) => <button key={k} className="btn-ghost" onClick={() => { hit({ score: k }); setFolds({ ...folds, more: false }); }}>{k}</button>)}</div>
-              <button className="btn-primary rg-wide" onClick={() => setStep("review")}>{r.finish}</button>
-              <button className="btn-ghost danger rg-wide" onClick={() => { discard(); }}>{r.discard}</button>
             </>)}
             </div>}
           </section>
         ))}
+      </div>
+      <div className="rg-session-actions rg-plot-actions">
+        <button className="btn-primary" onClick={() => setStep("review")}>{r.finish}</button>
+        <button className="btn-ghost danger" onClick={discard}>{r.discard}</button>
       </div>
       {filming && <Recorder tr={tr} onDone={clipDone} onClose={() => setFilming(false)} />}
       {note && <div key={note.at} className="rg-toast" role="status">{note.text}</div>}

@@ -30,7 +30,7 @@ export default function Welcome({ tr, lang, setLang, onDone }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [legal, setLegal] = useState(false); // reading the policy from the sign-up form, which stays filled in underneath
-  const finish = (r, local = false) => { setUi({ role: r, local, invite: "" }); onDone(); };
+  const finish = (r, local = false) => { setUi({ role: r, local, invite: "", loggedOut: false }); onDone(); };
 
   // A signed-in archer still needs their coach's code, unless this account is linked already (a second phone).
   const signedArcher = Boolean(account()) && role() === "archer" && !resetting();
@@ -69,14 +69,22 @@ export default function Welcome({ tr, lang, setLang, onDone }) {
 
   return (
     <main className="welcome" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
+      <a className="skip-link" href="#welcome-content">{lang === "ar" ? "تجاوز إلى المحتوى" : "Skip to main content"}</a>
       <WelcomeTop tr={tr} lang={lang} setLang={setLang} />
       {legal && <div className="welcome-body">
         <div className="backbar"><button className="btn-ghost small" onClick={() => setLegal(false)}><Icon name="prev" size={16} />{tr.sync.back}</button></div>
         <Legal lang={lang} />
       </div>}
-      <div className="welcome-body" hidden={legal}>
+      <div className="welcome-body" id="welcome-content" tabIndex="-1" hidden={legal}>
         {!signedArcher && <>
-          <h1>{w.title}</h1>
+          <section className="welcome-hero" aria-labelledby="welcome-title">
+            <div className="welcome-hero-mark" aria-hidden="true"><Logo size={64} /></div>
+            <div>
+              <p className="welcome-hero-kicker">{w.sub || "Coach and archer workspace"}</p>
+              <h1 id="welcome-title">{w.title}</h1>
+              <p>{w.heroDescription || "Sign in to coach athletes, track progress, plan training, and review every session."}</p>
+            </div>
+          </section>
           {invited && <p className="acct-ok">✓ {w.invited}</p>}
           {configured
             ? <div className="card"><Account tr={tr} onChange={changed} invited={Boolean(invited)} onLegal={() => { setLegal(true); scrollTo(0, 0); }} /></div>

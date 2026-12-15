@@ -84,7 +84,16 @@ export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
 
   // Range home: plotting for an archer comes first, then who is shooting on their own phone.
   const plot = <button className="btn-primary wide-btn range-plot" onClick={onPlot}><Icon name="target" size={22} />{l.plot}</button>;
-  if (!on) return <div className="screen"><h2>{l.home}</h2>{plot}<h3 className="live-sub">{l.title}</h3><div className="card"><p>{configured ? l.signIn : l.noCloud}</p></div></div>;
+  if (!on) return (
+    <div className="screen">
+      <div className="live-home">
+        <h2>{l.home}</h2>
+        {plot}
+        <h3 className="live-sub">{l.title}</h3>
+        <div className="card"><p>{configured ? l.signIn : l.noCloud}</p></div>
+      </div>
+    </div>
+  );
   const athletes = getAthletes(), linked = athletes.filter((a) => isLinked(a.id)), shooting = liveOf(rows, athletes), finished = finishedOf(rows, athletes);
   const opened = [...shooting, ...finished].find((x) => x.session.session_id === open);
   const gone = (id) => { setRows((rs) => rs.filter((r) => r.session_id !== id)); setOpen(null); };
@@ -106,14 +115,16 @@ export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
   };
   const board = (
     <div className="screen">
-      <h2>{l.home}</h2>
-      {plot}
-      <h3 className="live-sub">{shooting.length ? l.shootingN.replace("{n}", shooting.length) : l.title}</h3>
-      {state === "offline" && <p className="error-msg" role="status">{l.offline}</p>}
-      {!linked.length && <div className="card"><p>{l.none}</p><p className="muted">{l.how}</p></div>}
-      {linked.length > 0 && !shooting.length && state !== "loading" && <div className="card"><p>{l.quiet.replace("{n}", linked.length)}</p><p className="muted">{l.quietSub}</p></div>}
-      {shooting.length > 0 && <div className="live-grid">{shooting.map(mini)}</div>}
-      {finished.length > 0 && <><h3 className="live-sub">{l.finished}</h3><div className="live-grid">{finished.map(mini)}</div></>}
+      <div className="live-home">
+        <h2>{l.home}</h2>
+        {plot}
+        <h3 className="live-sub">{shooting.length ? l.shootingN.replace("{n}", shooting.length) : l.title}</h3>
+        {state === "offline" && <p className="error-msg" role="status">{l.offline}</p>}
+        {!linked.length && <div className="card"><p>{l.none}</p><p className="muted">{l.how}</p></div>}
+        {linked.length > 0 && !shooting.length && state !== "loading" && <div className="card"><p>{l.quiet.replace("{n}", linked.length)}</p><p className="muted">{l.quietSub}</p></div>}
+        {shooting.length > 0 && <div className="live-grid">{shooting.map(mini)}</div>}
+        {finished.length > 0 && <><h3 className="live-sub">{l.finished}</h3><div className="live-grid">{finished.map(mini)}</div></>}
+      </div>
     </div>
   );
   if (!split) return board;

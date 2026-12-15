@@ -131,7 +131,7 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
       {view === "season" && !built && <>
         <div className="card">
           <div className="card-header"><div className="card-title">{pl.comps}</div><Help text={pl.help.comps} /></div>
-          <Help text={{ title: tr.common.help, body: pl.compsIntro }} />
+          <p className="muted pz-comps-intro">{pl.compsIntro}</p>
           {comps.map((c) => (
             <div key={c.id} className="pz-comp">
               <select value={c.priority} onChange={(e) => setCompField(c.id, "priority", e.target.value)} aria-label={pl.priority}>
@@ -153,10 +153,19 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
         </div>
 
         <p className="muted pz-ramadan"><Icon name="moon" size={16} /> {ramadan.length ? fill(pl.flow.ramadan, { from: short(lang, weekStart(year, Math.min(...ramadan))), to: short(lang, addDays(weekStart(year, Math.max(...ramadan)), 6)) }) : pl.flow.ramadanNone}</p>
-        <button className="btn-primary wide-btn" onClick={() => setView("cal")}>{pl.cyc.planCal}</button>
-        <button className="btn-ghost wide-btn" onClick={() => { build(); setView("cal"); }}>{pl.cyc.fillAuto}</button>
-        <Help text={{ title: tr.common.help, body: pl.cyc.buildNote }} />
-        <button className="btn-ghost wide-btn" onClick={() => setView("send")}>{pl.flow.archersSend}</button>
+        <section className="pz-start-actions" aria-labelledby="pz-start-title">
+          <div className="pz-start-head">
+            <h3 id="pz-start-title">{pl.cyc.title}</h3>
+            <Help text={{ title: tr.common.help, body: pl.cyc.buildNote }} />
+          </div>
+          <div className="pz-start-grid">
+            <button className="btn-primary" onClick={() => setView("cal")}>{pl.cyc.planCal}</button>
+            <button className="btn-ghost" onClick={() => { build(); setView("cal"); }}>{pl.cyc.fillAuto}</button>
+          </div>
+          <div className="pz-start-send">
+            <button className="btn-ghost" onClick={() => setView("send")}>{pl.flow.archersSend}</button>
+          </div>
+        </section>
       </>}
 
       {view === "season" && built && <div className="pz-season">

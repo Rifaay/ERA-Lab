@@ -190,6 +190,8 @@ export const t = {
     },
     profile: {
       title: "Athlete profile",
+      newTitle: "Add a new athlete",
+      newDescription: "Create an athlete profile to record sessions, plans, assessments, and progress.",
       name: "Full name", dob: "Date of Birth",
       gender: "Gender", genders: { male: "Male", female: "Female" },
       discipline: "Discipline", recurve: "Recurve", barebow: "Barebow",
@@ -377,6 +379,18 @@ export const t = {
       archersN: "{n} archers", withoutOne: "1 archer has no plan this season", withoutN: "{n} archers have no plan this season",
       delete: "Delete", confirmDelete: "Delete the plan “{name}”? Archers who follow it keep the copy on their phone until you send them another.",
       swipe: "Swipe a plan towards the start of the line to delete it.",
+      sample: {
+        label: "Example plan", notSaved: "Preview only · not saved", title: "Regional season build", duration: "16-week performance block",
+        volume: "300 arrows / week", status: "Status", statusValue: "Building · sample", progress: "Sample progress", progressWeeks: "Week 6 of 16",
+        objectiveTitle: "Training objectives", objective: "Build a repeatable release, tighten groups at distance, and improve match stamina.",
+        weekTitle: "Example weekly schedule",
+        sessions: [
+          { day: "Mon", focus: "Technique", drill: "Blank-bale release · 10 x 6", target: "72 arrows · 18 m" },
+          { day: "Wed", focus: "Grouping", drill: "Group ladders · 12 x 6", target: "84 arrows · 30 m" },
+          { day: "Fri", focus: "Scoring", drill: "Scoring ends · 10 x 6", target: "72 arrows · 70 m" },
+          { day: "Sat", focus: "Match practice", drill: "Match simulation · 10 x 6", target: "72 arrows · 70 m" },
+        ],
+      },
     },
     planner: {
       cyc: {
@@ -496,9 +510,11 @@ followers: {
     me: {
       notifySub: "New plan, coach notes", lockOn: "PIN on", lockOff: "PIN off", privacySub: "What your coach sees · contact",
       del: "Delete my account", delSub: "Removes your account and everything your phone sent", delLong: "Your login, your uploaded sessions and the link to your coach are erased. What is on this phone stays. Tap “Delete my account” below.",
+      logout: "Log out", logoutConfirm: "Log out of ERA Lab on this device?",
     },
     welcome: {
       title: "Welcome to ERA Lab", sub: "Who is using this device?",
+      heroDescription: "Sign in to coach athletes, track progress, plan training, and review every session.",
       coach: "I'm a coach", coachSub: "Plan, assess and review your archers. Watch their scores live.",
       archer: "I'm an archer", archerSub: "Plot your arrows on your own phone. Your coach sees them as you shoot.", archerOff: "This copy of ERA Lab has no cloud connection, so archer accounts aren't available.",
       back: "Back", coachTitle: "Coach sign-in", archerTitle: "Archer sign-in",
@@ -603,6 +619,7 @@ followers: {
       storage: "Storage usage", storageUsed: "used", storageOf: "{pct}% of about 5 MB", kb: "KB", qShort: "Q",
       danger: "Danger zone",
       clearAll: "Clear all data",
+      logout: "Log out", logoutConfirm: "Log out of ERA Lab on this device?",
       confirmClear: "This will delete ALL athletes and data permanently. Type CONFIRM to proceed:",
       confirmWord: "CONFIRM",
       noBackup: "No backup downloaded on this device yet. Download one after each coaching day.", lastBackup: "Last backup downloaded {days} days ago.",
@@ -857,6 +874,8 @@ followers: {
     },
     profile: {
       title: "ملف الرياضي",
+      newTitle: "إضافة رامٍ جديد",
+      newDescription: "أنشئ ملفاً للرامي لتسجيل الجلسات والخطط والتقييمات والتقدم.",
       name: "الاسم الكامل", dob: "تاريخ الميلاد",
       gender: "الجنس", genders: { male: "ذكر", female: "أنثى" },
       discipline: "التخصص", recurve: "رماية تقليدية", barebow: "رماية حرة",
@@ -1040,6 +1059,18 @@ followers: {
       archersN: "{n} رماة", withoutOne: "رامٍ واحد بلا خطة هذا الموسم", withoutN: "{n} رماة بلا خطة هذا الموسم",
       delete: "احذف", confirmDelete: "حذف الخطة «{name}»؟ يحتفظ متبعوها بالنسخة على هواتفهم حتى ترسل لهم غيرها.",
       swipe: "اسحب الخطة نحو بداية السطر لحذفها.",
+      sample: {
+        label: "خطة نموذجية", notSaved: "للمعاينة فقط · غير محفوظة", title: "بناء الموسم الإقليمي", duration: "مرحلة أداء من 16 أسبوعاً",
+        volume: "300 سهم / أسبوع", status: "الحالة", statusValue: "مرحلة البناء · نموذج", progress: "التقدم (نموذج)", progressWeeks: "الأسبوع 6 من 16",
+        objectiveTitle: "أهداف التدريب", objective: "تثبيت الإطلاق، وتحسين التجمعات على المسافات، ورفع القدرة على تحمّل المباريات.",
+        weekTitle: "جدول أسبوع تدريبي نموذجي",
+        sessions: [
+          { day: "الإثنين", focus: "تقني", drill: "إطلاق على هدف أبيض · 10 × 6", target: "72 سهماً · 18 م" },
+          { day: "الأربعاء", focus: "التجمع", drill: "سُلّم التجمعات · 12 × 6", target: "84 سهماً · 30 م" },
+          { day: "الجمعة", focus: "التسجيل", drill: "جولات تسجيل · 10 × 6", target: "72 سهماً · 70 م" },
+          { day: "السبت", focus: "تدريب مباراة", drill: "محاكاة مباراة · 10 × 6", target: "72 سهماً · 70 م" },
+        ],
+      },
     },
     planner: {
       cyc: {
@@ -1159,9 +1190,11 @@ followers: {
     me: {
       notifySub: "خطة جديدة، ملاحظات المدرب", lockOn: "رمز PIN مفعّل", lockOff: "لا رمز PIN", privacySub: "ما يراه مدربك · التواصل",
       del: "احذف حسابي", delSub: "يحذف حسابك وكل ما أرسله هاتفك", delLong: "يُمحى دخولك وجلساتك المرفوعة وارتباطك بمدربك. ما على هذا الهاتف يبقى. اضغط «احذف حسابي» بالأسفل.",
+      logout: "تسجيل الخروج", logoutConfirm: "هل تريد تسجيل الخروج من ERA Lab على هذا الجهاز؟",
     },
     welcome: {
       title: "مرحباً بك في ERA Lab", sub: "من يستخدم هذا الجهاز؟",
+      heroDescription: "سجّل دخولك لتدريب الرماة ومتابعة التقدم وتخطيط التدريب ومراجعة كل جلسة.",
       coach: "أنا مدرب", coachSub: "خطّط وقيّم وراجع رماتك، وتابع نتائجهم مباشرة.",
       archer: "أنا رامٍ", archerSub: "سجّل سهامك على هاتفك. يراها مدربك وأنت ترمي.", archerOff: "هذه النسخة من ERA Lab بلا اتصال سحابي، لذا حسابات الرماة غير متاحة.",
       back: "رجوع", coachTitle: "دخول المدرب", archerTitle: "دخول الرامي",
@@ -1266,6 +1299,7 @@ followers: {
       storage: "مساحة التخزين", storageUsed: "مستخدمة", storageOf: "{pct}٪ من نحو ٥ ميغابايت", kb: "ك.ب", qShort: "ج",
       danger: "منطقة الخطر",
       clearAll: "مسح جميع البيانات",
+      logout: "تسجيل الخروج", logoutConfirm: "هل تريد تسجيل الخروج من ERA Lab على هذا الجهاز؟",
       confirmClear: "سيحذف هذا جميع الرياضيين والبيانات نهائياً. اكتب «تأكيد» للمتابعة:",
       confirmWord: "تأكيد",
       noBackup: "لم تُنزَّل نسخة احتياطية على هذا الجهاز بعد. نزّل واحدة بعد كل يوم تدريب.", lastBackup: "آخر نسخة احتياطية منذ {days} يوم.",
