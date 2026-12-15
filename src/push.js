@@ -3,10 +3,11 @@
 // in the app opened from the Home Screen.
 import { api, token, userId, role, signOut } from "./sync.js";
 import { KINDS } from "../supabase/functions/notify/messages.js";
+import { setUi } from "./ui.js";
 
 const PUSH = "racm_push";
 const get = () => { try { return JSON.parse(localStorage.getItem(PUSH)); } catch { return null; } };
-const rest = async (path, opt = {}) => api("/rest/v1/" + path, { ...opt, token: await token() });
+const rest = async (path, opt = {}) => api("/rest/v1/" + path, { ...opt, token: opt.token || await token() });
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (s.length % 4)) % 4)), (c) => c.charCodeAt(0));
 
@@ -51,9 +52,16 @@ export const leaveDevice = () => Promise.race([
 ]);
 
 // This phone stops getting them. Also run on signing out, so the next person on this phone doesn't get yours.
-export const turnOff = async () => {
-  const s = get();
+// `as` is the sign-in that has just been removed from this device (see signOut); without it, the current one is used.
+export const turnOff = async (as) => {
+  const s = get(), uid = as?.uid || userId();
   localStorage.removeItem(PUSH);
-  if (s?.endpoint && userId()) try { await rest(`push_subs?user_id=eq.${userId()}&endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: "DELETE" }); } catch { /* offline: the server drops it when the push service refuses it */ }
+  if (s?.endpoint && uid) try { await rest(`push_subs?user_id=eq.${uid}&endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: "DELETE", token: as?.token }); } catch { /* offline: the server drops it when the push service refuses it */ }
   if (s) try { await (await current())?.unsubscribe(); } catch { /* no service worker here */ } // only when signed up: `ready` never settles without a worker
+};
+
+// The "Log out" button, for coach and archer. The flag keeps device-only data from reopening the app.
+export const logOut = () => {
+  setUi({ role: "", local: false, selectedId: "", screen: "dashboard", loggedOut: true });
+  return signOut(false, turnOff);
 };

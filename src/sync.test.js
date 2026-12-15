@@ -383,6 +383,29 @@ test("an explicit local logout takes precedence over saved account and device-on
   assert.equal(appRole(false), "coach");
 });
 
+test("logging out with an expired sign-in renews it just long enough to tell the server", async () => {
+  const { signOut, account } = await import("./sync.js");
+  const sent = [];
+  const expired = () => { asUser("u1"); mem.set("racm_auth", JSON.stringify({ ...JSON.parse(mem.get("racm_auth")), uid: "u1", expires: 0 })); };
+  mem = new Map(); expired();
+  globalThis.fetch = async (url, opt) => { sent.push([url.split("/auth/v1/")[1], opt.headers.Authorization]); return { ok: true, status: 200, text: async () => JSON.stringify({ access_token: "fresh" }) }; };
+  let cleanup;
+  const done = signOut(false, async (as) => { cleanup = as; });
+  assert.equal(account(), ""); // the sign-in page does not wait for the server
+  await done;
+  assert.deepEqual(cleanup, { token: "fresh", uid: "u1" });
+  assert.deepEqual(sent.at(-1), ["logout?scope=local", "Bearer fresh"]);
+  expired(); globalThis.fetch = async () => { throw new TypeError("offline"); };
+  cleanup = null;
+  await signOut(false, async (as) => { cleanup = as; });
+  assert.equal(cleanup.uid, "u1"); // offline: this phone still stops its notifications
+  expired(); sent.length = 0;
+  globalThis.fetch = async (url) => { sent.push(url.split("/auth/v1/")[1]); return { ok: true, status: 200, text: async () => JSON.stringify({ access_token: "fresh" }) }; };
+  signOut(false, () => new Promise(() => {})); // notification cleanup that never finishes
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(sent.at(-1), "logout?scope=local");
+});
+
 test("an open range session keeps the sign-in for a day", async () => {
   const { OPEN_SESSION_AWAY_MS } = await import("./sync.js");
   mem = new Map(); asUser("u1"); markSeen(0 + 1);

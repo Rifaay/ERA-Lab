@@ -11,7 +11,7 @@ This report consolidates the main application, cleanup, and UI/UX changes made d
 - Made explicit logout clear local credentials and notify the app root immediately, so slow or unavailable network cleanup does not keep the internal app visible.
 - Persisted an explicit signed-out state so saved account or device-only data cannot silently reopen the app after logout.
 - Connected coach and archer logout actions to the existing sign-out and push-notification cleanup flows.
-- Added a visible Logout action to the coach Profile edit screen.
+- Added a visible Logout action to the coach Settings screen.
 
 ### Why logout previously stayed in the app
 
