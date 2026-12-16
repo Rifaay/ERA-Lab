@@ -80,7 +80,7 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
 
   const out = async (everywhere) => {
     // "Everywhere" goes first: if the server isn't reached it fails with this phone still signed in and still notified.
-    if (everywhere) { await signOut(true); await turnOff(); } else { await turnOff(); await signOut(false); }
+    if (everywhere) { await signOut(true); await turnOff(); } else await signOut(false, turnOff);
     setApp(null); setBackup(null); setCode(""); setPw(""); setChanging(false); refresh();
   };
   const msgs = <>

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildSeason, buildTargets, autoPlan, rulesOf, warnings, shotByDay, shotByWeek, loadRatio, weekStart, ramadanWeeks, monthGrid, dayFilled, phaseOfDay } from "./plan.js";
+import { buildSeason, buildTargets, autoPlan, rulesOf, warnings, shotByDay, shotByWeek, loadRatio, weekStart, weekDays, weekEnd, ramadanWeeks, dayFilled } from "./plan.js";
 
 const Y = 2027;
 const at = (w) => weekStart(Y, w);
@@ -49,6 +49,14 @@ test("shot arrows by week and the 7:28-day load ratio", () => {
   assert.equal(loadRatio(flat, Y, 10), 2);
 });
 
+test("week 52 runs to 31 December, and its load counts that day", () => {
+  assert.equal(weekDays(2026, 1).length, 7);
+  assert.equal(weekDays(2026, 52).length, 8);
+  assert.equal(weekDays(2028, 52).length, 9);
+  assert.equal(weekEnd(2026, 52), "2026-12-31");
+  assert.ok(loadRatio({ "2026-12-31": 100 }, 2026, 52) > 0);
+});
+
 test("warnings: no taper, heavy competition week, sudden jump; a dismissed one stays gone", () => {
   const plan = { comps: [A(20, "c1")], weeks: { 19: "gpp", 20: "comp" }, targets: { 18: { arrows: 400 }, 19: { arrows: 900 }, 20: { arrows: 800 } } };
   const kinds = warnings(plan, Y).map((x) => x.kind);
@@ -72,16 +80,7 @@ test("a week the coach gave only a phase still gets that phase's numbers", () =>
   assert.equal(p.weeks[3], "taper"); assert.equal(p.targets[3].arrows, 410);
 });
 
-test("calendar: a month as Monday-first rows; days know their plan week; empty days don't count", () => {
-  const nov = monthGrid(2026, 10); // November 2026 starts on a Sunday
-  assert.equal(nov.length % 7, 0);
-  assert.equal(nov.indexOf("2026-11-01"), 6);
-  assert.equal(nov.filter(Boolean).length, 30);
-  assert.equal(nov.filter(Boolean).at(-1), "2026-11-30");
-  assert.equal(monthGrid(2027, 1).filter(Boolean).length, 28); // February 2027
-  assert.equal(monthGrid(2028, 1).filter(Boolean).length, 29); // leap year
-  assert.equal(phaseOfDay({ weeks: { 1: "gpp" } }, "2026-01-07"), "gpp");
-  assert.equal(phaseOfDay({ weeks: { 1: "gpp" } }, "2026-01-08"), null);
+test("calendar: empty days don't count", () => {
   assert.equal(dayFilled({ focus: "", exercises: [] }), false);
   assert.equal(dayFilled({ note: "rest" }), true);
   assert.equal(dayFilled({ areas: ["mental"] }), true);

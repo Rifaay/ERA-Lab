@@ -1,3 +1,5 @@
+import { download } from "../download.js";
+import { fill } from "../fill.js";
 import Help from "../Help";
 import { useEffect, useRef, useState } from "react";
 import { getAthletes, getReviews, saveReview, deleteReview, getSessions, getRange, saveRange } from "../storage";
@@ -5,7 +7,7 @@ import { FAULTS, quickReview, suggestShot, arrowChoices } from "../clips";
 import { saveFilmed } from "../saveFilmed";
 import Recorder from "../Recorder";
 import Sheet, { closeSheet } from "../Sheet";
-import { Who } from "./Range";
+import { Who } from "../RangePickers";
 import { listClips, listSnaps, getClip, putClip, deleteClip, updateClip, hasClipStore } from "../clipStore";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
@@ -19,7 +21,6 @@ import { getUi, setUi } from "../ui";
 import SwipeRow from "../SwipeRow";
 import { isoDay } from "../stats";
 
-const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 // How long a video file runs, read from the file itself; 0 when the browser cannot tell.
 const durationOf = (file) => new Promise((resolve) => {
   const v = document.createElement("video"), url = URL.createObjectURL(file);
@@ -56,9 +57,7 @@ async function saveOut(clip) {
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], title: clip.id }); return true; } catch (e) { if (e.name === "AbortError") return false; }
   }
-  const a = document.createElement("a"), url = URL.createObjectURL(clip.blob);
-  a.href = url; a.download = clip.id; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  download(clip.blob, clip.id);
   return true;
 }
 

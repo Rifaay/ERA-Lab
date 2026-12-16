@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { AppContext } from "./context";
 import { getAthletes, saveAthlete, getRange, saveRange, getSessions } from "./storage";
 import { account } from "./sync";
+import { logOut } from "./push";
 import { myLink, uploadSessions, waiting, leaveCoach, coachWatching, endedByCoach, dropUpload } from "./archer";
 import Range from "./screens/Range";
 import ArcherResults from "./screens/ArcherResults";
@@ -85,6 +86,8 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
     try { await leaveCoach(); onLeft(); } catch { window.alert(tr.sync.offline); }
   };
 
+  const logout = () => { if (window.confirm(m.logoutConfirm)) logOut(); };
+
   return (
     <AppContext.Provider value={ctx}>
       <div className="app archer-app" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
@@ -118,6 +121,9 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
                     </button>
                   ))}
                 </div>
+                {!me && <div className="archer-account-actions">
+                  <button className="btn-ghost danger" type="button" onClick={logout}>{m.logout}</button>
+                </div>}
               </div>
             )}
             {tab === "me" && me && <>

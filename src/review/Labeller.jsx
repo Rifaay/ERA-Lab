@@ -1,3 +1,5 @@
+import { download } from "../download.js";
+import { fill } from "../fill.js";
 import { useEffect, useRef, useState } from "react";
 import { getClip, updateClip, putClip } from "../clipStore";
 import { getAthletes, getSessions, getReviews, saveReview, getRange, uid } from "../storage";
@@ -27,7 +29,6 @@ const DOCK = [
   ["more", ic(<><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></>)],
 ];
 const ZMAX = 5, LOUPE = 128;
-const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const seekTo = (v, t) => new Promise((r) => { v.addEventListener("seeked", r, { once: true }); v.currentTime = t; });
 
@@ -561,7 +562,6 @@ export default function Labeller({ clipId, tr, selectedId, onBack }) {
     c.toBlob((b) => b && setSnap({ blob: b, url: URL.createObjectURL(b), at: v.currentTime }), "image/jpeg", 0.88);
   };
   const closeSnap = () => { if (snap) URL.revokeObjectURL(snap.url); setSnap(null); };
-  const download = (blob, name) => { const a = document.createElement("a"), u = URL.createObjectURL(blob); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 3000); };
   const snapToReport = async () => {
     try { await putClip({ id: "snap-" + uid(), kind: "snap", athleteId: athleteId || "", clipId, blob: snap.blob, mime: "image/jpeg", size: snap.blob.size, takenAt: Date.now(), inReport: true }); closeSnap(); say(l.snapAdded); }
     catch { say(l.snapFull); }

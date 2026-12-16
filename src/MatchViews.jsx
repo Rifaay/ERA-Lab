@@ -1,4 +1,5 @@
 // The match parts of the app: choosing the match, the score bar over the target, and the result table.
+import { fill } from "./fill.js";
 import { useState } from "react";
 import { ROUNDS, LEVELS, PRESETS, ENOUGH, PER, poolOf, points, status, suggestLevel, matchStats } from "./match";
 import { arrowsOf } from "./stats";
@@ -6,7 +7,6 @@ import { currentGear } from "./gear";
 import { getSessions } from "./storage";
 import { scoreKeys, scoreValue, innerTenFor, faceOf } from "./range";
 
-const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 const total = (e) => (e?.arrows || []).reduce((t, a) => t + scoreValue(a.score), 0);
 
 function Chips({ label, options, value, onChange }) {

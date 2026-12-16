@@ -20,6 +20,9 @@ const corr = (xs, ys) => {
   return b && c ? a / Math.sqrt(b * c) : null;
 };
 
+// What an archer's lost points are split into.
+export const CAUSES = ["misses", "fliers", "faults", "aim", "fatigue", "routine", "spread"];
+
 // ── Periods ───────────────────────────────────────────────────────────────────────────────
 // The planner numbers its weeks 1 to 52 from 1 January (as the archer screen does); blocks follow those weeks.
 // Counted in UTC: in local time a summer date is an hour short of whole days (daylight saving), which lands on the week before.

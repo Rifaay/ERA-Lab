@@ -26,6 +26,9 @@ racm-backup-*.json
 *.sln
 *.sw?
 
+# Generated architecture reports (they hold paths from the author's PC)
+.archify/
+
 # Local tool files: caches and launch settings hold paths from this PC
 .impeccable/*
 !.impeccable/surfaces/

@@ -1,5 +1,5 @@
 // One finding from stats.js findings(), in the coach's language. Shared by Statistics and the archer report.
-const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+import { fill } from "./fill.js";
 const f1 = (v) => (v == null ? "–" : v.toFixed(1));
 const f2 = (v) => (v == null ? "–" : v.toFixed(2));
 

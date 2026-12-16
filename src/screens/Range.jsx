@@ -1,14 +1,15 @@
-import { useState, useRef, useEffect } from "react";
+import { download } from "../download.js";
+import { PHONE } from "../ui.js";
+import { TYPES, WINDS } from "../range.js";
+import { fill } from "../fill.js";
+import { useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import Grip from "../Grip";
 import EquipmentView from "../EquipmentView";
-import FaceRings from "../FaceRings";
 import { MatchSetup, MatchBar, matchChoice } from "../MatchViews";
 import { newMatch, finishSet, shootOff, PER } from "../match";
 import { gearSetup, currentGear } from "../gear";
-import { getAthletes, getRange, saveRange, saveSession, getReviews, saveReview, uid, getPlans } from "../storage";
-import { dayFilled } from "../plan";
-import { isoDay } from "../stats";
+import { getAthletes, getRange, saveRange, saveSession, getReviews, saveReview, uid } from "../storage";
 import { dropUpload } from "../archer";
 import { saveFilmed } from "../saveFilmed";
 import { shotOf, refreshShots } from "../clips";
@@ -17,7 +18,7 @@ import QuickTag from "../QuickTag";
 import { useApp } from "../context";
 import { ringOf } from "../insights";
 import Icon from "../icons";
-import { FACES, RING_FILL, rings, spotsOf, scoreOf, faceRadiusCm, spotAt, innerTenFor, loupeAt, touchRole,scoreKeys, scoreValue, newSession, newEnd, faceOf, distanceOf, scoredEnds, places, placeAt, setPlace, setWarmup, addBale, shotCount, record, undoLast, summary, finish, shotIn } from "../range";
+import { FACES, innerTenFor, scoreKeys, scoreValue, newSession, newEnd, faceOf, distanceOf, scoredEnds, places, placeAt, setPlace, setWarmup, addBale, shotCount, record, undoLast, summary, shotIn, closeSession, rememberedSetup } from "../range";
 import Scorecard from "./Scorecard";
 import { scorecardFile } from "../scorecardFile";
 import SessionOverview, { PdfButton } from "../SessionOverview";
@@ -30,14 +31,13 @@ import { TuningVerdict, TuningSetup, TuningRound, ShaftPicker } from "../TuningV
 import ChatSheet from "../ChatSheet";
 import useChat from "../useChat";
 import { userId } from "../sync";
+import { Scale, Choice, FaceMark, Who, Pick } from "../RangePickers";
+import { Target } from "../TargetInput";
 
-// Stored values stay in English whatever the screen language; labels come from the translations by position.
-const WINDS = ["Calm", "Light", "Moderate", "Strong", "Gusty"];
+// Stored values, like TYPES and WINDS in range.js.
 const WIND_DIRS = ["Head", "Tail", "From left", "From right", "Variable"];
 const LIGHTS = ["Sunny", "Cloudy", "Indoor", "Floodlights"];
 const ROUTINES = ["Yes", "Partly", "No"];
-const TYPES = ["Technical", "Physical", "Mental", "Competition", "Mixed"];
-const KEPT = ["distance", "face", "perEnd", "type", "place", "light", "hand", "style", "plunger", "point", "nock"]; // rarely change between sessions
 const BLANK = { distance: "70", face: "122", perEnd: "6", type: "Technical", place: "", wind: "Calm", windFrom: "", temp: "", light: "Sunny",
   tuning: false, hand: "right", style: "recurve", plunger: "", point: "", nock: "", readiness: null, confidence: null, focus: null, energy: null, sleep: "", goal: "" };
 
@@ -45,205 +45,8 @@ const BLANK = { distance: "70", face: "122", perEnd: "6", type: "Technical", pla
 const downloadScorecard = (host, s, lang) => {
   const title = `Scorecard ${s.session_id}`;
   host = host.cloneNode(true); localize(host, lang); // a copy: the hidden original stays as React drew it
-  const url = URL.createObjectURL(new Blob([scorecardFile(host.innerHTML, { lang, title })], { type: "text/html" }));
-  const a = document.createElement("a");
-  a.href = url; a.download = `${title}.html`; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  download(new Blob([scorecardFile(host.innerHTML, { lang, title })], { type: "text/html" }), `${title}.html`);
 };
-
-const PHONE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches; // a touch screen: phone or tablet
-const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
-
-function Scale({ n, value, onChange }) {
-  return (
-    <div className="rg-scale">
-      {Array.from({ length: n }, (_, i) => i + 1).map((i) => (
-        <button key={i} type="button" className={`chip ${value === i ? "active" : ""}`} aria-pressed={value === i} onClick={() => onChange(value === i ? null : i)}>{i}</button>
-      ))}
-    </div>
-  );
-}
-
-function Choice({ values, labels, names, value, onChange, className = "" }) {
-  return (
-    <div className={`rg-chips ${className}`}>
-      {values.map((v, i) => (
-        <button key={v} type="button" className={`chip ${value === v ? "active" : ""}`} aria-pressed={value === v} aria-label={names?.[i]} onClick={() => onChange(value === v ? "" : v)}>{labels[i]}</button>
-      ))}
-    </div>
-  );
-}
-
-// A target face drawn small, so it is picked by its look rather than read.
-function FaceMark({ face }) {
-  const n = rings(face), spots = spotsOf(face);
-  return (
-    <svg viewBox="-12 -12 24 24" aria-hidden="true">
-      {Array.from({ length: spots }, (_, k) => spotAt(face, k)).map(([x, y]) => Array.from({ length: n }, (_, i) => <circle key={`${x} ${y} ${i}`} cx={x * 0.037} cy={y * 0.037} r={(spots > 1 ? 3.8 : 11.5) * (n - i) / n} fill={RING_FILL[10 - n + i]} stroke={i ? undefined : "#111"} strokeWidth=".5" />))}
-    </svg>
-  );
-}
-
-// "Who's shooting?" (and "who are you filming?"): every archer, those with training planned today first. The coach's app only.
-export function Who({ label, selectedId, onPick }) {
-  const iso = isoDay(new Date()), year = +iso.slice(0, 4);
-  const today = new Set(getPlans().filter((p) => p.year === year && dayFilled(p.days?.[iso])).flatMap((p) => p.archers));
-  const list = getAthletes().sort((a, b) => Number(today.has(b.id)) - Number(today.has(a.id)) || a.name.localeCompare(b.name));
-  return (
-    <div className="rg-who" role="radiogroup" aria-label={label}>
-      {list.map((a) => (
-        <button key={a.id} type="button" role="radio" aria-checked={a.id === selectedId} className={a.id === selectedId ? "on" : ""} onClick={() => onPick(a.id)}>
-          <i aria-hidden="true">{a.name.split(/\s+/).map((w) => [...w][0]).slice(0, 2).join("").toUpperCase()}</i><span>{a.name.split(/\s+/)[0]}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-// The usual values as chips, and "Other" for any whole number from 1 to max (a 4-arrow end, a 25 m line).
-function Pick({ values, value, onChange, max, other }) {
-  const [typing, setTyping] = useState(() => !values.includes(value));
-  return (
-    <div className="rg-chips">
-      {values.map((v) => (
-        <button key={v} type="button" className={`chip ${!typing && value === v ? "active" : ""}`} aria-pressed={!typing && value === v} onClick={() => { setTyping(false); onChange(v); }}>{v}</button>
-      ))}
-      <button type="button" className={`chip ${typing ? "active" : ""}`} aria-pressed={typing} onClick={() => setTyping(true)}>{other}</button>
-      {typing && <input className="rg-other" type="number" inputMode="numeric" min={1} max={max} step={1} value={value} aria-label={other}
-        autoFocus onChange={(e) => onChange(e.target.value)} onBlur={() => onChange(String(Math.min(max, Math.max(1, Math.round(+value) || 1))))} />}
-    </div>
-  );
-}
-
-// Press, slide, lift. A fingertip covers about three rings on a phone, so the loupe shows the spot under the finger at 3x.
-// Only a touch that starts on the face plots: one that starts on the white around it scrolls the page as usual.
-const ON_FACE = 1.04; // a little past the edge, for a finger on the outer line
-export const FACE_ZOOM = 4; // the most the face zooms in with two fingers
-function Target({ face, label, zoomOut, arrows, pick, shaftMm, innerTen, onHit }) {
-  const ref = useRef(null);
-  const [aim, setAim] = useState(null);
-  const [zoomed, setView] = useState(null); // two-finger zoom: how far in, and the centre shown
-  const fingers = useRef(new Map()), pinch = useRef(null), aiming = useRef(null); // aiming: {id, since} of the plotting finger
-  const spots = spotsOf(face);
-  const spot = (k) => spotAt(face, k), all = Array.from({ length: spots }, (_, k) => spot(k));
-  const bx = Math.min(...all.map((p) => p[0])) - 110, by = Math.min(...all.map((p) => p[1])) - 110; // the whole face, in drawing units
-  const W = Math.max(...all.map((p) => p[0])) + 110 - bx, H = Math.max(...all.map((p) => p[1])) + 110 - by;
-  const home = { k: 1, x: bx + W / 2, y: by + H / 2 }, view = zoomed || home;
-  // The cross opens on the arrow itself: with a shaft width set, the gap and the ring are the shaft's size on this face
-  // (target radius = 100 units); without one, the cross is the size it always was, a little smaller.
-  const shaftR = shaftMm > 0 ? (shaftMm / 20 / faceRadiusCm(face)) * 100 : 0;
-  const g = shaftR ? Math.max(shaftR, 0.35 / view.k) : 1.1 / view.k;
-  // A plotted arrow: a see-through marker to find it by (the lines show through), and a solid core the size of the
-  // shaft. The core is what scores: it touches a line, the higher zone counts.
-  const coreR = Math.max(shaftR, 0.8 / view.k);
-  const Z = 15 / view.k; // the loupe always shows 3× what the screen shows, however far the face is zoomed
-  const vb = (v) => { const w = W / v.k, h = H / v.k; return [v.x - w / 2, v.y - h / 2, w, h]; };
-  const fit = (v) => { const k = Math.min(FACE_ZOOM, Math.max(1, v.k)), w = W / k / 2, h = H / k / 2;
-    return { k, x: Math.min(bx + W - w, Math.max(bx + w, v.x)), y: Math.min(by + H - h, Math.max(by + h, v.y)) }; };
-
-  // Screen point → the nearest spot and the position on it, in spot radii (y up).
-  const local = (clientX, clientY) => {
-    const svg = ref.current, pt = svg.createSVGPoint();
-    pt.x = clientX; pt.y = clientY;
-    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
-    const far = all.map(([x, y]) => Math.hypot(p.x - x, p.y - y)), k = far.indexOf(Math.min(...far));
-    return { k, x: (p.x - spot(k)[0]) / 100, y: -(p.y - spot(k)[1]) / 100 };
-  };
-  const onFace = (clientX, clientY) => { const q = local(clientX, clientY); return Math.hypot(q.x, q.y) <= ON_FACE; };
-  const at = (ev) => {
-    const q = local(ev.clientX, ev.clientY), box = ref.current.getBoundingClientRect();
-    const clamp = (v) => Math.max(-1.08, Math.min(1.08, v)); // a miss off the face stays visible on the edge
-    return { k: q.k, x: clamp(q.x), y: clamp(q.y), ...loupeAt(ev.clientX - box.left, ev.clientY - box.top, box.width, box.top) };
-  };
-
-  // The page may scroll (touch-action: pan-y), so a touch that starts on the face cancels scrolling for that touch.
-  useEffect(() => {
-    const svg = ref.current;
-    const stop = (e) => { const t = e.touches[0]; if (e.touches.length > 1 || (t && onFace(t.clientX, t.clientY))) e.preventDefault(); }; // two fingers: our zoom, not the page's
-    svg.addEventListener("touchstart", stop, { passive: false });
-    return () => svg.removeEventListener("touchstart", stop);
-  });
-
-  // Where a screen point falls in the drawing, as a share of the box (0–1) and in drawing units.
-  const share = (cx, cy) => { const b = ref.current.getBoundingClientRect(); return [(cx - b.left) / b.width, (cy - b.top) / b.height]; };
-  const down = (ev) => {
-    const fs = fingers.current;
-    // A first finger starts clean: iOS can drop a lift, and the leftover finger turned the next swipe into a zoom.
-    if (ev.isPrimary) { fs.clear(); pinch.current = null; aiming.current = null; }
-    const role = touchRole({ others: fs.size, onFace: onFace(ev.clientX, ev.clientY), aimingMs: aiming.current ? ev.timeStamp - aiming.current.since : 0 });
-    if (role === "ignore") return;
-    fs.set(ev.pointerId, [ev.clientX, ev.clientY]);
-    if (role === "pinch") { // a second finger: zoom instead of plotting
-      setAim(null); aiming.current = null;
-      const [a, b] = [...fs.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], [fx, fy] = share(...m), [x0, y0, w, h] = vb(view);
-      pinch.current = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: view.k, p: [x0 + fx * w, y0 + fy * h] };
-      return;
-    }
-    aiming.current = { id: ev.pointerId, since: ev.timeStamp };
-    ev.preventDefault(); try { ref.current.setPointerCapture(ev.pointerId); } catch { /* a pointer the browser no longer knows */ } setAim(at(ev));
-  };
-  const move = (ev) => {
-    const fs = fingers.current;
-    if (fs.has(ev.pointerId)) fs.set(ev.pointerId, [ev.clientX, ev.clientY]);
-    const p = pinch.current;
-    if (p && fs.size >= 2) { // keep the spot first pinched under the fingers' middle
-      const [a, b] = [...fs.values()], [fx, fy] = share((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-      const k = Math.min(FACE_ZOOM, Math.max(1, p.k * Math.hypot(a[0] - b[0], a[1] - b[1]) / p.d)), w = W / k, h = H / k;
-      setView(fit({ k, x: p.p[0] - fx * w + w / 2, y: p.p[1] - fy * h + h / 2 }));
-      return;
-    }
-    if (aim && aiming.current?.id === ev.pointerId) setAim(at(ev));
-  };
-  const lift = (ev) => { fingers.current.delete(ev.pointerId); if (fingers.current.size < 2) pinch.current = null; };
-  const up = (ev) => {
-    lift(ev);
-    if (!aim || aiming.current?.id !== ev.pointerId) return;
-    const p = at(ev), x = +p.x.toFixed(4), y = +p.y.toFixed(4);
-    aiming.current = null; setAim(null); onHit({ x, y, score: scoreOf(face, x, y, shaftMm, innerTen), ...(spots > 1 && { spot: p.k }) });
-  };
-  const cancel = (ev) => { lift(ev); if (aiming.current?.id === ev.pointerId) { aiming.current = null; setAim(null); } };
-
-  const rest = (a) => spot(spots > 1 ? (a.spot ?? 1) : 0); // older 3-spot arrows have no spot: the middle one
-  const cx = aim ? spot(aim.k)[0] + aim.x * 100 : 0, cy = aim ? spot(aim.k)[1] - aim.y * 100 : 0;
-  const drawing = (
-    <>
-      {Array.from({ length: spots }, (_, k) => (
-        <g key={k} transform={`translate(${spot(k)[0]} ${spot(k)[1]})`}>
-          <FaceRings face={face} minLine={0.45 / view.k} />
-        </g>
-      ))}
-      {arrows.map((a, i) => (a.x == null || (aim && i === pick) ? null : (
-        <g key={i}>
-          {i === pick && <circle cx={rest(a)[0] + a.x * 100} cy={rest(a)[1] - a.y * 100} r={5 / view.k} fill="none" stroke="#00e0c6" strokeWidth={1.2 / view.k} />}
-          <circle cx={rest(a)[0] + a.x * 100} cy={rest(a)[1] - a.y * 100} r={Math.max(shaftR, 2.4 / view.k)} {...(a.kind === "bare" ? { fill: "#fff", fillOpacity: 0.35, stroke: "#e0007a", strokeWidth: 0.7 / view.k } : { fill: "#00e0c6", fillOpacity: 0.5, stroke: "#000", strokeWidth: 0.35 / view.k })} />
-          <circle cx={rest(a)[0] + a.x * 100} cy={rest(a)[1] - a.y * 100} r={coreR} fill="#000" />
-          <text x={rest(a)[0] + a.x * 100 + 5 / view.k} y={rest(a)[1] - a.y * 100 - 5 / view.k} fontSize={8 / Math.sqrt(view.k)} fill="#000" fontFamily="monospace">{a.no ?? a.arrow}</text>
-        </g>
-      )))}
-      {aim && <><circle cx={cx} cy={cy} r={1.8 / view.k} fill="none" stroke="#f2c40c" strokeWidth={1.1 / view.k} /><circle cx={cx} cy={cy} r={2.7 / view.k} fill="none" stroke="#000" strokeWidth={0.6 / view.k} /></>}
-    </>
-  );
-  const cross = (w, c) => (
-    <g stroke={c} strokeWidth={w}>
-      <line x1={cx - Z} x2={cx - g} y1={cy} y2={cy} /><line x1={cx + g} x2={cx + Z} y1={cy} y2={cy} />
-      <line x1={cx} x2={cx} y1={cy - Z} y2={cy - g} /><line x1={cx} x2={cx} y1={cy + g} y2={cy + Z} />
-    </g>
-  );
-
-  return (
-    <div className={`rg-target ${spots > 1 ? "spots" : ""}`} dir="ltr">
-      <p className="rg-face">{label}</p>
-      <svg ref={ref} viewBox={vb(view).join(" ")} role="img" aria-label={label} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}>{drawing}</svg>
-      {view.k > 1 && <button type="button" className="rg-zoom" onClick={() => setView(null)} aria-label={zoomOut}>{view.k.toFixed(1).replace(/\.0$/, "")}×</button>}
-      {aim && (
-        <svg className="rg-loupe" style={{ left: aim.lx, top: aim.ly, width: aim.size }} viewBox={`${cx - Z} ${cy - Z} ${2 * Z} ${2 * Z}`} aria-hidden="true">
-          {drawing}{shaftR > 0 && <circle cx={cx} cy={cy} r={g} fill="none" stroke="#000" strokeWidth={0.25 / view.k} />}{cross(0.7 / view.k, "#000")}{cross(0.3 / view.k, "#fff")}
-          <text x={cx} y={cy + Z - 3 / view.k} fontSize={5.5 / view.k} fontWeight="700" textAnchor="middle" fill="#f2c40c" stroke="#000" strokeWidth={0.5 / view.k} paintOrder="stroke" fontFamily="monospace">{scoreOf(face, aim.x, aim.y, shaftMm, innerTen)}</text>
-        </svg>
-      )}
-    </div>
-  );
-}
 
 export default function Range({ tr, lang, selectedId }) {
   const r = tr.range;
@@ -295,9 +98,7 @@ export default function Range({ tr, lang, selectedId }) {
     const s = newSession({ athlete, setup: { ...setup, ...gearSetup(currentGear(athlete.id)), ...(match && { perEnd: String(PER), type: "Competition" }) } }); // the equipment log, not the form
     if (match) s.match = newMatch({ ...matchChoice(athlete, setup), face: s.context.face, shaft: s.equipment.shaft_mm || 0, discipline: s.discipline });
     const store = getRange();
-    // a tuning test is shot close up on a small face: that distance and face aren't the archer's usual ones
-    const kept = (k) => ((setup.tuning && (k === "distance" || k === "face" || k === "perEnd")) || (match && (k === "perEnd" || k === "type")) ? store.setups?.[athlete.id]?.[k] ?? BLANK[k] : setup[k]);
-    saveRange({ live: s, setups: { ...store.setups, [athlete.id]: Object.fromEntries(KEPT.map((k) => [k, kept(k)])) } });
+    saveRange({ live: s, setups: { ...store.setups, [athlete.id]: rememberedSetup(setup, store.setups?.[athlete.id], BLANK, match) } });
     setLive(s); setView(0); setPick(null); setSavedEntry(null); setStep("range");
   };
   const hit = (h) => {
@@ -322,9 +123,7 @@ export default function Range({ tr, lang, selectedId }) {
     setPick(null);
   };
   const save = () => {
-    const entry = finish(structuredClone(live), uid());
-    delete shotIn(entry).pendingClip; // a clip still waiting stays in the library without an arrow
-    delete shotIn(entry).shaft;
+    const entry = closeSession(live, uid());
     saveSession(entry);
     const reviews = getReviews(), fresh = refreshShots(reviews, shotIn(entry)); // clips take their arrows' final scores
     fresh.forEach((x, i) => { if (x !== reviews[i]) saveReview(x); });
@@ -491,8 +290,8 @@ export default function Range({ tr, lang, selectedId }) {
             <label>{r.coachNotes}<textarea rows={3} value={live.coach_notes} onChange={(ev) => change((s) => { s.coach_notes = ev.target.value; })} /></label>
           </div>
         </div>
-        <button className="btn-primary rg-wide" onClick={save} disabled={!sum.arrows && !sum.warm}>{r.save}</button>
-        <div className="btn-row">
+        <div className="rg-session-actions rg-review-actions">
+          <button className="btn-primary" onClick={save} disabled={!sum.arrows && !sum.warm}>{r.save}</button>
           <button className="btn-ghost" onClick={() => setStep("range")}>{r.back}</button>
           <button className="btn-ghost danger" onClick={discard}>{r.discard}</button>
         </div>
@@ -612,12 +411,14 @@ export default function Range({ tr, lang, selectedId }) {
               {k === "more" && (<>
               <label>{r.scoreOnly}</label>
               <div className="rg-pad">{scoreKeys(face, innerTenFor(live, face)).map((k) => <button key={k} className="btn-ghost" onClick={() => { hit({ score: k }); setFolds({ ...folds, more: false }); }}>{k}</button>)}</div>
-              <button className="btn-primary rg-wide" onClick={() => setStep("review")}>{r.finish}</button>
-              <button className="btn-ghost danger rg-wide" onClick={() => { discard(); }}>{r.discard}</button>
             </>)}
             </div>}
           </section>
         ))}
+      </div>
+      <div className="rg-session-actions rg-plot-actions">
+        <button className="btn-primary" onClick={() => setStep("review")}>{r.finish}</button>
+        <button className="btn-ghost danger" onClick={discard}>{r.discard}</button>
       </div>
       {filming && <Recorder tr={tr} onDone={clipDone} onClose={() => setFilming(false)} />}
       {note && <div key={note.at} className="rg-toast" role="status">{note.text}</div>}

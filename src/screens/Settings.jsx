@@ -7,7 +7,7 @@ import { hasPin } from "../lock";
 import { configured, signedIn, forgetBase } from "../sync";
 import { getErrors, clearErrors, downloadErrors } from "../errors";
 import { getSettings, saveSettings, exportBackup, importBackup, storageUsageKB, clearAllData, mergeEdit } from "../storage";
-import { leaveDevice } from "../push";
+import { leaveDevice, logOut } from "../push";
 
 export default function Settings({ tr, onDataCleared, onGo }) {
   const s = tr.settings;
@@ -56,6 +56,8 @@ export default function Settings({ tr, onDataCleared, onGo }) {
     onDataCleared && onDataCleared();
   };
 
+  const handleLogout = () => { if (window.confirm(s.logoutConfirm)) logOut(); };
+
   const pct = Math.min(100, Math.round(usageKB / 50)); // ~5MB quota
 
   return (
@@ -73,6 +75,9 @@ export default function Settings({ tr, onDataCleared, onGo }) {
             <span className={`badge ${hasPin() ? "teal" : "amber"}`}>{hasPin() ? s.lockOn : s.lockOff}</span>
             {configured && <span className={`badge ${signedIn() ? "teal" : "gray"}`}>{signedIn() ? s.cloudOn : s.cloudOff}</span>}
           </div>
+          {signedIn() && (
+            <button className="btn-ghost danger profile-logout" type="button" onClick={handleLogout}>{s.logout}</button>
+          )}
         </div>
       </div>
       <div className="list settings-list">

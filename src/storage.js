@@ -1,3 +1,4 @@
+import { download } from "./download.js";
 import { deleteClipsOf, clearClips } from "./clipStore.js";
 
 const KEY = {
@@ -14,6 +15,8 @@ const KEY = {
   reviews:       "racm_reviews", // one short record per reviewed clip; the full labels stay next to the clip on disk
   range:         "racm_range", // {live: the session being shot, setups: {athleteId: last setup}}
 };
+// Every kind that is a list of records: what a backup holds and what syncs. `settings` is one object, `range` stays on the device.
+export const RECORD_LISTS = Object.keys(KEY).filter((k) => k !== "settings" && k !== "range");
 
 const DAMAGED = "racm_damaged";
 export const damaged = () => { try { return JSON.parse(localStorage.getItem(DAMAGED)) || []; } catch { return []; } };
@@ -105,7 +108,6 @@ export const deleteSession = (id) => store(KEY.sessions, getSessions().filter((s
 // ── Assessments ──────────────────────────────────────────────────────────
 export const getAssessments  = () => load(KEY.assessments, "[]");
 export const saveAssessment  = (a) => { const list = getAssessments(); list.push(a); store(KEY.assessments, list); };
-export const deleteAssessment = (id) => store(KEY.assessments, getAssessments().filter((a) => a.id !== id));
 
 // ── Plans ─────────────────────────────────────────────────────────────────
 // A plan is the coach's, not one archer's: a name, a level, one season (a calendar year) and the archers who follow
@@ -160,7 +162,6 @@ export const deleteExercise  = (id) => store(KEY.exercises, getExercises().filte
 // ── Goal Templates (Goal Library) ─────────────────────────────────────────
 export const getGoalTemplates   = () => load(KEY.goalTemplates, "[]");
 export const saveGoalTemplate   = (t) => upsert(KEY.goalTemplates, t);
-export const deleteGoalTemplate = (id) => store(KEY.goalTemplates, getGoalTemplates().filter((t) => t.id !== id));
 
 // ── Settings ──────────────────────────────────────────────────────────────
 export const getSettings  = () => load(KEY.settings, '{"coachName":"","club":""}');
@@ -200,30 +201,14 @@ export const storageUsageKB = () => {
 export const exportBackup = () => {
   const data = {
     version: 2, exported: new Date().toISOString(),
-    athletes:      getAthletes(),
-    sessions:      getSessions(),
-    assessments:   getAssessments(),
-    plans:         getPlans(),
-    goals:         getGoals(),
-    progressLogs:  getProgressLogs(),
-    checkIns:      getCheckIns(),
-    exercises:     getExercises(),
-    goalTemplates: getGoalTemplates(),
-    reviews:       getReviews(),
+    ...Object.fromEntries(RECORD_LISTS.map((k) => [k, k === "plans" ? getPlans() : load(KEY[k], "[]")])),
     settings:      getSettings(),
     syncConflicts: JSON.parse(localStorage.getItem("racm_sync_conflicts") || "[]"), // cloud versions that lost to this device's
   };
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-  const url  = URL.createObjectURL(blob);
-  const a    = document.createElement("a");
-  a.href = url;
-  a.download = `racm-backup-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  download(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), `racm-backup-${new Date().toISOString().slice(0, 10)}.json`);
   localStorage.setItem("racm_last_backup", new Date().toISOString());
 };
 
-const BACKUP_LISTS = ["athletes", "sessions", "assessments", "plans", "goals", "progressLogs", "checkIns", "exercises", "goalTemplates", "reviews"];
 const isRecords = (a) => Array.isArray(a) && a.every((x) => x && typeof x === "object" && !Array.isArray(x));
 
 export const importBackup = (jsonString) => {
@@ -231,14 +216,14 @@ export const importBackup = (jsonString) => {
   // Validate everything before touching stored data.
   if (!d || d.version > 2) throw new Error("Unsupported backup");
   if (!isRecords(d.athletes) || !d.athletes.every((a) => typeof a.id === "string" && typeof a.name === "string")) throw new Error("Invalid backup");
-  if (BACKUP_LISTS.some((k) => d[k] !== undefined && !isRecords(d[k]))) throw new Error("Invalid backup");
+  if (RECORD_LISTS.some((k) => d[k] !== undefined && !isRecords(d[k]))) throw new Error("Invalid backup");
   if (d.settings !== undefined && !isRecords([d.settings])) throw new Error("Invalid backup");
 
   if (getAthletes().length) exportBackup(); // safety copy: restoring replaces everything
 
   const before = Object.values(KEY).map((k) => [k, localStorage.getItem(k)]);
   try {
-    for (const k of BACKUP_LISTS) store(KEY[k], d[k] || []);
+    for (const k of RECORD_LISTS) store(KEY[k], d[k] || []);
     if (d.settings) store(KEY.settings, d.settings);
   } catch (e) {
     for (const [k, v] of before) { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); }

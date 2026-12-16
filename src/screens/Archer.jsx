@@ -1,3 +1,4 @@
+import { fill } from "../fill.js";
 import { gearLine } from "../gear";
 import { getAthletes, getSessions, getAssessments, getGoals, planFor, getReviews, calcWACategory } from "../storage";
 import { athleteFacts, daysSince } from "../insights";
@@ -10,7 +11,6 @@ import { ArcherLink } from "./Live";
 import { useState } from "react";
 import { OverviewScreen } from "../SessionOverview";
 
-const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 
 function Row({ to, label, fact, sub, warn, fig, children, onGo }) {
   return (

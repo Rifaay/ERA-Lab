@@ -12,6 +12,7 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
   const [form, setForm] = useState(() => formFor(selectedId, getAthletes()));
   const [opened, setOpened] = useState(form); // as read: only what is changed here is written over newer data
   const [saved, setSaved] = useState(false);
+  const [nameTouched, setNameTouched] = useState(false);
   const load = (f) => { setForm(f); setOpened(f); };
 
   const refresh = () => { setAthletes(getAthletes()); };
@@ -62,6 +63,16 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
 
   return (
     <div className="screen">
+      {!form.id && (
+        <div className="player-hero" role="banner">
+          <div className="player-hero-icon"><span aria-hidden="true">+</span></div>
+          <div>
+            <p className="player-hero-kicker">{tr.newAthlete}</p>
+            <h2>{p.newTitle || "Add a new athlete"}</h2>
+            <p>{p.newDescription || "Create an athlete profile to record sessions, plans, assessments, and progress."}</p>
+          </div>
+        </div>
+      )}
       <div className="card-header" style={{ marginBottom: 12 }}>
         <h2>{p.title}</h2>
         <button className="btn-ghost small" onClick={handleNew}>+ {tr.newAthlete}</button>
@@ -70,7 +81,15 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
       <div className="form">
         <div className="form-row">
           <label className="wide">{p.name}
-            <input value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Ahmed Ali" />
+            <input
+              value={form.name}
+              required
+              aria-invalid={nameTouched && !form.name.trim()}
+              aria-describedby={nameTouched && !form.name.trim() ? "athlete-name-error" : undefined}
+              onBlur={() => setNameTouched(true)}
+              onChange={(e) => { set("name", e.target.value); setNameTouched(true); }}
+              placeholder="e.g. Ahmed Ali"
+            />
           </label>
           <label>{p.gender}
             <select value={form.gender} onChange={(e) => set("gender", e.target.value)}>
@@ -79,6 +98,10 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
             </select>
           </label>
         </div>
+
+        {nameTouched && !form.name.trim() && (
+          <p id="athlete-name-error" className="error-msg" role="alert">{p.nameRequired || "Athlete name is required"}</p>
+        )}
 
         <div className="form-row">
           <label>{p.dob}
@@ -133,13 +156,13 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
           </div>
         </details>
 
-        <div className="btn-row">
+        <div className="btn-row player-save-actions">
           <button className="btn-primary" onClick={handleSave} disabled={!form.name.trim()}>{p.save}</button>
           {form.id && (
             <button className="btn-ghost danger" onClick={handleDelete}>{p.delete}</button>
           )}
         </div>
-        {saved && <p className="success-msg">{p.saved}</p>}
+        {saved && <p className="success-msg" role="status" aria-live="polite">{p.saved}</p>}
       </div>
     </div>
   );

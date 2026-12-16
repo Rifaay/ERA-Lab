@@ -528,3 +528,8 @@ test("only the archer and their linked coach may join the archer's chat channel"
   assert.equal(await ok(A, `chat:${R}`, "aal1"), false); // second step not done
   assert.equal(await ok(A, "chat:not-an-id"), false);
 });
+
+// ── A waiting claim is made only by the person it names (migration 0021) ──
+test("a coach can't write a waiting claim in someone else's name", async () => {
+  await assert.rejects(as(A, "insert into invites (code, athlete_id, name, pending_by) values ('ABCDEFGH', 'a1', 'Sam', $1)", [R]), /row-level security/);
+});

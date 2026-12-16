@@ -66,7 +66,7 @@ export default function App({ tr, lang, setLang, open }) {
   const selected = athletes.find((a) => a.id === selectedId) || null;
   const stage = stageOf(screen);
   const wide = useWide();
-  const split = wide && (screen === "roster" || screen === "archer"); // the list stays on the left, the chosen archer opens beside it
+  const split = wide && (screen === "roster" || HUB.includes(screen)); // keep the archer list beside the selected archer's workspace
   // Not where arrows are plotted or video is marked (work in progress stays still), nor the report that gets printed.
   useEntrance(screen, ["range", "review", "report"].includes(screen));
   const go = (next) => {
@@ -145,10 +145,17 @@ export default function App({ tr, lang, setLang, open }) {
   const linked = isLinked(selectedId); // read each time: an archer may have joined since the last screen
   const pickFirst = NEEDS_ARCHER.includes(screen) && !selected && !split;
   const up = UP[screen] && (screen !== "profile" || selected ? UP[screen] : "dashboard");
+  const activeHub = split && screen === "roster" ? "archer" : screen;
+  const hubNav = (hub || (split && selected)) && (
+    <nav className="hub-nav seg" aria-label={selected.name}>
+      {HUB.map((s) => <button key={s} className={activeHub === s ? "active" : ""} aria-current={activeHub === s ? "page" : undefined} onClick={() => go(s)}><Icon name={HUB_ICON[s]} size={18} /><span>{tr.shell.hub[s]}</span></button>)}
+    </nav>
+  );
 
   return (
     <AppContext.Provider value={ctx}>
       <div className="app" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
+        <a className="skip-link" href="#main-content">{lang === "ar" ? "تجاوز إلى المحتوى" : "Skip to main content"}</a>
         <header className="topbar">
           <span className="brand"><span className="logo-tile"><Logo size={36} /></span><span className="wordmark">ERA LAB</span></span>
           <span className="topbar-spacer" />
@@ -157,7 +164,7 @@ export default function App({ tr, lang, setLang, open }) {
         </header>
 
         <div className="app-body">
-          <div className="main-area" onClickCapture={touch} onInputCapture={touch} onChangeCapture={touch}>
+          <main className="main-area" id="main-content" tabIndex="-1" onClickCapture={touch} onInputCapture={touch} onChangeCapture={touch}>
             {subs.length > 1 && (
               <nav className="subnav" aria-label={tr.stages[stage.key]}>
                 {subs.map((s) => <button key={s} className={screen === s ? "active" : ""} aria-current={screen === s ? "page" : undefined} onClick={() => go(s)}>{tr.nav[s]}</button>)}
@@ -166,9 +173,7 @@ export default function App({ tr, lang, setLang, open }) {
             {hub && (
               <>
                 {!wide && <div className="backbar"><button className="btn-ghost small" onClick={() => go("roster")}><Icon name="prev" size={16} />{tr.shell.backTo.roster}</button></div>}
-                <nav className="hub-nav seg" aria-label={selected.name}>
-                  {HUB.map((s) => <button key={s} className={screen === s ? "active" : ""} aria-current={screen === s ? "page" : undefined} onClick={() => go(s)}><Icon name={HUB_ICON[s]} size={18} /><span>{tr.shell.hub[s]}</span></button>)}
-                </nav>
+                {!split && hubNav}
               </>
             )}
             {up && (
@@ -194,9 +199,18 @@ export default function App({ tr, lang, setLang, open }) {
             {split && (
               <div className="split">
                 <div className="split-list"><Roster tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onNew={newArcher} activeId={selected ? selectedId : ""} /></div>
-                <div className="split-main">{selected
-                  ? <Archer key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={(to) => (to === "planner" ? openPlan(planFor(selectedId, new Date().getFullYear())?.id) : go(to))} onLink={() => setLinkTick((n) => n + 1)} />
-                  : <div className="screen"><div className="no-athlete"><div className="no-athlete-icon"><Icon name="archer" size={56} /></div><div className="no-athlete-text">{tr.shell.pickFirst}</div></div></div>}</div>
+                <div className="split-main">
+                  {hubNav}
+                  {selected
+                    ? screen === "session"
+                      ? <SessionLogger key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />
+                      : screen === "rubric"
+                        ? <RubricAssessment key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />
+                        : screen === "goals"
+                          ? <GoalsTracker lang={lang} tr={tr} selectedId={selectedId} />
+                          : <Archer key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={(to) => (to === "planner" ? openPlan(planFor(selectedId, new Date().getFullYear())?.id) : go(to))} onLink={() => setLinkTick((n) => n + 1)} />
+                    : <div className="screen"><div className="no-athlete"><div className="no-athlete-icon"><Icon name="archer" size={56} /></div><div className="no-athlete-text">{tr.shell.pickFirst}</div></div></div>}
+                </div>
               </div>
             )}
             {!split && screen === "roster"    && <Roster tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onNew={newArcher} />}
@@ -205,10 +219,10 @@ export default function App({ tr, lang, setLang, open }) {
             {screen === "range"     && (!selected || !linked) && <Range key={selectedId} tr={tr} lang={lang} selectedId={selectedId} />}
             {screen === "clips"     && <Clips key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={go} />}
             {screen === "review"    && <Review selectedId={selectedId} tr={tr} onBack={() => go("clips")} />}
-            {screen === "session"   && selected && <SessionLogger key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />}
-            {screen === "rubric"    && <RubricAssessment key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />}
+            {!split && screen === "session" && selected && <SessionLogger key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />}
+            {!split && screen === "rubric"    && <RubricAssessment key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />}
             {screen === "exercises" && <Exercises lang={lang} tr={tr} />}
-            {screen === "goals"     && <GoalsTracker      lang={lang} tr={tr} selectedId={selectedId} />}
+            {!split && screen === "goals"     && <GoalsTracker      lang={lang} tr={tr} selectedId={selectedId} />}
             {screen === "plans"     && <Plans tr={tr} onOpen={openPlan} />}
             {screen === "planner"   && <PeriodizationPlanner key={planId || "none"} lang={lang} tr={tr} planId={planId} onBack={() => go("plans")} />}
             {screen === "stats"     && <Stats key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={go} />}
@@ -217,7 +231,7 @@ export default function App({ tr, lang, setLang, open }) {
             {screen === "settings"  && <Settings          lang={lang} tr={tr} onDataCleared={() => { setSelectedId(""); setAthletesTick((n) => n + 1); }} onGo={go} />}
             {screen === "legal"     && <Legal lang={lang} />}
             </Fragment>
-          </div>
+          </main>
 
           <nav className="stage-nav" aria-label="ERA Lab">
             {STAGES.map((s) => (

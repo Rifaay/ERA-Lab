@@ -49,7 +49,7 @@ function ExForm({ athleteId, existing, tr, onSaved, onCancel }) {
       </label>
       <div className="btn-row">
         <button className="btn-primary small" onClick={handleSave} disabled={!form.name.trim()}>{e.save}</button>
-        <button className="btn-ghost small" onClick={onCancel}><Icon name="x" size={16} /></button>
+        <button className="btn-ghost small" onClick={onCancel} aria-label={e.cancel}><Icon name="x" size={16} /></button>
       </div>
     </div>
   );
@@ -119,7 +119,7 @@ export default function Exercises({ tr }) {
                 </div>
                 <div className="ex-meta">
                   <span className="badge" style={{ background: catColor + "22", color: catColor }}>{e.categories[ex.category]}</span>
-                  {ex.sets && <span> {ex.sets} sets</span>}
+                  {ex.sets && <span> {ex.sets} {e.sets.toLowerCase()}</span>}
                   {ex.reps && <span> × {ex.reps}</span>}
                   {ex.frequency && <span> · {ex.frequency}</span>}
                   {linkedGoal && <span> · {linkedGoal.name}</span>}

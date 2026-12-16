@@ -5,11 +5,14 @@ export const getUi = () => { try { return JSON.parse(localStorage.getItem(KEY)) 
 export const setUi = (patch) => { try { localStorage.setItem(KEY, JSON.stringify({ ...getUi(), ...patch })); } catch { /* storage full: forget it */ } };
 
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-// "coach" | "archer" | "" (show the sign-in page). A signed-in account decides which app opens. Signed out, the sign-in
-// page shows, unless the coach chose to use ERA Lab on this device alone; with no cloud copy there is nothing to sign
-// in to, so a device holding a coach's archers just opens.
+// "coach" | "archer" | "" (show the sign-in page). Explicit logout takes precedence over saved credentials and local data.
+// Otherwise a signed-in account decides which app opens; device-only coach mode is available only before logout.
 export const appRole = (cloud = true) => {
+  if (getUi().loggedOut) return "";
   if (read("racm_auth")) return read("racm_auth").role || "coach";
   if (!cloud && (getUi().local || read("racm_athletes")?.length)) return "coach"; // with a cloud copy there is no skipping the sign-in
   return "";
 };
+
+// A touch screen (phone or tablet): downloaded web files open plain there, so they get the PDF only.
+export const PHONE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;

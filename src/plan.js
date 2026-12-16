@@ -2,19 +2,12 @@
 // the load ratio and warnings. Every number here is a default the coach can change (plan.rules), and every week the
 // coach touches is theirs: building again never overwrites an edited week.
 import { volumeOf } from "./range.js";
-import { planWeek, planWeekStart, addDays, isoDay } from "./stats.js";
+import { planWeek, planWeekStart, addDays } from "./stats.js";
 
-// The calendar view: the year in months, a month in days. Each day sits in its plan week (phase, targets) and may
+// Each day sits in its plan week (phase, targets) and may
 // carry the coach's own plan for that day: plan.days["2026-03-14"] = { focus, areas: [AREAS], arrows, exercises: [ids], materials, note }.
-export const monthGrid = (year, month) => { // month 0-11; rows of 7 starting Monday, null outside the month
-  const lead = (new Date(year, month, 1).getDay() + 6) % 7, n = new Date(year, month + 1, 0).getDate();
-  const cells = [...Array(lead).fill(null), ...Array.from({ length: n }, (_, i) => isoDay(new Date(year, month, i + 1)))];
-  while (cells.length % 7) cells.push(null);
-  return cells;
-};
 export const AREAS = ["technical", "mental", "physical", "competition"]; // a day may work on several at once
 export const dayFilled = (d) => Boolean(d && (d.focus || d.areas?.length || d.arrows || d.note || d.materials || d.exercises?.length));
-export const phaseOfDay = (plan, iso) => plan.weeks?.[planWeek(iso)] || null;
 
 export const PHASES = ["gpp", "spp", "precomp", "taper", "comp", "transition", "accum", "intens", "realiz"];
 export const COLORS = { gpp: "#3498db", spp: "#9b59b6", precomp: "#f39c12", taper: "#95a5a6", comp: "#e74c3c", transition: "#2ecc71", accum: "#1abc9c", intens: "#e67e22", realiz: "#c0392b" };
@@ -48,14 +41,22 @@ export const rulesOf = (plan) => {
 };
 
 export const weekStart = (year, w) => planWeekStart(year, w);
+// The days of a plan week. Week 52 runs to 31 December, so it has 8 days, or 9 in a leap year.
+export const weekDays = (year, w) => {
+  const out = [];
+  for (let iso = weekStart(year, w); iso.startsWith(String(year)) && planWeek(iso) === w; iso = addDays(iso, 1)) out.push(iso);
+  return out;
+};
+export const short = (lang, iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" }); };
+export const weekEnd = (year, w) => weekDays(year, w).at(-1);
 export const weekOf = (iso, year) => (iso?.startsWith(String(year)) ? planWeek(iso) : null);
 
 // Weeks with a day of Ramadan, from the Umm al-Qura calendar the browser knows. The coach can still mark weeks by hand.
 export const ramadanWeeks = (year) => {
   try {
     const f = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { month: "numeric" }), out = new Set();
-    for (let w = 1; w <= 52; w++) for (let d = 0; d < 7; d++) {
-      const [y, mo, da] = addDays(weekStart(year, w), d).split("-").map(Number);
+    for (let w = 1; w <= 52; w++) for (const iso of weekDays(year, w)) {
+      const [y, mo, da] = iso.split("-").map(Number);
       if (f.format(new Date(y, mo - 1, da)) === "9") { out.add(w); break; }
     }
     return [...out];
@@ -131,7 +132,7 @@ export const shotByWeek = (byDay, year) => {
 };
 // Last 7 days' arrows against the weekly average of the last 28 (acute:chronic load ratio), at the end of each week.
 export const loadRatio = (byDay, year, w) => {
-  const end = addDays(weekStart(year, w), 6), sum = (days) => { let t = 0; for (let i = 0; i < days; i++) t += byDay[addDays(end, -i)] || 0; return t; };
+  const end = weekEnd(year, w), sum = (days) => { let t = 0; for (let i = 0; i < days; i++) t += byDay[addDays(end, -i)] || 0; return t; };
   const acute = sum(7), chronic = sum(28) / 4;
   return chronic ? +(acute / chronic).toFixed(2) : null;
 };

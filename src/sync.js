@@ -4,9 +4,10 @@
 // wins and the other version is kept in racm_sync_conflicts (it goes into the backup file).
 // Athletes under 18, or with no birth date, and everything about them never leave the device: the owner's rule is no
 // children's data on a server until guardian consent is settled.
-import { readKind, writeKind, damaged, repaired, getRange, clearRecords } from "./storage.js";
+import { readKind, writeKind, damaged, repaired, getRange, clearRecords, RECORD_LISTS } from "./storage.js";
 import { qrImage } from "./qr.js";
 import { UPDATED } from "./legal.js";
+import { setUi } from "./ui.js";
 
 const env = import.meta.env || {};
 const URL_ = (env.VITE_SUPABASE_URL || "").replace(/\/$/, "");
@@ -14,7 +15,7 @@ const KEY = env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
 export const configured = Boolean(URL_ && KEY);
 export const project = { url: URL_, key: KEY }; // chat.js opens its own socket to the same project
 
-export const KINDS = ["athletes", "sessions", "assessments", "plans", "goals", "progressLogs", "checkIns", "exercises", "goalTemplates", "reviews", "settings"];
+export const KINDS = [...RECORD_LISTS, "settings"];
 const AUTH = "racm_auth", STATE = "racm_sync", CONFLICTS = "racm_sync_conflicts", OWNER = "racm_owner"; // OWNER: whose records are on this device
 
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -128,6 +129,7 @@ const keep = (s, extra = {}) => {
     put(STATE, { user: s.user.id, base: {} }); // and drop the last archer's coach link so this one doesn't upload into it
     for (const k of ["racm_link", "racm_uploaded", "racm_shared_plans"]) localStorage.removeItem(k);
   }
+  setUi({ loggedOut: false }); // any new sign-in, an emailed link included, ends an earlier log-out
   put(AUTH, { email: s.user.email, token: s.access_token, refresh: s.refresh_token, expires: Date.now() + s.expires_in * 1000, aal: claims(s.access_token).aal || "aal1", uid: s.user.id, role: s.user.user_metadata?.role === "archer" ? "archer" : "coach", ...extra });
 };
 
@@ -236,12 +238,30 @@ const renew = async (a, f) => {
   return s.access_token;
 };
 // everywhere: also ends the sessions on the coach's other devices (a lost phone).
-export const signOut = async (everywhere = false) => {
-  try { await call(`/auth/v1/logout?scope=${everywhere ? "global" : "local"}`, { method: "POST", token: await token() }); }
-  catch (e) {
-    // "Everywhere" is for a lost phone: if the server wasn't reached, say so. A session that is already over still ends here.
-    if (everywhere && (e instanceof TypeError || e.status >= 500 || e.status === 429)) throw e;
+// Signing out of this device shows the sign-in page at once; the server is told afterwards. `before` is server cleanup
+// that still needs the old sign-in (notifications), so it is handed the token and user id.
+export const signOut = async (everywhere = false, before) => {
+  if (!everywhere) {
+    const auth = get(AUTH, null), uid = userId();
+    localStorage.removeItem(AUTH);
+    globalThis.dispatchEvent?.(new Event("racm-signed-out"));
+    let tok = auth?.token;
+    if (tok && Date.now() > auth.expires - 60_000) { // the server refuses an expired token, so renew it just to end it
+      try { tok = (await call("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: auth.refresh } })).access_token; } catch { /* offline, or already over */ }
+    }
+    // Started, not awaited first: stopping notifications can stall on the phone, and the session must still end.
+    const cleanup = Promise.resolve(before?.(tok && { token: tok, uid })).catch(() => {});
+    if (tok) try { await call("/auth/v1/logout?scope=local", { method: "POST", token: tok }); } catch { /* local sign-out must still finish offline */ }
+    await cleanup;
+    return;
   }
+  // "Everywhere" is for a lost phone: if the server wasn't reached, say so. A session that is already over still ends here.
+  const end = async (path, method) => {
+    try { await call(path, { method, token: await token() }); }
+    catch (e) { if (e instanceof TypeError || e.status >= 500 || e.status === 429) throw e; }
+  };
+  await end(`/rest/v1/push_subs?user_id=eq.${userId()}`, "DELETE"); // the lost phone must stop getting notifications too
+  await end("/auth/v1/logout?scope=global", "POST");
   localStorage.removeItem(AUTH);
   globalThis.dispatchEvent?.(new Event("racm-signed-out"));
 };

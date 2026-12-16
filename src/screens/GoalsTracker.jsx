@@ -1,3 +1,4 @@
+import { fill } from "../fill.js";
 import { useMemo, useState } from "react";
 import Icon from "../icons";
 import ArcherSelect from "../ArcherSelect";
@@ -14,7 +15,6 @@ import {
   uid,
 } from "../storage";
 
-const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 const DIGITS = { avg: 2, late: 2, offset: 1, group: 1, fliers: 1, misses: 1, routine: 0, fault: 0 };
 const fmt = (kind, v) => (v == null ? "—" : (+v).toFixed(DIGITS[kind] ?? 1));
 // What ERA Lab measures today for a goal it suggested (none for goals made by hand).
@@ -90,7 +90,7 @@ function GoalForm({ athleteId, existing, templates, tr, onSaved, onCancel }) {
         <div className="btn-row">
           <button className="btn-primary small" onClick={handleSave} disabled={!form.name.trim()}>{g.save}</button>
           <button className="btn-ghost small" onClick={handleSaveAsTemplate}>{g.addTemplate}</button>
-          <button className="btn-ghost small" onClick={onCancel}><Icon name="x" size={16} /></button>
+          <button className="btn-ghost small" onClick={onCancel} aria-label={g.cancel}><Icon name="x" size={16} /></button>
         </div>
       </div>
     </div>

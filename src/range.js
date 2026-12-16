@@ -2,6 +2,10 @@
 // Pure functions on a plain session object, so the screen stays thin and this file is testable.
 // The session uses the same shape as RACM Field's file (racm.session.v1), which the Labeller reads.
 
+// Stored values: they stay in English whatever the screen language; labels come from the translations by position.
+export const TYPES = ["Technical", "Physical", "Mental", "Competition", "Mixed"];
+export const WINDS = ["Calm", "Light", "Moderate", "Strong", "Gusty"];
+
 export const FACES = ["122", "80", "80r", "60", "40", "40s", "40t"];
 // Each face: the scoring area's radius in cm, its lowest zone, and for a 3-spot where the three golds sit (drawing units,
 // a spot's radius being 100; World Archery Book 2, 7.2.2: golds about 22 cm apart). A 3-spot's arrows keep x, y on their
@@ -194,6 +198,21 @@ export const scorecard = (s) => {
 };
 
 export const shotIn = (entry) => entry.range || entry.test;
+
+// The saved entry for the session being shot, without what only matters while shooting: a clip still waiting stays in
+// the library without an arrow, and the chosen shaft is only for the next one. The open session itself is left as it was.
+export const closeSession = (live, id, now) => {
+  const entry = finish(structuredClone(live), id, now);
+  delete shotIn(entry).pendingClip;
+  delete shotIn(entry).shaft;
+  return entry;
+};
+
+// What the next session starts with: the fields that rarely change. A tuning test is shot close up on a small face,
+// and a match sets its own arrows per end and type: neither replaces the archer's usual values.
+const KEPT = ["distance", "face", "perEnd", "type", "place", "light", "hand", "style", "plunger", "point", "nock"];
+export const rememberedSetup = (setup, before, blank, match) => Object.fromEntries(KEPT.map((k) => [k,
+  (setup.tuning && ["distance", "face", "perEnd"].includes(k)) || (match && ["perEnd", "type"].includes(k)) ? before?.[k] ?? blank[k] : setup[k]]));
 
 // Closes the session and returns the entry the Sessions screen, dashboard and report already understand.
 // The full session rides along in `range`, so backups, the Labeller file and athlete deletion all cover it.

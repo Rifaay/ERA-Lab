@@ -1,3 +1,5 @@
+import { CAUSES } from "../stats.js";
+import { fill } from "../fill.js";
 import { MatchStats } from "../MatchViews";
 import FaceRings from "../FaceRings";
 import { useMemo, useState } from "react";
@@ -12,11 +14,9 @@ import "./stats.css";
 // One archer's statistics for a week, a month, a training block from their plan, or everything.
 // Everything is measured against the archer's own arrows; the signature is their group drawn on the face.
 
-const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 const f2 = (v) => (v == null ? "–" : v.toFixed(2));
 const f1 = (v) => (v == null ? "–" : v.toFixed(1));
 const KINDS = ["week", "month", "block", "all"];
-const CAUSES = ["misses", "fliers", "faults", "aim", "fatigue", "routine", "spread"];
 
 // A group ring placed and sized through style, so a change of period or session moves it smoothly (motion.css).
 // x, y, r in the face drawing's units (100 = the face's edge); children are drawn around its centre.

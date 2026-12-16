@@ -1,5 +1,6 @@
 // Turns the rendered scorecard into one standalone web file: opens offline in any browser, fits any screen,
 // reacts to taps, and its Save as PDF button prints one A4 page.
+import { download } from "./download.js";
 import css from "./scorecard.css?raw";
 import { pageCuts } from "./overview";
 
@@ -54,9 +55,7 @@ export async function saveHtmlFile(name, html, type = "text/html") {
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], title: name }); return; } catch (e) { if (e.name === "AbortError") return; }
   }
-  const url = URL.createObjectURL(file), a = document.createElement("a");
-  a.href = url; a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  download(file, name);
 }
 
 // A sheet already drawn in this page (off screen, at A4 width) straight to a PDF: photographed (html2canvas), cut into
