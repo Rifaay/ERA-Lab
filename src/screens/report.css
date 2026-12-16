@@ -1,3 +1,4 @@
+@layer legacy {
 /* Archer report. Screen: the controls, then the report as a page preview. Print: only the report, A4, page numbers. */
 .rp-controls { display: grid; gap: 12px; margin-block: 8px 20px; }
 .rp .st-kinds { justify-self: start; flex-wrap: wrap; }
@@ -125,4 +126,5 @@
   .rd-who .rd-period { font-size: 15px; margin-top: 4px; }
   .rd-tile { padding: 8px 10px; box-shadow: 0 1px 2px rgba(0, 0, 0, .14); }
   .rd-tile b { font-size: 22px; }
+}
 }

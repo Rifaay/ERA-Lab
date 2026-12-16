@@ -1,5 +1,6 @@
 import { StrictMode, Component } from 'react'
 import { createRoot } from 'react-dom/client'
+import './ui.css' // first: it sets the order of the style layers
 import './index.css'
 import { LockGate } from './DeviceLock'
 import Root from './Root.jsx'

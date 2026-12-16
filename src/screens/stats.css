@@ -1,3 +1,4 @@
+@layer legacy {
 /* Statistics (Report stage). The signature: the archer's own group drawn as a ring on a plain face, on black. */
 .st .st-top { margin-bottom: 16px; }
 .st-kinds { display: inline-flex; margin-bottom: 12px; } /* looks: the shared segmented control in index.css */
@@ -110,3 +111,4 @@
 }
 @media (min-width: 900px) { .screen.st.dash { align-items: start; } .screen.st.dash > .card, .screen.st.dash > .st-hero { margin-bottom: 0; } }
 .st-check { margin-inline-start: 8px; padding: 1px 8px; border-radius: 10px; border: 1.5px solid var(--red-text); color: var(--red-text); font-size: 12px; font-weight: 600; }
+}

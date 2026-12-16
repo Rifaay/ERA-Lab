@@ -1,3 +1,4 @@
+@layer legacy {
 /* ERA Lab motion. One rule decides everything here: motion only where it tells the coach something.
    Arriving on a screen, a panel opening, a result landing, the archer's group changing between periods.
    The one exception is the short rise when a screen opens (entrance.js). Work done dozens of times a session stays instant: plotting arrows, the score pad, ends, session filters.
@@ -126,4 +127,5 @@ button, summary, a[href] { -webkit-tap-highlight-color: transparent; }
   .rubric-dots button::after { content: ""; position: absolute; inset: -13px 0; } /* ten across: taller to hit, no wider */
   .help-btn { position: relative; }
   .help-btn::after { content: ""; position: absolute; inset: -9px; } /* 26px to look at, 44px to hit */
+}
 }

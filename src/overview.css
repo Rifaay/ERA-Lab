@@ -1,3 +1,4 @@
+@layer legacy {
 /* The session overview. Laid out by its own width (not the window's), so the A4 copy drawn for the PDF on a phone
    is the same page as on a computer. */
 .so { container-type: inline-size; position: relative; display: flex; flex-direction: column; gap: 14px; width: 100%; background: var(--white); }
@@ -81,3 +82,4 @@
 .disp .tf { display: block; width: 100%; max-width: 320px; height: auto; margin: 0 auto 8px; }
 .disp p { margin: 0 0 4px; }
 .disp-key { font-size: 12px; }
+}

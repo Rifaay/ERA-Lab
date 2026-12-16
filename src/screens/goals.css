@@ -1,3 +1,4 @@
+@layer legacy {
 /* "Suggested by ERA Lab" on the Goals screen */
 .goal-sug ul { list-style: none; display: grid; gap: 10px; margin-top: 10px; }
 .goal-sug li { display: grid; gap: 4px; padding: 12px; border: 1.5px solid var(--g200); border-radius: var(--r-md); animation: fade var(--t-m) var(--ease-out) both; }
@@ -5,3 +6,4 @@
 .goal-sug li .badge { justify-self: start; }
 .goal-sug-line { font-weight: 600; color: var(--black); } /* figures, not links: blue is only for what can be tapped */
 .goal-sug .btn-row { margin-top: 4px; }
+}
