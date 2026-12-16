@@ -1,7 +1,7 @@
 import { fill } from "../fill.js";
 import { gearLine } from "../gear";
 import { getAthletes, getSessions, getAssessments, getGoals, planFor, getReviews, calcWACategory } from "../storage";
-import { athleteFacts, daysSince } from "../insights";
+import { athleteFacts, arrowAvg, daysSince } from "../insights";
 import { readiness } from "../readiness";
 import { readyText } from "../readinessText";
 import { reviewFacts } from "../review";
@@ -10,20 +10,24 @@ import { isoDay as isoDayOf } from "../stats";
 import { ArcherLink } from "./Live";
 import { useState } from "react";
 import { OverviewScreen } from "../SessionOverview";
+import { Button } from "@/components/ui/button";
+import { Box, Figure, RowButton } from "../components/parts";
+import { TrendChart } from "../components/charts";
 
 
-function Row({ to, label, fact, sub, warn, fig, children, onGo }) {
+// One fact about where the archer stands; tapping it opens that part.
+function Stand({ to, label, fact, sub, warn, fig, onGo }) {
   return (
-  <button className="cycle-row" onClick={() => onGo(to)}>
-    <span className="cycle-label">{label}</span>
-    <span>
-      <span className="cycle-fact" style={{ display: "block" }}>{fact}</span>
-      {children}
-      {sub && <span className={`cycle-sub ${warn ? "warn" : ""}`} style={{ display: "block" }}>{sub}</span>}
-    </span>
-    <span className="cycle-fig">{fig}</span>
-    <Icon name="next" size={18} />
-  </button>
+    <li className="border-b border-border py-1 last:border-b-0">
+      <RowButton onPress={() => onGo(to)}>
+        <span className="flex min-w-0 flex-col">
+          <span className="font-semibold">{fact}</span>
+          <span className="text-xs font-normal text-muted-foreground">{label}</span>
+          {sub && <span className={`text-xs ${warn ? "font-semibold text-destructive" : "font-normal text-muted-foreground"}`}>{sub}</span>}
+        </span>
+        <span className="flex items-center gap-2">{fig !== "" && fig != null && <Figure data-latin className="text-2xl">{fig}</Figure>}<Icon name="next" size={18} /></span>
+      </RowButton>
+    </li>
   );
 }
 
@@ -57,6 +61,14 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
   const lastRange = getSessions().filter((x) => x.athleteId === athlete.id && x.range).sort((x, y) => y.range.start_ms - x.range.start_ms)[0]?.range;
   if (viewing) return <OverviewScreen s={viewing} tr={tr} lang={lang} onClosed={() => setViewing(null)} />;
 
+  // Averages only compare at the same distance (see insights.js), so the line follows the latest session's distance.
+  const scored = getSessions().filter((x) => x.athleteId === athlete.id && arrowAvg(x) != null && !x.range?.match).sort((x, y) => x.date.localeCompare(y.date));
+  const distance = String(scored.at(-1)?.distance || "");
+  const trend = scored.filter((x) => String(x.distance || "") === distance).slice(-10).map((x) => {
+    const [y, m, d] = x.date.split("-").map(Number);
+    return { day: new Date(y, m - 1, d).toLocaleDateString(locale, { day: "numeric", month: "short" }), avg: +arrowAvg(x).toFixed(2) };
+  });
+
   const month = now.toLocaleDateString(locale, { month: "short" });
   const tiles = [
     { to: "session", icon: "list", dark: true, fig: f.avg != null ? f.avg.toFixed(2) : "—", label: tr.shell.hub.session, sub: f.last ? fill(a.sessions30, { n: f.sessions30 }) : a.noSession, warn: f.reasons.some((r) => r.kind === "idle") },
@@ -67,38 +79,52 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
 
   return (
     <div className="screen">
-      <div className="archer-head">
-        <div><h2>{athlete.name}</h2><p>{meta}</p></div>
-        <button type="button" className="ibtn" onClick={() => onGo("profile")} aria-label={a.profile}><Icon name="edit" size={20} /></button>
-      </div>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0"><h2 className="mb-0 text-3xl">{athlete.name}</h2><p className="text-xs">{meta}</p></div>
+          <Button variant="outline" className="h-11 px-3" aria-label={a.profile} onPress={() => onGo("profile")}><Icon name="edit" size={18} />{a.edit}</Button>
+        </div>
 
-      {lastRange && <button type="button" className="btn-primary wide-btn" onClick={() => setViewing(lastRange)}><Icon name="target" size={22} />{tr.range.ov.openLast}</button>}
-      <div className="ar-tiles">
-        {tiles.map((x) => (
-          <button key={x.to} type="button" className={`ar-tile ${x.dark ? "dark" : ""} ${x.warn ? "warn" : ""}`} onClick={() => onGo(x.to)}>
-            <Icon name={x.icon} size={20} />
-            <b>{x.fig}</b>
-            <span>{x.label}</span>
-            <small>{x.sub}</small>
-          </button>
-        ))}
-      </div>
-      <div>
-        <Row onGo={onGo} to="planner" label={a.plan}
-          fact={plan ? `${plan.name}${phase ? ` · ${tr.planner.phases[phase] || phase}` : ""}` : a.noPlan}
-          sub={nextEvent ? fill(a.nextComp, { name: nextEvent.name, date: nextEvent.date }) : null} />
-        <Row onGo={onGo} to="stats" label={tr.readiness.label} fact={rt.head} sub={rt.weak || null}
-          warn={rd.score != null && rd.score < 50} fig={rd.score ?? ""} />
-        <Row onGo={onGo} to="equipment" label={tr.equip.title} fact={gearLine(athlete.gear?.at(-1), { lb: tr.equip.lb, in: tr.equip.in, mm: tr.equip.mm }) || tr.equip.none} />
-        <Row onGo={onGo} to="clips" label={a.review}
-          fact={!rv.count ? a.noReview : rv.count === 1 ? a.reviewOne : fill(a.reviewMany, { n: rv.count })}
-          sub={rv.waiting ? fill(a.clipsWaiting, { n: rv.waiting }) : null}
-          warn={rv.faulty > 0 && rv.faulty === rv.count}
-          fig={rv.count || ""} />
-      </div>
+        {lastRange && <Button className="h-12 w-full text-base font-bold" onPress={() => setViewing(lastRange)}><Icon name="target" size={20} />{tr.range.ov.openLast}</Button>}
 
-      <button className="btn-ghost wide-btn" onClick={() => onGo("range")}><Icon name="target" size={22} />{a.start}</button>
-      <ArcherLink tr={tr} athlete={athlete} onChange={onLink} />
+        <div className="grid grid-cols-2 gap-2 min-[900px]:grid-cols-4">
+          {tiles.map((x) => (
+            <Button key={x.to} variant="ghost" onPress={() => onGo(x.to)}
+              className={`h-auto min-w-0 flex-col items-start justify-between gap-1 whitespace-normal rounded-lg p-3 text-start ${x.dark ? "bg-black text-white hover:bg-black hover:text-white" : "bg-muted"}`}>
+              <span className={`text-xs font-normal ${x.dark ? "" : "text-muted-foreground"}`}>{x.label}</span>
+              <Figure className={`text-3xl ${x.dark ? "text-[#ff0]" : ""}`}>{x.fig}</Figure>
+              <span className={`text-xs ${x.warn ? `font-semibold ${x.dark ? "text-[#ff0]" : "text-destructive"}` : `font-normal ${x.dark ? "" : "text-muted-foreground"}`}`}>{x.sub}</span>
+            </Button>
+          ))}
+        </div>
+
+        <div className="grid gap-4 min-[1200px]:grid-cols-2 min-[1200px]:items-start">
+          <Box title={a.stand}>
+            <ul className="list-none">
+              <Stand onGo={onGo} to="planner" label={a.plan}
+                fact={plan ? `${plan.name}${phase ? ` · ${tr.planner.phases[phase] || phase}` : ""}` : a.noPlan}
+                sub={nextEvent ? fill(a.nextComp, { name: nextEvent.name, date: nextEvent.date }) : null} />
+              <Stand onGo={onGo} to="stats" label={tr.readiness.label} fact={rt.head} sub={rt.weak || null}
+                warn={rd.score != null && rd.score < 50} fig={rd.score} />
+              <Stand onGo={onGo} to="equipment" label={tr.equip.title} fact={gearLine(athlete.gear?.at(-1), { lb: tr.equip.lb, in: tr.equip.in, mm: tr.equip.mm }) || tr.equip.none} />
+              <Stand onGo={onGo} to="clips" label={a.review}
+                fact={!rv.count ? a.noReview : rv.count === 1 ? a.reviewOne : fill(a.reviewMany, { n: rv.count })}
+                sub={rv.waiting ? fill(a.clipsWaiting, { n: rv.waiting }) : null}
+                warn={rv.faulty > 0 && rv.faulty === rv.count} />
+            </ul>
+            <Button variant="outline" className="h-11 w-full" onPress={() => onGo("range")}><Icon name="target" size={20} />{a.start}</Button>
+          </Box>
+
+          <div className="flex min-w-0 flex-col gap-4">
+            {trend.length > 1 && (
+              <Box title={distance ? `${a.trend} · ${distance} ${tr.common.m}` : a.trend}>
+                <TrendChart title={a.trend} data={trend} describe={(d) => `${d.day}: ${d.avg}`} />
+              </Box>
+            )}
+            <ArcherLink tr={tr} athlete={athlete} onChange={onLink} />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

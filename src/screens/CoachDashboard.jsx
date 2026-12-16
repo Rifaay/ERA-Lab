@@ -10,20 +10,13 @@ import Icon from "../icons";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import TeamChart from "../components/TeamChart";
+import { TeamChart } from "../components/charts";
+import { Box, Figure, RowButton } from "../components/parts";
 import { isLinked, pendingClaims, decideClaim, refreshInvites } from "../archer";
 import { signedIn, configured } from "../sync";
 import { Requests } from "../PeopleViews";
 
 const one = (n) => n.toFixed(1), two = (n) => n.toFixed(2);
-
-const HEAD = "font-[family-name:var(--font-head)] font-extrabold num";
-const BOX = "flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-background p-4";
-const WIDE = "h-auto min-h-11 w-full justify-between gap-3 whitespace-normal px-0 text-start";
-
-function Box({ title, children }) {
-  return <section className={BOX}>{title && <h3 className="mb-0 text-lg">{title}</h3>}{children}</section>;
-}
 
 // One archer: the name opens their page; `end` is the figure or the action, `children` sit underneath.
 function ArcherRow({ name, sub, warn, onOpen, end, children }) {
@@ -141,14 +134,14 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
     return (
       <ArcherRow key={f.athlete.id} name={f.athlete.name} onOpen={() => onOpen(f.athlete.id)}
         sub={q.score == null ? tr.readiness.none : [tr.readiness.bands[band(q.score)], readyText(q, tr.readiness).weak].filter(Boolean).join(" · ")}
-        end={<bdi data-latin className={`${HEAD} text-2xl`}>{q.score ?? "–"}</bdi>}>
+        end={<Figure data-latin className="text-2xl">{q.score ?? "–"}</Figure>}>
         {q.score != null && <Progress aria-label={`${t.ready}: ${f.athlete.name}`} value={q.score} />}
       </ArcherRow>
     );
   };
   const shotRow = (f) => (
     <ArcherRow key={f.athlete.id} name={f.athlete.name} sub={lastShot(f)} onOpen={() => onOpen(f.athlete.id)}
-      end={<span className="whitespace-nowrap"><bdi data-latin className={`${HEAD} text-2xl`}>{f.week}</bdi>{f.asked > 0 && <span className="text-xs text-muted-foreground"> {fill(t.of, { n: f.asked })}</span>}</span>}>
+      end={<span className="whitespace-nowrap"><Figure data-latin className="text-2xl">{f.week}</Figure>{f.asked > 0 && <span className="text-xs text-muted-foreground"> {fill(t.of, { n: f.asked })}</span>}</span>}>
       {f.asked > 0 && <Progress aria-label={`${t.sortShot}: ${f.athlete.name}`} value={Math.min(100, (100 * f.week) / f.asked)} />}
     </ArcherRow>
   );
@@ -178,7 +171,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
             [t.kReady, scores.length ? Math.round(scores.reduce((x, y) => x + y, 0) / scores.length) : "–"]].map(([label, value]) => (
             <div key={label} className="flex min-w-0 flex-col justify-between gap-1 rounded-lg bg-muted p-3">
               <span className="text-xs text-muted-foreground">{label}</span>
-              <bdi data-latin className={`${HEAD} text-3xl`}>{value}</bdi>
+              <Figure data-latin className="text-3xl">{value}</Figure>
             </div>
           ))}
         </div>
@@ -195,13 +188,13 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
           <div className="flex min-w-0 flex-col gap-4">
             <Box title={t.planned}>
               {planned.map(({ p, d, who }) => (
-                <Button key={p.id} variant="ghost" className={WIDE} onPress={() => onPlan(p.id)}>
+                <RowButton key={p.id} onPress={() => onPlan(p.id)}>
                   <span className="flex min-w-0 flex-col">
                     <span className="font-semibold">{dayFilled(d) ? [d.focus, +d.arrows ? fill(t.arrows, { n: d.arrows }) : ""].filter(Boolean).join(" · ") || d.note : t.rest}</span>
                     <span className="text-xs font-normal text-muted-foreground">{p.name} · {who.slice(0, 2).join(lang === "ar" ? "، " : ", ")}{who.length > 2 && ` ${fill(h.more, { n: who.length - 2 })}`}</span>
                   </span>
                   <Icon name="next" size={18} />
-                </Button>
+                </RowButton>
               ))}
               {!planned.length && <p>{t.nothingPlanned}</p>}
               {open.length > 0 && <Button className="h-11 w-full font-bold" onPress={onLive}>{h.act.range}</Button>}
@@ -210,10 +203,10 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
             {planned.some((x) => x.comps.length) && (
               <Box title={t.compsSoon}>
                 {planned.flatMap(({ p, comps }) => comps.map((c) => (
-                  <Button key={p.id + c.date + c.name} variant="ghost" className={WIDE} onPress={() => onPlan(p.id)}>
+                  <RowButton key={p.id + c.date + c.name} onPress={() => onPlan(p.id)}>
                     <span className="flex min-w-0 flex-col"><span className="font-semibold">{c.priority} · {c.name}</span><span className="text-xs font-normal text-muted-foreground">{shortDate(c.date)} · {p.name}</span></span>
                     <Icon name="next" size={18} />
-                  </Button>
+                  </RowButton>
                 )))}
               </Box>
             )}

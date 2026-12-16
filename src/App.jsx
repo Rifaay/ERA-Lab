@@ -10,6 +10,7 @@ import { AppContext } from "./context";
 import Icon from "./icons";
 import { useEntrance, toTop } from "./entrance";
 import Logo from "./Logo";
+import { Button } from "@/components/ui/button";
 import AthleteProfile    from "./screens/AthleteProfile";
 import Range             from "./screens/Range";
 import Review            from "./screens/Review";
@@ -43,7 +44,6 @@ const STAGES = [
   { key: "review",  icon: "clip",     screens: ["clips", "review"] },
 ];
 const CENTER = "range";
-const HUB_ICON = { archer: "home", session: "list", rubric: "assess", goals: "flag" };
 const HUB = ["archer", "session", "rubric", "goals"]; // one archer's page: one switch between its four views
 const stageOf = (screen) => STAGES.find((s) => s.screens.includes(screen));
 const SCREENS = STAGES.flatMap((s) => s.screens);
@@ -148,8 +148,9 @@ export default function App({ tr, lang, setLang, open }) {
   const up = UP[screen] && (screen !== "profile" || selected ? UP[screen] : "dashboard");
   const activeHub = split && screen === "roster" ? "archer" : screen;
   const hubNav = (hub || (split && selected)) && (
-    <nav className="hub-nav seg" aria-label={selected.name}>
-      {HUB.map((s) => <button key={s} className={activeHub === s ? "active" : ""} aria-current={activeHub === s ? "page" : undefined} onClick={() => go(s)}><Icon name={HUB_ICON[s]} size={18} /><span>{tr.shell.hub[s]}</span></button>)}
+    <nav className="hub-nav grid gap-1 rounded-xl bg-muted p-1" aria-label={selected.name}>
+      {HUB.map((s) => <Button key={s} variant="ghost" aria-current={activeHub === s ? "page" : undefined} onPress={() => go(s)}
+        className={`h-11 min-w-0 px-1 ${activeHub === s ? "bg-black text-white hover:bg-black hover:text-white" : ""}`}>{tr.shell.hub[s]}</Button>)}
     </nav>
   );
 

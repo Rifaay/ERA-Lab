@@ -175,7 +175,7 @@ export const t = {
     },
     archer: {
       plan: "Plan", range: "Range", assess: "Assess", goals: "Goals", report: "Report", review: "Review",
-      noReview: "No clips reviewed yet", noReviewHint: "Open a clip and mark the shot", reviewOne: "1 clip reviewed", reviewMany: "{n} clips reviewed",
+      edit: "Edit", stand: "Where they stand", trend: "Average per arrow", noReview: "No clips reviewed yet", noReviewHint: "Open a clip and mark the shot", reviewOne: "1 clip reviewed", reviewMany: "{n} clips reviewed",
       topFault: "Most common: {name} ({n})", noFaults: "No faults tagged",
       stage: "Stage {n}", week: "Week {n}", noPlan: "No plan for this week", planHint: "Open the planner to set phases",
       nextEvent: "Next: {name}, week {week}",
@@ -857,7 +857,7 @@ followers: {
     },
     archer: {
       plan: "الخطة", range: "الميدان", assess: "التقييم", goals: "الأهداف", report: "التقرير", review: "الفيديو",
-      noReview: "لم يُراجَع أي مقطع بعد", noReviewHint: "افتح مقطعاً وحدد مراحل الرمية", reviewOne: "مقطع واحد تمت مراجعته", reviewMany: "{n} مقاطع تمت مراجعتها",
+      edit: "تعديل", stand: "الوضع الحالي", trend: "متوسط السهم", noReview: "لم يُراجَع أي مقطع بعد", noReviewHint: "افتح مقطعاً وحدد مراحل الرمية", reviewOne: "مقطع واحد تمت مراجعته", reviewMany: "{n} مقاطع تمت مراجعتها",
       topFault: "الأكثر تكراراً: {name} ({n})", noFaults: "لا أخطاء مسجلة",
       stage: "المرحلة {n}", week: "الأسبوع {n}", noPlan: "لا خطة لهذا الأسبوع", planHint: "افتح المخطط لتحديد المراحل",
       nextEvent: "التالي: {name}، الأسبوع {week}",

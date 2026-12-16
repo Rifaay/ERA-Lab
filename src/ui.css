@@ -15,6 +15,9 @@
 /* Only redesigned files are scanned: old class names such as "grow" would otherwise turn into utilities. Add each as it moves. */
 @source "./components";
 @source "./screens/CoachDashboard.jsx";
+@source "./screens/Roster.jsx";
+@source "./screens/Archer.jsx";
+@source "./App.jsx";
 
 @theme inline {
   --spacing: 4px; /* the app's root font is 15px; spacing stays on whole pixels */
