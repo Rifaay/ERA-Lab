@@ -1,3 +1,4 @@
+import { I18nProvider } from "react-aria-components";
 import { useState, useMemo, useRef, useEffect, Fragment } from "react";
 import { configured, signedIn, syncNow } from "./sync";
 import { pullArchers, isLinked, liveOf } from "./archer";
@@ -153,6 +154,7 @@ export default function App({ tr, lang, setLang, open }) {
   );
 
   return (
+    <I18nProvider locale={lang === "ar" ? "ar-EG" : "en-GB"}>{/* React Aria parts follow the app's language, not the browser's */}
     <AppContext.Provider value={ctx}>
       <div className="app" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
         <a className="skip-link" href="#main-content">{lang === "ar" ? "تجاوز إلى المحتوى" : "Skip to main content"}</a>
@@ -245,5 +247,6 @@ export default function App({ tr, lang, setLang, open }) {
         </div>
       </div>
     </AppContext.Provider>
+    </I18nProvider>
   );
 }

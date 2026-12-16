@@ -166,7 +166,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
         <Claims tr={tr} onChange={onClaimsChange} />
         {configured && signedIn() && <Requests tr={tr} mode="coach" onChange={onClaimsChange} />}
         {live.length > 0 && (
-          <button className="today-live" onClick={onLive}>
+          <button className="today-live mt-0" onClick={onLive}>
             <span className="live-dot" />
             <span className="grow"><b>{fill(t.shooting, { names: live.map((x) => x.athlete.name).join(", ") })}</b><small>{t.shootingSub}</small></span>
             <Icon name="next" size={18} />
@@ -198,7 +198,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
                 <Button key={p.id} variant="ghost" className={WIDE} onPress={() => onPlan(p.id)}>
                   <span className="flex min-w-0 flex-col">
                     <span className="font-semibold">{dayFilled(d) ? [d.focus, +d.arrows ? fill(t.arrows, { n: d.arrows }) : ""].filter(Boolean).join(" · ") || d.note : t.rest}</span>
-                    <span className="text-xs font-normal text-muted-foreground">{p.name} · {who.join(lang === "ar" ? "، " : ", ")}</span>
+                    <span className="text-xs font-normal text-muted-foreground">{p.name} · {who.slice(0, 2).join(lang === "ar" ? "، " : ", ")}{who.length > 2 && ` ${fill(h.more, { n: who.length - 2 })}`}</span>
                   </span>
                   <Icon name="next" size={18} />
                 </Button>
