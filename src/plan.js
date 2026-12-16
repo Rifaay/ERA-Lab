@@ -47,6 +47,7 @@ export const weekDays = (year, w) => {
   for (let iso = weekStart(year, w); iso.startsWith(String(year)) && planWeek(iso) === w; iso = addDays(iso, 1)) out.push(iso);
   return out;
 };
+export const short = (lang, iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" }); };
 export const weekEnd = (year, w) => weekDays(year, w).at(-1);
 export const weekOf = (iso, year) => (iso?.startsWith(String(year)) ? planWeek(iso) : null);
 

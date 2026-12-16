@@ -1,7 +1,7 @@
 // Run with: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { scoreOf, scoreKeys, newSession, record, undoLast, summary, finish, scorecard, rings, spotsOf, faceRadiusCm, loupeAt } from "./range.js";
+import { scoreOf, scoreKeys, newSession, record, undoLast, summary, finish, scorecard, closeSession, rememberedSetup, rings, spotsOf, faceRadiusCm, loupeAt } from "./range.js";
 
 const setup = { type: "Technical", distance: "70", face: "122", perEnd: "3", wind: "Calm", temp: "", sleep: "7.5", goal: "hold expansion" };
 const start = 1_800_000_000_000;
@@ -182,4 +182,22 @@ test("a compound bow in the equipment log marks the session, so only the inner t
   const make = (bowType) => newSession({ athlete: { id: "a", name: "A" }, setup: { ...setup, bowType }, now: 0 });
   assert.deepEqual([make("compound").discipline, make("").discipline], ["compound", undefined]);
   assert.deepEqual([innerTenFor(make("compound"), "40"), innerTenFor(make("compound"), "122"), innerTenFor(make(""), "40")], [true, false, false]);
+});
+
+test("closing a session drops the waiting clip and chosen shaft, and leaves the open one alone", () => {
+  const live = { ...newSession({ athlete: { id: "a", name: "A" }, setup: {} }), pendingClip: "c1", shaft: "bare" };
+  record(live, 0, null, { score: "10" });
+  const entry = closeSession(live, "e1");
+  assert.equal(entry.range.pendingClip, undefined);
+  assert.equal(entry.range.shaft, undefined);
+  assert.equal(live.pendingClip, "c1");
+  assert.equal(live.end_ms, null);
+});
+
+test("a match or tuning test does not replace the usual setup", () => {
+  const usual = { distance: "70", face: "122", perEnd: "6", type: "Technical" }, now = { distance: "18", face: "40", perEnd: "3", type: "Competition" };
+  assert.equal(rememberedSetup(now, usual, {}, true).perEnd, "6");
+  assert.equal(rememberedSetup(now, usual, {}, true).distance, "18");
+  assert.equal(rememberedSetup({ ...now, tuning: true }, usual, {}, false).distance, "70");
+  assert.equal(rememberedSetup(now, usual, {}, false).perEnd, "3");
 });

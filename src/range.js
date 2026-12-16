@@ -199,6 +199,21 @@ export const scorecard = (s) => {
 
 export const shotIn = (entry) => entry.range || entry.test;
 
+// The saved entry for the session being shot, without what only matters while shooting: a clip still waiting stays in
+// the library without an arrow, and the chosen shaft is only for the next one. The open session itself is left as it was.
+export const closeSession = (live, id, now) => {
+  const entry = finish(structuredClone(live), id, now);
+  delete shotIn(entry).pendingClip;
+  delete shotIn(entry).shaft;
+  return entry;
+};
+
+// What the next session starts with: the fields that rarely change. A tuning test is shot close up on a small face,
+// and a match sets its own arrows per end and type: neither replaces the archer's usual values.
+const KEPT = ["distance", "face", "perEnd", "type", "place", "light", "hand", "style", "plunger", "point", "nock"];
+export const rememberedSetup = (setup, before, blank, match) => Object.fromEntries(KEPT.map((k) => [k,
+  (setup.tuning && ["distance", "face", "perEnd"].includes(k)) || (match && ["perEnd", "type"].includes(k)) ? before?.[k] ?? blank[k] : setup[k]]));
+
 // Closes the session and returns the entry the Sessions screen, dashboard and report already understand.
 // The full session rides along in `range`, so backups, the Labeller file and athlete deletion all cover it.
 export const finish = (s, id, now = Date.now()) => {

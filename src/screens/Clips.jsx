@@ -7,7 +7,7 @@ import { FAULTS, quickReview, suggestShot, arrowChoices } from "../clips";
 import { saveFilmed } from "../saveFilmed";
 import Recorder from "../Recorder";
 import Sheet, { closeSheet } from "../Sheet";
-import { Who } from "./Range";
+import { Who } from "../RangePickers";
 import { listClips, listSnaps, getClip, putClip, deleteClip, updateClip, hasClipStore } from "../clipStore";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
