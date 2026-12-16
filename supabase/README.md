@@ -104,4 +104,4 @@ Run on 2026-12-03 in the SQL Editor. `migrations/0013_record_cap.sql` limits eac
 Live: checked on the project on 2026-12-16 (`migrations/0014_limits_and_push.sql`).
 
 ## Waiting claims (migration 0021)
-Not run yet. Paste the contents of `migrations/0021_invite_waiting_claim.sql` into the SQL Editor and press Run. Until then a coach account can read an archer's email and link them without their consent.
+Run on 2026-12-16 on the live project (`migrations/0021_invite_waiting_claim.sql`). Without it a coach account could read an archer's email and link them without their consent.
