@@ -49,7 +49,7 @@ function ExForm({ athleteId, existing, tr, onSaved, onCancel }) {
       </label>
       <div className="btn-row">
         <button className="btn-primary small" onClick={handleSave} disabled={!form.name.trim()}>{e.save}</button>
-        <button className="btn-ghost small" onClick={onCancel}><Icon name="x" size={16} /></button>
+        <button className="btn-ghost small" onClick={onCancel} aria-label={e.cancel}><Icon name="x" size={16} /></button>
       </div>
     </div>
   );

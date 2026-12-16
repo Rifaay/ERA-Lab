@@ -90,7 +90,7 @@ function GoalForm({ athleteId, existing, templates, tr, onSaved, onCancel }) {
         <div className="btn-row">
           <button className="btn-primary small" onClick={handleSave} disabled={!form.name.trim()}>{g.save}</button>
           <button className="btn-ghost small" onClick={handleSaveAsTemplate}>{g.addTemplate}</button>
-          <button className="btn-ghost small" onClick={onCancel}><Icon name="x" size={16} /></button>
+          <button className="btn-ghost small" onClick={onCancel} aria-label={g.cancel}><Icon name="x" size={16} /></button>
         </div>
       </div>
     </div>
