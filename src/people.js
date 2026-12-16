@@ -7,11 +7,6 @@ const rest = async (path, opt = {}) => api("/rest/v1/" + path, { ...opt, token: 
 export const USERNAME_RE = /^[a-z][a-z0-9_]{2,19}$/;
 export const cleanName = (v) => String(v ?? "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20);
 
-// The name typed on the sign-up form is kept until the account exists and can save it.
-const PENDING = "racm_pending_username";
-export const rememberName = (n) => { try { localStorage.setItem(PENDING, n); } catch { /* storage full: the prompt asks again */ } };
-export const takeName = () => { const n = localStorage.getItem(PENDING) || ""; localStorage.removeItem(PENDING); return n; };
-
 export const myUsername = async () => (await rest(`profiles?select=username&id=eq.${userId()}`))?.[0]?.username || "";
 export const setUsername = (name) => rest("rpc/set_username", { method: "POST", body: { name } }); // the name, or null when taken
 export const findPeople = (prefix) => rest("rpc/find_people", { method: "POST", body: { prefix } });

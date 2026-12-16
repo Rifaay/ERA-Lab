@@ -1,3 +1,4 @@
+import { TYPES } from "../range.js";
 import FaceRings from "../FaceRings";
 import { places, summary, scorecard, scoreValue } from "../range";
 import { FAULTS } from "../clips";
@@ -49,7 +50,7 @@ export default function Scorecard({ s, tr, lang, clips = [] }) {
     <div className="sc-sheet" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} data-labels={JSON.stringify(labels)}>
       <header className="sc-head">
         <div><div className="sc-brand">ERA LAB</div><div className="sc-kind">{clips.length ? sc.resultTitle : sc.title}</div></div>
-        <div className="sc-who"><b>{s.athlete}</b><span>{date} · {tr.session.types[["Technical", "Physical", "Mental", "Competition", "Mixed"].indexOf(s.type)] ?? s.type}</span></div>
+        <div className="sc-who"><b>{s.athlete}</b><span>{date} · {tr.session.types[TYPES.indexOf(s.type)] ?? s.type}</span></div>
       </header>
 
       <div className="sc-tiles">

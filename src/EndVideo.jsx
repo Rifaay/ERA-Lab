@@ -1,10 +1,10 @@
+import { fill } from "./fill.js";
 import { useEffect, useState } from "react";
 import { getReviews, saveReview } from "./storage";
 import { hasClipStore, listClips } from "./clipStore";
 import { quickReview, endShot } from "./clips";
 import Icon from "./icons";
 
-const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 
 // Coach: link one end to the clip that shows it, while the end is being shot or any time after. Clips live on this
 // device (filmed in the Range or imported); the link is the clip's review record, like an arrow link.

@@ -1,7 +1,7 @@
 // Words for a readiness result, from the language block tr.readiness. Kept apart from readiness.js so the maths stays free of text.
+import { fill } from "./fill.js";
 import { band } from "./readiness.js";
 
-const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 
 // head: "84 / 100 · Peak" or "Not enough data yet"; comp: the next competition; weak: the weakest pillar; pillars: all four for the coach.
 export const readyText = (r, t) => {

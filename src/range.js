@@ -2,6 +2,10 @@
 // Pure functions on a plain session object, so the screen stays thin and this file is testable.
 // The session uses the same shape as RACM Field's file (racm.session.v1), which the Labeller reads.
 
+// Stored values: they stay in English whatever the screen language; labels come from the translations by position.
+export const TYPES = ["Technical", "Physical", "Mental", "Competition", "Mixed"];
+export const WINDS = ["Calm", "Light", "Moderate", "Strong", "Gusty"];
+
 export const FACES = ["122", "80", "80r", "60", "40", "40s", "40t"];
 // Each face: the scoring area's radius in cm, its lowest zone, and for a 3-spot where the three golds sit (drawing units,
 // a spot's radius being 100; World Archery Book 2, 7.2.2: golds about 22 cm apart). A 3-spot's arrows keep x, y on their

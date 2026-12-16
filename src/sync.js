@@ -4,7 +4,7 @@
 // wins and the other version is kept in racm_sync_conflicts (it goes into the backup file).
 // Athletes under 18, or with no birth date, and everything about them never leave the device: the owner's rule is no
 // children's data on a server until guardian consent is settled.
-import { readKind, writeKind, damaged, repaired, getRange, clearRecords } from "./storage.js";
+import { readKind, writeKind, damaged, repaired, getRange, clearRecords, RECORD_LISTS } from "./storage.js";
 import { qrImage } from "./qr.js";
 import { UPDATED } from "./legal.js";
 import { setUi } from "./ui.js";
@@ -15,7 +15,7 @@ const KEY = env.VITE_SUPABASE_PUBLISHABLE_KEY || "";
 export const configured = Boolean(URL_ && KEY);
 export const project = { url: URL_, key: KEY }; // chat.js opens its own socket to the same project
 
-export const KINDS = ["athletes", "sessions", "assessments", "plans", "goals", "progressLogs", "checkIns", "exercises", "goalTemplates", "reviews", "settings"];
+export const KINDS = [...RECORD_LISTS, "settings"];
 const AUTH = "racm_auth", STATE = "racm_sync", CONFLICTS = "racm_sync_conflicts", OWNER = "racm_owner"; // OWNER: whose records are on this device
 
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };

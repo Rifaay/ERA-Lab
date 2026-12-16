@@ -1,8 +1,9 @@
+import { fill } from "../fill.js";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import Sheet, { useBackLayer, closeSheet } from "../Sheet";
 import { getAthletes, getPlanById, getPlans, savePlan, assignArchers, getSessions, getGoals, getExercises, deletePlan, uid } from "../storage";
 import { PHASES, COLORS, MIX, DEFAULT_RULES, rulesOf, autoPlan, compsIn, weekStart, weekDays, weekEnd, ramadanWeeks, shotByDay, shotByWeek, loadRatio, warnings, dayFilled } from "../plan";
-import { isoDay, planWeek } from "../stats";
+import { isoDay, planWeek, addDays } from "../stats";
 import { saveHtmlFile } from "../scorecardFile";
 import { getSettings } from "../storage";
 import Help from "../Help";
@@ -11,8 +12,6 @@ import { DayEditor } from "./SeasonCalendar";
 import { configured, signedIn, isAdult } from "../sync";
 import { isLinked, sharePlan, unsharePlan } from "../archer";
 
-const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
-const addDays = (iso, n) => { const [y, m, d] = iso.split("-").map(Number); return isoDay(new Date(y, m - 1, d + n)); };
 const short = (lang, iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" }); };
 
 // An older plan: its tournaments (listed by week number) become B competitions on that week's first day, and the

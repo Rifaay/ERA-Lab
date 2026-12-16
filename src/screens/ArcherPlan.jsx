@@ -1,3 +1,4 @@
+import { fill } from "../fill.js";
 import { useEffect, useState } from "react";
 import { sharedPlans, loadSharedPlans } from "../archer";
 import { getSessions } from "../storage";
@@ -5,7 +6,6 @@ import { summary, shotIn } from "../range";
 import { isoDay, planWeek } from "../stats";
 import { dayFilled, COLORS } from "../plan";
 
-const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 const links = (s) => (s || "").split(/\s+/).filter((x) => /^https?:\/\/\S+$/i.test(x)); // only web links become clickable
 
 // The archer's app → Plan: the season plan the coach sent. Today first, then the next planned days and competitions.

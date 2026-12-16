@@ -1,9 +1,9 @@
+import { fill } from "./fill.js";
 import { useEffect, useRef, useState } from "react";
 import { cleanName, USERNAME_RE, myUsername, setUsername, findPeople, myRequests, answerLink, withdrawRequest, problem } from "./people";
 import { getAthletes, saveAthlete, calcAgeBand, uid } from "./storage";
 import { isLinked, saveLink, refreshInvites } from "./archer";
 
-const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 
 // Picking a username: first thing after the account exists, and again for accounts made before usernames.
 export function UsernamePrompt({ tr, initial = "", note = "", onDone, onLater }) {

@@ -1,3 +1,7 @@
+import { download } from "../download.js";
+import { PHONE } from "../ui.js";
+import { TYPES, WINDS } from "../range.js";
+import { fill } from "../fill.js";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import EquipmentView from "../EquipmentView";
@@ -30,12 +34,10 @@ import ChatSheet from "../ChatSheet";
 import useChat from "../useChat";
 import { userId } from "../sync";
 
-// Stored values stay in English whatever the screen language; labels come from the translations by position.
-const WINDS = ["Calm", "Light", "Moderate", "Strong", "Gusty"];
+// Stored values, like TYPES and WINDS in range.js.
 const WIND_DIRS = ["Head", "Tail", "From left", "From right", "Variable"];
 const LIGHTS = ["Sunny", "Cloudy", "Indoor", "Floodlights"];
 const ROUTINES = ["Yes", "Partly", "No"];
-const TYPES = ["Technical", "Physical", "Mental", "Competition", "Mixed"];
 const KEPT = ["distance", "face", "perEnd", "type", "place", "light", "hand", "style", "plunger", "point", "nock"]; // rarely change between sessions
 const BLANK = { distance: "70", face: "122", perEnd: "6", type: "Technical", place: "", wind: "Calm", windFrom: "", temp: "", light: "Sunny",
   tuning: false, hand: "right", style: "recurve", plunger: "", point: "", nock: "", readiness: null, confidence: null, focus: null, energy: null, sleep: "", goal: "" };
@@ -44,14 +46,8 @@ const BLANK = { distance: "70", face: "122", perEnd: "6", type: "Technical", pla
 const downloadScorecard = (host, s, lang) => {
   const title = `Scorecard ${s.session_id}`;
   host = host.cloneNode(true); localize(host, lang); // a copy: the hidden original stays as React drew it
-  const url = URL.createObjectURL(new Blob([scorecardFile(host.innerHTML, { lang, title })], { type: "text/html" }));
-  const a = document.createElement("a");
-  a.href = url; a.download = `${title}.html`; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  download(new Blob([scorecardFile(host.innerHTML, { lang, title })], { type: "text/html" }), `${title}.html`);
 };
-
-const PHONE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches; // a touch screen: phone or tablet
-const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 
 function Scale({ n, value, onChange }) {
   return (

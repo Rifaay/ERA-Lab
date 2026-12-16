@@ -1,10 +1,10 @@
+import { fill } from "./fill.js";
 import { useState } from "react";
 import "./clips.css";
 import { getReviews, saveReview } from "./storage";
 import { FAULTS, toggleFault, setVerdict } from "./clips";
 import Icon from "./icons";
 
-const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 
 // Quick tag for one clip: good shot or fault, which faults, a short note. Every tap is saved at once.
 // The full analysis (phases, body points) happens later in the Labeller on the computer.

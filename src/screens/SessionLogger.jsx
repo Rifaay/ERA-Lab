@@ -1,3 +1,5 @@
+import { PHONE } from "../ui.js";
+import { TYPES } from "../range.js";
 import { shotIn } from "../range";
 import { TuningVerdict } from "../TuningViews";
 import { useState } from "react";
@@ -16,9 +18,7 @@ import { configured, signedIn } from "../sync";
 import { forgetArcherSession } from "../archer";
 import SwipeRow from "../SwipeRow";
 
-const PHONE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches; // phones get the PDF only: the web file opens plain there
 
-const TYPES = ["Technical", "Physical", "Mental", "Competition", "Mixed"];
 
 export default function SessionLogger({ lang, tr, selectedId }) {
   const s = tr.session;
