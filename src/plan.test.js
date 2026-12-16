@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildSeason, buildTargets, autoPlan, rulesOf, warnings, shotByDay, shotByWeek, loadRatio, weekStart, ramadanWeeks, monthGrid, dayFilled, phaseOfDay } from "./plan.js";
+import { buildSeason, buildTargets, autoPlan, rulesOf, warnings, shotByDay, shotByWeek, loadRatio, weekStart, weekDays, weekEnd, ramadanWeeks, monthGrid, dayFilled, phaseOfDay } from "./plan.js";
 
 const Y = 2027;
 const at = (w) => weekStart(Y, w);
@@ -47,6 +47,14 @@ test("shot arrows by week and the 7:28-day load ratio", () => {
   assert.equal(loadRatio(flat, Y, 10), 1);
   flat[at(10)] = 1500;
   assert.equal(loadRatio(flat, Y, 10), 2);
+});
+
+test("week 52 runs to 31 December, and its load counts that day", () => {
+  assert.equal(weekDays(2026, 1).length, 7);
+  assert.equal(weekDays(2026, 52).length, 8);
+  assert.equal(weekDays(2028, 52).length, 9);
+  assert.equal(weekEnd(2026, 52), "2026-12-31");
+  assert.ok(loadRatio({ "2026-12-31": 100 }, 2026, 52) > 0);
 });
 
 test("warnings: no taper, heavy competition week, sudden jump; a dismissed one stays gone", () => {

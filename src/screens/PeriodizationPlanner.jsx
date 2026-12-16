@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import Sheet, { useBackLayer, closeSheet } from "../Sheet";
 import { getAthletes, getPlanById, getPlans, savePlan, assignArchers, getSessions, getGoals, getExercises, deletePlan, uid } from "../storage";
-import { PHASES, COLORS, MIX, DEFAULT_RULES, rulesOf, autoPlan, compsIn, weekStart, ramadanWeeks, shotByDay, shotByWeek, loadRatio, warnings, dayFilled } from "../plan";
+import { PHASES, COLORS, MIX, DEFAULT_RULES, rulesOf, autoPlan, compsIn, weekStart, weekDays, weekEnd, ramadanWeeks, shotByDay, shotByWeek, loadRatio, warnings, dayFilled } from "../plan";
 import { isoDay, planWeek } from "../stats";
 import { saveHtmlFile } from "../scorecardFile";
 import { getSettings } from "../storage";
@@ -172,10 +172,10 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
         <SeasonChart {...{ plan, year, lang, pl, comps, nowWeek }} onOpen={openWeek} />
         {nowWeek >= 1 && nowWeek <= 52 && (() => {
           const k = plan.weeks?.[nowWeek], t = +plan.targets?.[nowWeek]?.arrows || 0, s0 = weekStart(year, nowWeek);
-          const days = Array.from({ length: 7 }, (_, i) => addDays(s0, i)), sum = days.reduce((n, iso) => n + (+plan.days?.[iso]?.arrows || 0), 0);
+          const days = weekDays(year, nowWeek), sum = days.reduce((n, iso) => n + (+plan.days?.[iso]?.arrows || 0), 0);
           return (
             <button type="button" className="pz-thisweek" onClick={() => openWeek(nowWeek)}>
-              <small>{fill(pl.flow.thisWeek, { from: short(lang, s0), to: short(lang, days[6]) })}</small>
+              <small>{fill(pl.flow.thisWeek, { from: short(lang, s0), to: short(lang, days.at(-1)) })}</small>
               <b>{k ? pl.phases[k] : pl.flow.notPlanned} · {pl.wk}{nowWeek}</b>
               <span>{t ? fill(pl.flow.planned, { p: sum, t }) : fill(pl.flow.plannedOnly, { p: sum })} · {(() => { const n = days.filter((iso) => dayFilled(plan.days?.[iso])).length; return n === 1 ? pl.flow.trainingDay : fill(pl.flow.trainingDays, { n }); })()}</span>
               <em>{pl.flow.openWeek}</em>
@@ -338,7 +338,6 @@ function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ramadan, 
   const [day, setDay] = useState(null);
   const weeks = plan.weeks || {};
   const date = (iso, o = { day: "numeric", month: "short" }) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(loc, o); };
-  const daysOf = (w) => { const s0 = weekStart(year, w), out = []; for (let i = 0; i < 7; i++) { const iso = addDays(s0, i); if (+iso.slice(0, 4) === year && planWeek(iso) === w) out.push(iso); } return out; };
   // blocks: runs of weeks with the same phase
   const blocks = [];
   for (let w = 1; w <= 52; w++) { const k = weeks[w] || null; const last = blocks.at(-1); if (last && last.k === k) last.to = w; else blocks.push({ k, from: w, to: w }); }
@@ -358,7 +357,7 @@ function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ramadan, 
     if (w === 1 || monthOf(w) !== monthOf(w - 1)) rows.push(<h3 key={"m" + w} className="cy-month">{new Date(year, monthOf(w), 1).toLocaleDateString(loc, { month: "long", year: "numeric" })}</h3>);
     if (b.from === w && b.k) rows.push(
       <div key={"b" + w} className="cy-block" style={{ borderColor: COLORS[b.k] }}>
-        <span className="cy-block-head"><i style={{ background: COLORS[b.k] }} /><b>{pl.phases[b.k]}</b><small>{fill(c.blockLen, { n: b.to - b.from + 1, from: date(weekStart(year, b.from)), to: date(addDays(weekStart(year, b.to), 6)) })}</small></span>
+        <span className="cy-block-head"><i style={{ background: COLORS[b.k] }} /><b>{pl.phases[b.k]}</b><small>{fill(c.blockLen, { n: b.to - b.from + 1, from: date(weekStart(year, b.from)), to: date(weekEnd(year, b.to)) })}</small></span>
         <input className="cy-goal" value={plan.meso?.[b.from] || ""} placeholder={c.mesoPh} aria-label={c.mesoGoal} onChange={(e) => setMeso(b.from, e.target.value)} />
       </div>
     );
@@ -368,14 +367,14 @@ function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ramadan, 
         <button type="button" className="cy-week-row" aria-expanded={isOpen} onClick={() => tap(w)}>
           <i className="cy-band" style={{ background: k ? COLORS[k] : undefined }} />
           <span className="cy-wk">{pl.wk}{w}</span>
-          <span className="cy-dates">{date(weekStart(year, w))} – {date(addDays(weekStart(year, w), 6))}</span>
+          <span className="cy-dates">{date(weekStart(year, w))} – {date(weekEnd(year, w))}</span>
           {cs.map((x) => <span key={x.id} className={`wk-comp p${x.priority}`}>{x.priority}</span>)}
           {ramadan.includes(w) && <Icon name="moon" size={14} />}
           <span className="cy-target">{t ? fill(pl.flow.arrowsN, { n: t }) : ""}</span>
         </button>
         {isOpen && <div className="cy-open">
           <div className="cy-days">
-            {daysOf(w).map((iso) => { const d = plan.days?.[iso]; return (
+            {weekDays(year, w).map((iso) => { const d = plan.days?.[iso]; return (
               <button key={iso} type="button" className={`cy-day ${dayFilled(d) ? "f" : ""} ${iso === today ? "t" : ""}`} onClick={() => setDay(iso)}>
                 <small>{date(iso, { weekday: "short" })}</small><b>{+iso.slice(8)}</b><em>{dayFilled(d) ? (d.focus || (d.arrows ? d.arrows : "•")) : ""}</em>
               </button>); })}
@@ -417,13 +416,12 @@ function WeekDays({ w, plan, year, lang, pl, comps, exercises, shot, ramadan, go
   const [open, setOpen] = useState(null);
   const [targets, setTargets] = useState(false);
   const [msg, setMsg] = useState("");
-  const daysOf = (wk) => { const s0 = weekStart(year, wk), out = []; for (let i = 0; i < 9; i++) { const iso = addDays(s0, i); if (+iso.slice(0, 4) === year && planWeek(iso) === wk) out.push(iso); } return out; };
-  const days = daysOf(w), k = plan.weeks?.[w], todayIso = isoDay(new Date());
+  const days = weekDays(year, w), k = plan.weeks?.[w], todayIso = isoDay(new Date());
   const sum = days.reduce((n, iso) => n + (+plan.days?.[iso]?.arrows || 0), 0), target = +plan.targets?.[w]?.arrows || 0;
   const exName = new Map(exercises.map((x) => [x.id, x.name]));
   const label = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { weekday: "short", day: "numeric" }); };
   const repeat = () => { // last week's days, in the same order, into this week's empty days
-    const prev = daysOf(w - 1), next = { ...plan.days };
+    const prev = weekDays(year, w - 1), next = { ...plan.days };
     let n = 0;
     days.forEach((iso, i) => { const src = plan.days?.[prev[i]]; if (dayFilled(src) && !dayFilled(next[iso])) { next[iso] = { ...src }; n++; } });
     onDays(next); setMsg(fill(f.repeated, { n }));

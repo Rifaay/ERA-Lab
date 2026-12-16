@@ -48,14 +48,21 @@ export const rulesOf = (plan) => {
 };
 
 export const weekStart = (year, w) => planWeekStart(year, w);
+// The days of a plan week. Week 52 runs to 31 December, so it has 8 days, or 9 in a leap year.
+export const weekDays = (year, w) => {
+  const out = [];
+  for (let iso = weekStart(year, w); iso.startsWith(String(year)) && planWeek(iso) === w; iso = addDays(iso, 1)) out.push(iso);
+  return out;
+};
+export const weekEnd = (year, w) => weekDays(year, w).at(-1);
 export const weekOf = (iso, year) => (iso?.startsWith(String(year)) ? planWeek(iso) : null);
 
 // Weeks with a day of Ramadan, from the Umm al-Qura calendar the browser knows. The coach can still mark weeks by hand.
 export const ramadanWeeks = (year) => {
   try {
     const f = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { month: "numeric" }), out = new Set();
-    for (let w = 1; w <= 52; w++) for (let d = 0; d < 7; d++) {
-      const [y, mo, da] = addDays(weekStart(year, w), d).split("-").map(Number);
+    for (let w = 1; w <= 52; w++) for (const iso of weekDays(year, w)) {
+      const [y, mo, da] = iso.split("-").map(Number);
       if (f.format(new Date(y, mo - 1, da)) === "9") { out.add(w); break; }
     }
     return [...out];
@@ -131,7 +138,7 @@ export const shotByWeek = (byDay, year) => {
 };
 // Last 7 days' arrows against the weekly average of the last 28 (acute:chronic load ratio), at the end of each week.
 export const loadRatio = (byDay, year, w) => {
-  const end = addDays(weekStart(year, w), 6), sum = (days) => { let t = 0; for (let i = 0; i < days; i++) t += byDay[addDays(end, -i)] || 0; return t; };
+  const end = weekEnd(year, w), sum = (days) => { let t = 0; for (let i = 0; i < days; i++) t += byDay[addDays(end, -i)] || 0; return t; };
   const acute = sum(7), chronic = sum(28) / 4;
   return chronic ? +(acute / chronic).toFixed(2) : null;
 };
