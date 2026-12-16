@@ -1,10 +1,10 @@
 // The bare-shaft test's screen pieces: switching it on at setup, choosing which shaft is being plotted, the verdict of
 // a round, what was changed after it, and what earlier changes did.
+import { fill } from "./fill.js";
 import { useMemo, useState } from "react";
 import { testsOf } from "./storage";
 import { bareShaft, latest, historyOf, responses, fixesFor, dirFor, CHANGES, MIN_EACH } from "./tuning";
 
-const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 const cm = (n) => Math.abs(n).toFixed(1);
 const said = (t, c) => [`${t.fix[c.fix]}: ${t.dir[c.dir]}`, c.amount != null && `${c.amount}${CHANGES[c.fix].unit ? ` ${t.units[CHANGES[c.fix].unit]}` : ""}`, c.note].filter(Boolean).join(" · ");
 

@@ -1,4 +1,6 @@
 // How a range session went, on one screen. The same component, drawn off screen at A4 width, is the PDF.
+import { TYPES, WINDS } from "./range.js";
+import { fill } from "./fill.js";
 import { MatchResult } from "./MatchViews";
 import "./overview.css";
 import { useState } from "react";
@@ -15,9 +17,6 @@ import { localize } from "./digits";
 import { useBackLayer, closeSheet } from "./Sheet";
 import Icon from "./icons";
 
-const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
-const TYPES = ["Technical", "Physical", "Mental", "Competition", "Mixed"];
-const WINDS = ["Calm", "Light", "Moderate", "Strong", "Gusty"];
 const f1 = (v) => (v == null ? "–" : v.toFixed(1));
 const f2 = (v) => (v == null ? "–" : v.toFixed(2));
 const pct = (v) => (v == null ? "–" : `${Math.round(v * 100)}%`);

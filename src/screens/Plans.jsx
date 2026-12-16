@@ -1,3 +1,4 @@
+import { fill } from "../fill.js";
 import Help from "../Help";
 import { useState } from "react";
 import { getPlans, getAthletes, newPlan, deletePlan, LEVELS } from "../storage";
@@ -6,7 +7,6 @@ import { isoDay, planWeek } from "../stats";
 import SwipeRow from "../SwipeRow";
 import Icon from "../icons";
 
-const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 const initials = (name) => name.split(/\s+/).map((w) => [...w][0]).slice(0, 2).join("").toUpperCase();
 
 // Plan tab: every plan the coach has made, each with its season at a glance, who follows it and what comes next.

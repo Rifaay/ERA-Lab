@@ -430,3 +430,12 @@ test("a free clip's record never leaves the device", () => {
   const out = shareable({ ...empty, reviews: [{ id: "c.mp4", athleteId: "", free: true }] }, new Date(today));
   assert.deepEqual(Object.keys(out.reviews), []);
 });
+
+test("sign out everywhere also stops notifications on every phone of the account", async () => {
+  const { signOut } = await import("./sync.js");
+  mem = new Map(); asUser("u1");
+  const calls = [];
+  globalThis.fetch = async (url, opt) => { calls.push(`${opt.method} ${url.replace(/^.*?(?=\/(rest|auth)\/)/, "")}`); return { ok: true, status: 204, text: async () => "" }; };
+  await signOut(true);
+  assert.deepEqual(calls, ["DELETE /rest/v1/push_subs?user_id=eq.u1", "POST /auth/v1/logout?scope=global"]);
+});

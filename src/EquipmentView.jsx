@@ -1,8 +1,8 @@
+import { fill } from "./fill.js";
 import { useState } from "react";
 import { gearOf, saveGear, legacyGear, SHAFTS, gearLine } from "./gear";
 
 const BLANK = { bowType: "", bow: "", drawWeight: "", drawLength: "", arrows: "", shaftMm: "", arrowCount: "", notes: "" };
-const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 
 // The equipment log of one archer: the current setup, a way to change it (new setup or fix a mistake) and the history.
 // Used on the archer's own page, in the archer's app and in the session setup, so it is changed where it is needed.

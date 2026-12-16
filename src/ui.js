@@ -13,3 +13,6 @@ export const appRole = (cloud = true) => {
   if (!cloud && (getUi().local || read("racm_athletes")?.length)) return "coach"; // with a cloud copy there is no skipping the sign-in
   return "";
 };
+
+// A touch screen (phone or tablet): downloaded web files open plain there, so they get the PDF only.
+export const PHONE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;

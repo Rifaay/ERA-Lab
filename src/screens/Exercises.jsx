@@ -119,7 +119,7 @@ export default function Exercises({ tr }) {
                 </div>
                 <div className="ex-meta">
                   <span className="badge" style={{ background: catColor + "22", color: catColor }}>{e.categories[ex.category]}</span>
-                  {ex.sets && <span> {ex.sets} sets</span>}
+                  {ex.sets && <span> {ex.sets} {e.sets.toLowerCase()}</span>}
                   {ex.reps && <span> × {ex.reps}</span>}
                   {ex.frequency && <span> · {ex.frequency}</span>}
                   {linkedGoal && <span> · {linkedGoal.name}</span>}

@@ -1,3 +1,6 @@
+import { CAUSES } from "../stats.js";
+import { TYPES } from "../range.js";
+import { fill } from "../fill.js";
 import { MatchReport } from "../MatchViews";
 import FaceRings from "../FaceRings";
 import { groupOf, isoDay } from "../stats";
@@ -7,11 +10,8 @@ import { FAULTS } from "../clips";
 // The archer report as a document: no buttons, no app frame. On screen it is a page preview; printed it is A4.
 // d: reportData() for one archer and one period. show: the sections the coach ticked.
 
-const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 const f1 = (v) => (v == null ? "–" : v.toFixed(1));
 const f2 = (v) => (v == null ? "–" : v.toFixed(2));
-const CAUSES = ["misses", "fliers", "faults", "aim", "fatigue", "routine", "spread"];
-const TYPES = ["Technical", "Physical", "Mental", "Competition", "Mixed"];
 
 function Delta({ now, before, digits = 2, unit = "", lowerIsBetter = false }) {
   if (now == null || before == null) return null;

@@ -1,3 +1,5 @@
+import { TYPES } from "../range.js";
+import { fill } from "../fill.js";
 import { useState } from "react";
 import { getSessions, deleteSession, testsOf } from "../storage";
 import { dropUpload, sharedPlans } from "../archer";
@@ -10,7 +12,6 @@ import Stats from "./Stats";
 import { OverviewScreen } from "../SessionOverview";
 import { PastTest } from "../TuningViews";
 
-const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
 const DAYS = { week: 7, month: 30 };
 
 // The archer's app → Results: how this week, month or everything went, and the last sessions (swipe one away to
@@ -69,7 +70,7 @@ export default function ArcherResults({ tr, lang, selectedId }) {
             <SwipeRow key={s.id} label={x.del} onDelete={() => remove(s)}>
               <button type="button" className="res-row" onClick={() => setViewing(r)}>
                 <span className="grow"><b>{day(r.start_ms)} · {r.context.distance_m} m</b>
-                  <small>{r.coach_notes ? `${x.coach}: “${r.coach_notes}”` : `${tr.session.types[["Technical", "Physical", "Mental", "Competition", "Mixed"].indexOf(r.type)] || r.type || ""} · ${fill(x.arrows, { n: m.arrows })}`}</small></span>
+                  <small>{r.coach_notes ? `${x.coach}: “${r.coach_notes}”` : `${tr.session.types[TYPES.indexOf(r.type)] || r.type || ""} · ${fill(x.arrows, { n: m.arrows })}`}</small></span>
                 <span className="res-score">{m.total}</span>
               </button>
             </SwipeRow>

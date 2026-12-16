@@ -1,3 +1,4 @@
+import { fill } from "../fill.js";
 import { useMemo, useState } from "react";
 import { getAthletes, getSessions, getAssessments, getGoals, getPlans } from "../storage";
 import { roster } from "../insights";
@@ -7,7 +8,6 @@ import { isoDay } from "../stats";
 import { isAdult } from "../sync";
 import Icon from "../icons";
 
-const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 
 // Archers tab: everyone the coach trains, those who need the coach first. Tapping one opens their page.
 export default function Roster({ tr, lang, tick, live = [], onOpen, onNew, activeId = "" }) {

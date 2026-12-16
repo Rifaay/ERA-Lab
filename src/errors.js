@@ -1,5 +1,6 @@
 // Error tracking without a third party: the last 20 crashes are kept on the device with the screen and app version,
 // never any athlete data, and the coach can download them from Settings to send to whoever maintains the app.
+import { download } from "./download.js";
 const KEY = "racm_errors";
 
 export const getErrors = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
@@ -23,9 +24,5 @@ export const clearErrors = () => localStorage.removeItem(KEY);
 
 export const downloadErrors = () => {
   const blob = new Blob([JSON.stringify({ app: "ERA Lab", errors: getErrors() }, null, 2)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `era-lab-errors-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  download(blob, `era-lab-errors-${new Date().toISOString().slice(0, 10)}.json`);
 };

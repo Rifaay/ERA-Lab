@@ -1,3 +1,4 @@
+import { fill } from "../fill.js";
 import { useEffect, useMemo, useState } from "react";
 import { getAthletes, getSessions, getAssessments, getGoals, getPlans } from "../storage";
 import { isoDay, addDays } from "../stats";
@@ -11,7 +12,6 @@ import { isLinked, pendingClaims, decideClaim, refreshInvites } from "../archer"
 import { signedIn, configured } from "../sync";
 import { Requests } from "../PeopleViews";
 
-const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
 const one = (n) => n.toFixed(1), two = (n) => n.toFixed(2);
 
 // Today: the coach's dashboard of every archer. Who is shooting now, the team's arrows, each archer's readiness on one
