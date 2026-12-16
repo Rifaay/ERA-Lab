@@ -4,8 +4,17 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "shadcn/tailwind.css";
+/* Mantine is used for charts only. Its styles are shipped here: the provider's own run-time <style> is blocked by the
+   app's content policy and is switched off. */
+@import "@mantine/core/styles/default-css-variables.layer.css";
+@import "@mantine/core/styles/Paper.layer.css";
+@import "@mantine/core/styles/Text.layer.css";
+@import "@mantine/core/styles/Group.layer.css";
+@import "@mantine/core/styles/ColorSwatch.layer.css";
+@import "@mantine/charts/styles.layer.css";
 /* Only redesigned files are scanned: old class names such as "grow" would otherwise turn into utilities. Add each as it moves. */
 @source "./components";
+@source "./screens/CoachDashboard.jsx";
 
 @theme inline {
   --spacing: 4px; /* the app's root font is 15px; spacing stays on whole pixels */
@@ -19,5 +28,6 @@
 
 /* The part of a preflight the new parts need, on them alone. */
 @layer base {
+  [data-react-aria-pressable] { touch-action: pan-x pan-y pinch-zoom; } /* React Aria injects this at run time; the content policy blocks that */
   [data-slot] { border: 0 solid var(--color-border); background-color: transparent; color: inherit; font-family: inherit; }
 }

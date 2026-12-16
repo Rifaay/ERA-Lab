@@ -89,17 +89,6 @@ p { color: var(--g600); font-size: 14px; max-width: 70ch; }
   .screen.dash > *, .screen.work > * { max-width: none; margin-inline: 0; min-width: 0; }
   .screen.dash > .span { grid-column: 1 / -1; }
 }
-/* Today: team list wide on the left; what needs you, then the plan, stacked on the right */
-@media (min-width: 900px) {
-  .list.today { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); grid-template-rows: auto 1fr; gap: 0 32px; max-width: 1280px; margin-inline: auto; padding: 0 32px; }
-  .list.today > * { max-width: none; margin-inline: 0; min-width: 0; }
-  .hero.today-hero > * { max-width: 1280px; }
-  .today-top { grid-column: 2; grid-row: 1; }
-  .today-main { grid-column: 1; grid-row: 1 / 3; }
-  .today-side { grid-column: 2; grid-row: 2; }
-}
-.screen.flush { padding: 0 0 32px; }
-.screen.flush > * { max-width: none; }
 
 /* Stage navigation: the coaching cycle, always in the same place. */
 .stage-nav { flex: none; position: relative; z-index: 5; /* above the page: the centre disc sticks up into it */ height: var(--nav-h); background: var(--black); display: grid; grid-template-columns: repeat(5, 1fr); padding-bottom: env(safe-area-inset-bottom); }
@@ -228,7 +217,6 @@ button.row:hover .row-name { color: var(--blue); }
 .row-name { font-size: 17px; font-weight: 600; }
 .row-line { font-size: 14px; color: var(--g500); }
 .row-why { font-size: 14px; font-weight: 600; color: var(--red-text); }
-.row-strip { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--g500); }
 .row-fig { display: flex; align-items: center; gap: 4px; font: 800 26px/1 var(--font-head); font-variant-numeric: tabular-nums; }
 .row-fig.down { color: var(--red-text); }
 .row-fig small { font: 500 13px var(--font-body); color: var(--g500); }
@@ -747,9 +735,9 @@ button.row:hover .row-name { color: var(--blue); }
 .plan-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .plan-top b { display: block; font-size: 18px; }
 .plan-top small { color: var(--g500); font-size: 14px; }
-.plan-ppl, .today-ppl { display: flex; flex: none; }
-.plan-ppl i, .today-ppl i { width: 30px; height: 30px; border-radius: 50%; background: var(--black); color: var(--white); border: 2px solid var(--white); margin-inline-start: -8px; display: grid; place-items: center; font: 700 11px var(--font-body); font-style: normal; }
-.plan-ppl i:first-child, .today-ppl i:first-child { margin-inline-start: 0; }
+.plan-ppl { display: flex; flex: none; }
+.plan-ppl i { width: 30px; height: 30px; border-radius: 50%; background: var(--black); color: var(--white); border: 2px solid var(--white); margin-inline-start: -8px; display: grid; place-items: center; font: 700 11px var(--font-body); font-style: normal; }
+.plan-ppl i:first-child { margin-inline-start: 0; }
 .plan-strip { display: grid; grid-template-columns: repeat(52, 1fr); gap: 1px; height: 10px; border-radius: 5px; overflow: hidden; direction: ltr; }
 .plan-strip i { background: var(--g200); }
 .plan-strip i.now { outline: 2px solid var(--black); outline-offset: -1px; }
@@ -793,8 +781,6 @@ button.row:hover .row-name { color: var(--blue); }
 .pz-tag.app { background: var(--green-tint); color: var(--green-text); }
 .pz-tag.move { background: #FFF4E5; color: #8a4b00; }
 /* Today: training today, one card per plan */
-.today-plan { width: 100%; display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px; background: var(--g50); border: 0; text-align: start; font: inherit; color: var(--black); cursor: pointer; margin-bottom: 8px; }
-.today-plan-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .form .pz-arch { flex-direction: row; align-items: center; }
 .plans-list .swipe { border-radius: 16px; padding: 1px; }
 
@@ -940,29 +926,7 @@ button.row:hover .row-name { color: var(--blue); }
 .tn-source { font-size: 12px; }
 .tn-tag { font-size: 12px; font-weight: 700; }
 /* ── Home dashboard: the team's arrows, then every archer on one readiness scale ── */
-.db-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
-.db-kpis > div { display: grid; align-content: space-between; gap: 4px; padding: 12px; background: var(--g50); border-radius: var(--r-md); }
-.db-kpis small { font-size: 12px; color: var(--g600); }
-.db-kpis b { font: 800 26px/1 var(--font-head); font-variant-numeric: tabular-nums; }
-.db-weeks { margin: 16px auto 0; }
-.db-weeks figcaption { font-size: 13px; color: var(--g600); margin-bottom: 6px; }
-.db-weeks > div { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; align-items: end; }
-.db-weeks span { display: grid; justify-items: center; align-content: end; gap: 3px; min-width: 0; }
-.db-weeks em { font: 600 11px var(--font-body); font-style: normal; font-variant-numeric: tabular-nums; }
-.db-weeks i { width: 100%; min-height: 2px; background: var(--g300); border-radius: 3px 3px 0 0; transform-origin: bottom; animation: grow-y var(--t-l) var(--ease-out) both; }
-.db-weeks span:last-child i { background: var(--blue); }
-.db-weeks small { font-size: 10px; color: var(--g500); white-space: nowrap; }
-.db-sort { margin-bottom: 4px; }
-.db-row .row-fig { font-size: 22px; }
-.db-meter { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr 38px; gap: 10px; align-items: center; font-size: 12px; color: var(--g600); }
-.db-meter i { height: 10px; background: var(--g100); border-radius: 3px; overflow: hidden; }
 /* Length carries the score; colour only repeats its band, and the number is always written. */
-.db-meter em { display: block; height: 100%; background: var(--blue); transform-origin: left; animation: grow-x var(--t-l) var(--ease-out) both; }
-[dir="rtl"] .db-meter em { transform-origin: right; }
-.db-meter em.low { background: var(--red-text); }
-.db-meter em.building { background: var(--g500); }
-.db-meter b { font: 800 18px var(--font-head); color: var(--black); text-align: end; font-variant-numeric: tabular-nums; }
-.db-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--g500); }
 .tn-history { display: grid; gap: 6px; margin-top: 10px; }
 .tn-history ol, .tn-history ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .tn-history li { display: grid; gap: 2px; padding-bottom: 6px; border-bottom: 1px solid var(--g200); }
@@ -1210,7 +1174,7 @@ button.row:hover .row-name { color: var(--blue); }
 /* Spacing floor: a button or a tab never touches a divider. 12 px from a line, 20 px above a button that ends a list. */
 .subnav { padding-block: 12px; }
 .ar-tiles { margin: 16px 0 20px; }
-.end-btn, .roster-list + .btn-ghost, .list + .btn-ghost, .screen > .card + .btn-ghost { margin-top: 20px; }
+.roster-list + .btn-ghost, .list + .btn-ghost, .screen > .card + .btn-ghost { margin-top: 20px; }
 .screen > .btn-ghost:last-child, .screen > .btn-primary:last-child { margin-bottom: 8px; }
 .card { padding-bottom: 8px; }
 .rg-fold-body .note-box { margin-top: 8px; }
