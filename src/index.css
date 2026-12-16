@@ -158,7 +158,7 @@ textarea { resize: vertical; min-height: 88px; }
 .btn-primary:hover { background: var(--blue-press); }
 .btn-primary:active, .btn-ghost:active { transform: scale(.98); }
 .btn-primary:disabled { background: var(--g200); color: var(--g500); cursor: default; }
-.btn-primary.small, .btn-ghost.small { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.btn-primary.small, .btn-ghost.small { min-height: var(--tap); padding: 0 12px; font-size: 14px; }
 .btn-primary.danger { background: var(--red-text); }
 .btn-ghost { padding: 0 16px; background: var(--white); color: var(--blue); border: 1.5px solid var(--blue); }
 .btn-ghost:hover { background: var(--blue-tint); }
@@ -168,12 +168,12 @@ textarea { resize: vertical; min-height: 88px; }
 .btn-ghost.danger:hover { background: var(--red-tint); }
 .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
-.del-btn { width: 36px; height: 36px; display: grid; place-items: center; background: none; border: 0; border-radius: var(--r-md); color: var(--g500); cursor: pointer; }
+.del-btn { width: var(--tap); height: var(--tap); display: grid; place-items: center; background: none; border: 0; border-radius: var(--r-md); color: var(--g500); cursor: pointer; }
 .del-btn:hover { background: var(--red-tint); color: var(--red-text); }
 
 /* ── Choices ──────────────────────────────────────────────────── */
 .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.chip { min-height: 36px; display: inline-flex; align-items: center; gap: 4px; padding: 0 14px; background: var(--white); border: 1.5px solid var(--edge); border-radius: var(--r-md); color: var(--black); font: 500 14px var(--font-body); cursor: pointer; transition: background .12s, border-color .12s; }
+.chip { min-height: var(--tap); display: inline-flex; align-items: center; gap: 4px; padding: 0 14px; background: var(--white); border: 1.5px solid var(--edge); border-radius: var(--r-md); color: var(--black); font: 500 14px var(--font-body); cursor: pointer; transition: background .12s, border-color .12s; }
 .chip:hover { border-color: var(--black); }
 .chip.active { background: var(--black); border-color: var(--black); color: var(--white); font-weight: 600; }
 .chip-stage { color: var(--g500); font-size: 12px; }
@@ -309,8 +309,8 @@ button.row:hover .row-name { color: var(--blue); }
 .rg-fold[open] > summary { margin-bottom: 12px; }
 .rg-wide { width: min(100%, 360px); min-height: 52px; font-size: 19px; margin: 4px auto 12px; }
 .rg-scale, .rg-chips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
-.rg-scale .chip { flex: 1; justify-content: center; min-width: 30px; min-height: 40px; padding: 0; font: 700 17px var(--font-head); }
-.rg-chips .chip { min-height: 40px; }
+.rg-scale .chip { flex: 1; justify-content: center; min-width: 30px; min-height: var(--tap); padding: 0; font: 700 17px var(--font-head); }
+.rg-chips .chip { min-height: var(--tap); }
 .rg-endbar { display: flex; align-items: center; gap: 8px; padding: 6px; background: var(--black); color: var(--white); border-radius: var(--r-md) var(--r-md) 0 0; }
 .rg-endbar b { font: 800 24px var(--font-head); text-transform: uppercase; padding: 0 4px; }
 .rg-endbar button { width: var(--tap); min-height: var(--tap); padding: 0; background: none; border: 0; color: var(--white); }
@@ -535,7 +535,7 @@ button.row:hover .row-name { color: var(--blue); }
 .pz-tabs { margin: 8px 0 14px; grid-template-columns: repeat(4, 1fr); }
 .pz-tabs button { font-size: 13px; padding: 0 4px; }
 .pz-comp { display: grid; grid-template-columns: 120px 1fr 150px auto; gap: 6px; align-items: center; margin-top: 6px; }
-.pz-comp input, .pz-comp select { min-height: 40px; }
+.pz-comp input, .pz-comp select { min-height: var(--tap); }
 .pz-actions { margin: 14px 0 4px; }
 .pz-grid .week-cell { font: inherit; color: inherit; cursor: pointer; }
 .week-cell.sel { box-shadow: 0 0 0 3px var(--black); }
@@ -553,7 +553,7 @@ button.row:hover .row-name { color: var(--blue); }
 .pz-mix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pz-mix legend small.warn { color: var(--red-text); }
 .pz-pick { max-height: 200px; overflow: auto; }
-.pz-check { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; font-weight: 500; }
+.pz-check { min-height: var(--tap); display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; font-weight: 500; }
 .pz-check input { width: 20px; min-height: 20px; }
 .pz-chart { width: 100%; height: auto; display: block; }
 .pz-warn { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--g200); }
@@ -568,7 +568,7 @@ button.row:hover .row-name { color: var(--blue); }
 
 /* "?" explainers */
 .help { position: relative; display: inline-flex; vertical-align: middle; }
-.help-btn { width: 26px; height: 26px; min-height: 26px; padding: 0; border-radius: 50%; border: 0; background: var(--black); color: var(--yellow); font: 800 14px var(--font-body); cursor: pointer; flex: none; }
+.help-btn { width: var(--tap); height: var(--tap); margin: -9px; padding: 0; border-radius: 50%; border: 9px solid transparent; background: var(--black) padding-box; color: var(--yellow); font: 800 14px var(--font-body); cursor: pointer; flex: none; }
 .help-pop { position: absolute; top: 32px; inset-inline-end: 0; z-index: 40; width: min(300px, 80vw); display: grid; gap: 4px; padding: 12px 14px; background: var(--black); color: var(--white); border-radius: var(--r-md); box-shadow: 0 8px 24px rgba(0, 0, 0, .3); font-size: 13px; line-height: 1.45; text-align: start; animation: pop var(--t-s) var(--ease-out) both; }
 .help-pop b { color: var(--yellow); font: 700 15px var(--font-head); text-transform: uppercase; }
 .pz-hintrow { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
@@ -577,12 +577,12 @@ button.row:hover .row-name { color: var(--blue); }
 /* Sign-in page: password with Show, coach/archer choice when creating an account, the device-only option apart */
 .pw-wrap { position: relative; display: block; }
 .pw-wrap input { width: 100%; padding-inline-end: 72px; }
-.pw-show { position: absolute; inset-inline-end: 4px; top: 50%; translate: 0 -50%; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: none; font: 600 14px var(--font-body); color: var(--g600); cursor: pointer; }
+.pw-show { position: absolute; inset-inline-end: 4px; top: 50%; translate: 0 -50%; min-height: var(--tap); padding: 0 10px; border: 0; border-radius: var(--r-sm); background: none; font: 600 14px var(--font-body); color: var(--g600); cursor: pointer; }
 .role-pick { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .role-pick legend { font-weight: 600; margin-bottom: 6px; }
-.role-pick label { display: grid; gap: 2px; padding: 12px; border: 2px solid var(--g200); border-radius: var(--r-md); cursor: pointer; }
+.role-pick label { position: relative; display: grid; gap: 2px; padding: 12px; border: 2px solid var(--g200); border-radius: var(--r-md); cursor: pointer; }
 .role-pick label.on { border-color: var(--black); background: var(--g50); }
-.role-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.role-pick input { position: absolute; width: 1px; min-height: 0; height: 1px; opacity: 0; pointer-events: none; }
 .role-pick label:has(input:focus-visible) { outline: 2px solid var(--black); outline-offset: 2px; }
 .role-pick small { color: var(--g600); font-size: 13px; }
 .welcome-local { display: grid; gap: 6px; margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--g200); }
@@ -696,9 +696,9 @@ button.row:hover .row-name { color: var(--blue); }
 
 /* Phase 3: settings list, sign-up boxes */
 .welcome-body[hidden] { display: none; }
-.form .check-row, .check-row { display: flex; flex-direction: row; gap: 10px; align-items: flex-start; font-weight: 400; }
+.form .check-row, .check-row { display: flex; flex-direction: row; gap: 10px; align-items: flex-start; min-height: var(--tap); font-weight: 400; }
 .check-row input { width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: var(--p); }
-.check-row .link-btn { display: inline; padding: 0; }
+.check-row .link-btn { display: inline-block; min-width: var(--tap); padding: 0; }
 .settings-list .row .icon-next { color: var(--muted, currentColor); flex: none; }
 .rg-other { width: 88px; min-height: 40px; }
 .range-plot { margin: 4px 0 8px; }
@@ -782,7 +782,7 @@ button.row:hover .row-name { color: var(--blue); }
 /* Planner header: the plan, and who follows it */
 .pz-head { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 14px; }
 .pz-head h2 { margin: 0; }
-.pz-who { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--blue); font: 600 15px var(--font-body); cursor: pointer; min-height: 32px; }
+.pz-who { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--blue); font: 600 15px var(--font-body); cursor: pointer; min-height: var(--tap); }
 .pz-list { display: grid; }
 .pz-arch { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--g200); cursor: pointer; font-weight: 400; }
 .pz-arch input { width: 22px; height: 22px; accent-color: var(--blue); flex: none; }
@@ -1039,7 +1039,7 @@ button.row:hover .row-name { color: var(--blue); }
   .stage-btn.go .disc { position: relative; width: auto; height: auto; margin: 0; background: none; color: inherit; border-radius: 0; box-shadow: none; }
   .stage-btn.go { color: var(--g300); }
   .stage-btn.go.active { color: var(--yellow); }
-  .stage-btn .badge { position: absolute; top: -4px; inset-inline-end: -8px; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border-radius: 9px; background: var(--red); color: var(--white); font: 800 11px var(--font-head); }
+  .stage-btn .badge { position: absolute; top: -4px; inset-inline-end: -8px; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border-radius: 9px; background: var(--red-text); color: var(--white); font: 800 11px var(--font-head); }
 }
 /* 1200 px and up: a wider rail, icon beside its label */
 @media (min-width: 1200px) {
@@ -1051,7 +1051,7 @@ button.row:hover .row-name { color: var(--blue); }
   .stage-nav .stage-btn .badge { inset-inline-end: 12px; top: 50%; translate: 0 -50%; }
 }
 @media (prefers-reduced-motion: reduce) { .stage-btn, .stage-btn .lbl { transition: none; } }
-@media (min-width: 900px) { .stage-btn .badge { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border-radius: 9px; background: var(--red); color: var(--white); font: 800 11px var(--font-head); } .stage-btn.go .disc { position: relative; } }
+@media (min-width: 900px) { .stage-btn .badge { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border-radius: 9px; background: var(--red-text); color: var(--white); font: 800 11px var(--font-head); } .stage-btn.go .disc { position: relative; } }
 
 /* A row opens on tap; what else it can do sits in one menu */
 .sess-card { padding: 4px 0 2px; }
@@ -1089,16 +1089,17 @@ button.row:hover .row-name { color: var(--blue); }
 .roster-bar .roster-search { flex: 1; min-width: 0; margin-bottom: 0; }
 .need-filter { position: relative; }
 .need-filter.on { background: var(--black); color: var(--white); border-color: var(--black); }
-.need-filter .badge { position: absolute; top: -5px; inset-inline-end: -5px; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border-radius: 9px; background: var(--red); color: var(--white); font: 800 11px var(--font-head); }
+.need-filter .badge { position: absolute; top: -5px; inset-inline-end: -5px; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border-radius: 9px; background: var(--red-text); color: var(--white); font: 800 11px var(--font-head); }
 .need-dot { display: inline-block; width: 9px; height: 9px; margin-inline-start: 8px; border-radius: 50%; background: var(--red); vertical-align: middle; }
 
 /* Assess: one skill on screen */
 .rubric-step { display: grid; gap: 14px; margin-top: 8px; }
-.rubric-dots { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-.rubric-dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 2px solid var(--black); background: var(--white); cursor: pointer; position: relative; }
-.rubric-dots button::after { content: ""; position: absolute; inset: -14px -3px; } /* a bigger target than the dot */
-.rubric-dots button.done { background: var(--g500); }
-.rubric-dots button.on { background: var(--black); transform: scale(1.3); }
+.rubric-dots { display: flex; justify-content: center; }
+/* The button is the target (44px tall, sharing the row's width); the dot is drawn inside it. */
+.rubric-dots button { flex: 0 1 var(--tap); height: var(--tap); padding: 0; display: grid; place-items: center; background: none; border: 0; cursor: pointer; }
+.rubric-dots button::before { content: ""; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--black); background: var(--white); }
+.rubric-dots button.done::before { background: var(--g500); }
+.rubric-dots button.on::before { background: var(--black); scale: 1.3; }
 .rubric-skill { margin: 0; text-align: center; font-size: clamp(30px, 9vw, 44px); }
 .rubric-score.big { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .rubric-score.big .score-btn { min-height: 56px; font-size: 22px; }
@@ -1160,7 +1161,7 @@ button.row:hover .row-name { color: var(--blue); }
 .chat-bub.mine { background: var(--black); color: var(--white); align-self: flex-end; }
 .chat-bub:not(.mine) { background: var(--g100); color: var(--black); align-self: flex-start; }
 .chat-log { align-items: stretch; }
-.badge-dot { min-width: 18px; height: 18px; padding: 0 5px; margin-inline-start: 6px; display: inline-grid; place-items: center; border-radius: 9px; background: var(--red); color: var(--white); font: 800 11px var(--font-head); }
+.badge-dot { min-width: 18px; height: 18px; padding: 0 5px; margin-inline-start: 6px; display: inline-grid; place-items: center; border-radius: 9px; background: var(--red-text); color: var(--white); font: 800 11px var(--font-head); }
 .rg-pills { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .backbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 
