@@ -142,7 +142,7 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
             <select value={comp.priority} onChange={(e) => setComp({ ...comp, priority: e.target.value })} aria-label={pl.priority}>
               {["A", "B", "C"].map((p) => <option key={p} value={p}>{pl.prio[p]}</option>)}
             </select>
-            <input value={comp.name} placeholder={pl.compName} onChange={(e) => setComp({ ...comp, name: e.target.value })} />
+            <input aria-label={pl.compName} value={comp.name} placeholder={pl.compName} onChange={(e) => setComp({ ...comp, name: e.target.value })} />
             <input type="date" value={comp.date} onChange={(e) => setComp({ ...comp, date: e.target.value })} aria-label={pl.compDate} />
             <button className="btn-primary small" onClick={addComp} disabled={!comp.name.trim() || !comp.date}>{pl.add}</button>
           </div>
@@ -223,7 +223,7 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
             <select value={comp.priority} onChange={(e) => setComp({ ...comp, priority: e.target.value })} aria-label={pl.priority}>
               {["A", "B", "C"].map((p) => <option key={p} value={p}>{pl.prio[p]}</option>)}
             </select>
-            <input value={comp.name} placeholder={pl.compName} onChange={(e) => setComp({ ...comp, name: e.target.value })} />
+            <input aria-label={pl.compName} value={comp.name} placeholder={pl.compName} onChange={(e) => setComp({ ...comp, name: e.target.value })} />
             <input type="date" value={comp.date} onChange={(e) => setComp({ ...comp, date: e.target.value })} aria-label={pl.compDate} />
             <button className="btn-primary small" onClick={addComp} disabled={!comp.name.trim() || !comp.date}>{pl.add}</button>
           </div>
