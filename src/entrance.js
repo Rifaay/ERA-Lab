@@ -18,3 +18,9 @@ export function useEntrance(key, skip = false) {
     return () => { run.revert(); };
   }, [key, skip]);
 }
+
+// Tapping the tab you are on goes back to the top of its screen.
+export function toTop() {
+  const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  document.querySelectorAll(".main-area .screen, .split-list, .split-main").forEach((el) => el.scrollTo({ top: 0, behavior }));
+}

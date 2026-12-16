@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Grip from "./Grip";
 import { createPortal } from "react-dom";
 import { MAX } from "./chat";
 
@@ -28,6 +29,6 @@ export default function ChatSheet({ tr, me, name, chat, presets, onClose, inline
   // In the body, not in the screen: a screen's own fade makes a stacking context that left the sheet under the tab bar.
   return createPortal(
     <div className="rg-sheet-wrap" dir={dir} lang={lang} onClick={onClose}>
-      <div className="rg-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>{body}</div>
+      <div className="rg-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}><Grip onClose={onClose} />{body}</div>
     </div>, document.body);
 }

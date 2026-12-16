@@ -15,7 +15,8 @@ import { LockSettings } from "./DeviceLock";
 import { hasPin } from "./lock";
 import Logo from "./Logo";
 import Icon from "./icons";
-import { useEntrance } from "./entrance";
+import { useEntrance, toTop } from "./entrance";
+import { useBackLayer, closeSheet } from "./Sheet";
 
 const TABS = [["range", "target"], ["plan", "calendar"], ["results", "chart"], ["me", "archer"]];
 
@@ -25,6 +26,7 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
   const w = tr.welcome, m = tr.me, link = myLink();
   const [tab, setTab] = useState("range");
   const [me, setMe] = useState(null); // Me: null is the list; otherwise the one screen open
+  useBackLayer(me ? "me" : null, () => setMe(null)); // Back and the swipe from the edge return to the Me list
   const [left, setLeft] = useState(0); // sessions still to send
   const [, setTick] = useState(0);
   const [watched, setWatched] = useState(false); // the coach has Live scores open
@@ -119,7 +121,7 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
               </div>
             )}
             {tab === "me" && me && <>
-              <div className="backbar"><button className="btn-ghost small" onClick={() => setMe(null)}><Icon name="prev" size={16} />{w.tabs.me}</button></div>
+              <div className="backbar"><button className="btn-ghost small" onClick={closeSheet}><Icon name="prev" size={16} />{w.tabs.me}</button></div>
               {me === "legal" ? <Legal lang={lang} /> : (
                 <div className="screen">
                   {me === "coach" && <div className="card settings-section">
@@ -142,7 +144,7 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
           </div>
           <nav className="stage-nav four" aria-label="ERA Lab">
             {TABS.map(([k, icon]) => (
-              <button key={k} className={`stage-btn ${k === "range" ? "go" : ""} ${tab === k ? "active" : ""}`} aria-current={tab === k ? "page" : undefined} onClick={() => { setTab(k); setMe(null); }}>
+              <button key={k} className={`stage-btn ${k === "range" ? "go" : ""} ${tab === k ? "active" : ""}`} aria-current={tab === k ? "page" : undefined} onClick={() => { if (me) closeSheet(); else if (tab === k) toTop(); setTab(k); }}>
                 {k === "range" ? <span className="disc"><Icon name={icon} size={26} /></span> : <Icon name={icon} size={24} />}
                 {w.tabs[k]}
               </button>

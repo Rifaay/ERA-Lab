@@ -742,7 +742,10 @@ button.row:hover .row-name { color: var(--blue); }
 .pz-sheet-wrap { position: fixed; inset: 0; z-index: 70; }
 .pz-scrim { position: absolute; inset: 0; border: 0; background: rgba(0,0,0,.45); cursor: pointer; animation: fade-in var(--t-s) var(--ease-out); }
 .pz-sheet { position: absolute; inset-inline: 0; bottom: 0; max-height: 88vh; overflow-y: auto; background: var(--white); border-radius: 16px 16px 0 0; padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); animation: rise-small var(--t-m) var(--ease-out); }
-.pz-grip { display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--g200); margin: 4px auto 12px; }
+.grip { display: block; position: sticky; top: 0; z-index: 4; height: 44px; margin: -8px 0 -8px; background: var(--white); touch-action: none; cursor: grab; }
+.grip::after { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--g200); margin: 12px auto 0; }
+.rg-sheet > .grip { margin-top: -16px; }
+@media (min-width: 900px) { .pz-sheet > .grip { height: 8px; margin: 0; cursor: auto; pointer-events: none; } .pz-sheet > .grip::after { display: none; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @media (min-width: 900px) {
   .pz-sheet { inset-inline: auto; inset-inline-end: 0; top: 0; bottom: 0; width: 420px; max-height: none; border-radius: 0; }
@@ -756,7 +759,7 @@ button.row:hover .row-name { color: var(--blue); }
 /* 1200 px and up: a docked day stays beside the calendar, the page makes room for it and stays clickable */
 @media (min-width: 1200px) {
   .pz-sheet-wrap.dock { pointer-events: none; }
-  .pz-sheet-wrap.dock .pz-scrim, .pz-sheet-wrap.dock .pz-grip { display: none; }
+  .pz-sheet-wrap.dock .pz-scrim, .pz-sheet-wrap.dock .grip { display: none; }
   .pz-sheet-wrap.dock .pz-sheet { pointer-events: auto; top: var(--topbar-h); padding-top: 20px; border-inline-start: 2px solid var(--black); }
   body[data-dock] .main-area { padding-inline-end: 420px; }
   .screen.pz > * { max-width: 1120px; }

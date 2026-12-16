@@ -110,3 +110,20 @@ input, select, textarea { transition: border-color var(--t-xs) var(--ease-out); 
   *, *::before, *::after { animation-delay: 0ms !important; scroll-behavior: auto !important; }
   .st-move, .st-r, .clip-row .icon-down, .chip:active, .seg button:active, .tabs .tab:active, .btn-primary:active, .btn-ghost:active, .row:active { transition-property: opacity, background-color, color, border-color !important; }
 }
+
+/* Feels native under the finger: every control answers on touch-down, holding one selects no text,
+   pulling past the end doesn't reload the page, and touch screens get 44px targets. */
+html, body { overscroll-behavior-y: none; }
+button, summary { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button, summary, a[href] { -webkit-tap-highlight-color: transparent; }
+:where(button:not(.pz-scrim), summary, a[href]):active:not(:disabled) { opacity: .65; }
+@media (pointer: coarse) {
+  .btn-primary.small, .btn-ghost.small, .chip, .phase-chip, .subnav button, .seg button, .st-kinds button, .tabs .tab,
+  .rg-scale .chip, .rg-chips .chip, .so-pick .chip, .quick-verdict .chip, .lab .lt-btn, .lab .lt-start select,
+  .pz-who, .pw-show, .rg-zoom, .rg-other, .pz-comp input, .pz-comp select, .pz-table input, .pz-check { min-height: var(--tap); }
+  .lang-toggle { min-width: var(--tap); }
+  .rubric-dots button { position: relative; }
+  .rubric-dots button::after { content: ""; position: absolute; inset: -13px 0; } /* ten across: taller to hit, no wider */
+  .help-btn { position: relative; }
+  .help-btn::after { content: ""; position: absolute; inset: -9px; } /* 26px to look at, 44px to hit */
+}

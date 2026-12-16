@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
+import Grip from "../Grip";
 import EquipmentView from "../EquipmentView";
 import FaceRings from "../FaceRings";
 import { MatchSetup, MatchBar, matchChoice } from "../MatchViews";
@@ -578,6 +579,7 @@ export default function Range({ tr, lang, selectedId }) {
       {askWarm && createPortal(
         <div className="rg-sheet-wrap" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} onClick={() => setAskWarm(false)}>
           <div className="rg-sheet" role="dialog" aria-modal="true" aria-label={r.warmQ} onClick={(ev) => ev.stopPropagation()}>
+            <Grip onClose={() => setAskWarm(false)} />
             <h3>{r.warmQ}</h3>
             <button type="button" className="btn-primary rg-wide" autoFocus onClick={() => warm("face")}>{r.onFace}</button>
             <button type="button" className="btn-ghost rg-wide" onClick={() => warm("bale")}>{r.onBale}</button>

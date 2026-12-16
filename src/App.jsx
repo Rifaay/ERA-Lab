@@ -7,7 +7,7 @@ import LiveBoard from "./screens/Live";
 import { getAthletes, planFor } from "./storage";
 import { AppContext } from "./context";
 import Icon from "./icons";
-import { useEntrance } from "./entrance";
+import { useEntrance, toTop } from "./entrance";
 import Logo from "./Logo";
 import AthleteProfile    from "./screens/AthleteProfile";
 import Range             from "./screens/Range";
@@ -74,7 +74,10 @@ export default function App({ tr, lang, setLang, open }) {
     history.pushState({ screen: next }, ""); // the phone's Back button steps through screens instead of closing the app
     setScreen(next);
   };
-  const goStage = (s) => go(stage.key === s.key ? s.screens[0] : lastIn.current[s.key] || s.screens[0]);
+  const goStage = (s) => {
+    const to = stage.key === s.key ? s.screens[0] : lastIn.current[s.key] || s.screens[0];
+    if (to === screen) toTop(); else go(to);
+  };
   useEffect(() => {
     lastIn.current[stageOf(screen).key] = screen;
     setUi({ screen, selectedId });
