@@ -216,25 +216,10 @@ button.row { cursor: pointer; }
 button.row:hover .row-name { color: var(--blue); }
 .row-name { font-size: 17px; font-weight: 600; }
 .row-line { font-size: 14px; color: var(--g500); }
-.row-why { font-size: 14px; font-weight: 600; color: var(--red-text); }
-.row-fig { display: flex; align-items: center; gap: 4px; font: 800 26px/1 var(--font-head); font-variant-numeric: tabular-nums; }
-.row-fig.down { color: var(--red-text); }
-.row-fig small { font: 500 13px var(--font-body); color: var(--g500); }
 .empty { padding: 48px 16px; text-align: center; display: grid; gap: 16px; justify-items: center; }
 .empty .icon { color: var(--g300); }
 
 /* ── Archer: one archer's cycle ───────────────────────────────── */
-.archer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 4px 0 16px; }
-.archer-head h2 { font-size: clamp(34px, 9vw, 48px); margin-bottom: 4px; }
-.cycle-row { width: 100%; display: grid; grid-template-columns: 96px 1fr auto 20px; gap: 12px; align-items: center; padding: 14px 0; background: none; border: 0; border-top: 1px solid var(--g200); text-align: start; color: var(--black); font: inherit; cursor: pointer; }
-.cycle-row:last-of-type { border-bottom: 1px solid var(--g200); }
-.cycle-row:hover .cycle-fact { color: var(--blue); }
-.cycle-label { font: 700 15px var(--font-head); text-transform: uppercase; letter-spacing: .06em; color: var(--g600); }
-.cycle-fact { font-size: 16px; font-weight: 600; }
-.cycle-sub { font-size: 14px; color: var(--g500); }
-.cycle-sub.warn { color: var(--red-text); font-weight: 600; }
-.cycle-fig { font: 800 26px/1 var(--font-head); font-variant-numeric: tabular-nums; }
-.cycle-row > .icon { color: var(--g400); }
 .wide-btn { width: min(100%, 360px); min-height: 52px; font-size: 19px; margin: 20px auto 8px; }
 
 /* ── Rubric ───────────────────────────────────────────────────── */
@@ -342,7 +327,6 @@ button.row:hover .row-name { color: var(--blue); }
 @media (max-width: 600px) {
   .week-grid { grid-template-columns: repeat(6, 1fr); }
   .wk-date { display: none; }
-  .cycle-row { grid-template-columns: 88px 1fr auto 18px; gap: 10px; }
   .screen { padding: 20px 16px calc(32px + env(safe-area-inset-bottom)); }
   .form-row { display: grid; grid-template-columns: 1fr; gap: 12px; }
   .form-row label { min-width: 0; }
@@ -640,10 +624,7 @@ button.row:hover .row-name { color: var(--blue); }
 /* Restructure: Today, Archers, one archer's page */
 .hub-nav { flex: none; margin: 8px 16px 0; grid-template-columns: repeat(4, 1fr); }
 @media (min-width: 900px) { .hub-nav { margin-inline: 32px; max-width: 760px; } }
-.roster-search { flex: none; }
 .roster-filter { grid-template-columns: repeat(3, 1fr); margin: 12px 0 4px; }
-.stage-tag { font: 700 12px var(--font-body); padding: 1px 6px; border-radius: 999px; background: var(--blue-tint); color: var(--blue); vertical-align: 2px; }
-.row-line.live-line { color: var(--red-text); font-weight: 600; }
 .today-live { width: 100%; display: flex; align-items: center; gap: 12px; margin: 16px 0 0; padding: 14px 16px; border: 0; border-radius: var(--r-md); background: var(--black); color: var(--white); text-align: start; cursor: pointer; font: inherit; }
 .today-live .grow { flex: 1; display: flex; flex-direction: column; }
 .today-live small { color: var(--g300); font-size: 13px; }
@@ -1038,27 +1019,8 @@ button.row:hover .row-name { color: var(--blue); }
 .menu-item.danger { color: var(--red); }
 
 /* One archer: four tiles, each with its one number */
-.ibtn { flex: none; width: 44px; height: 44px; display: grid; place-items: center; background: var(--white); border: 1.5px solid var(--edge); border-radius: var(--r-md); color: var(--black); box-shadow: var(--sh); cursor: pointer; }
-.ibtn:hover { border-color: var(--black); }
-.ar-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 16px; }
-.ar-tile { min-width: 0; min-height: 92px; display: grid; align-content: space-between; gap: 1px; padding: 8px 10px; text-align: start; background: var(--white); color: var(--black); border: 2px solid var(--black); border-radius: var(--r-md); box-shadow: var(--sh); font: inherit; cursor: pointer; }
-.ar-tile b { font: 800 24px/1 var(--font-head); font-variant-numeric: tabular-nums; }
-.ar-tile span { font: 700 13px var(--font-head); text-transform: uppercase; letter-spacing: .04em; }
-.ar-tile small { font-size: 12px; line-height: 1.25; color: var(--g600); overflow-wrap: anywhere; }
-.ar-tile.dark { background: var(--black); color: var(--yellow); }
-.ar-tile.dark small { color: var(--g300); }
-.ar-tile.warn small { color: var(--red-text); font-weight: 600; }
-.ar-tile.dark.warn small { color: var(--yellow); }
-.ar-tile:hover { border-color: var(--blue); }
-@media (min-width: 900px) { .ar-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* Archers list: search with one "needs you" filter beside it */
-.roster-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-.roster-bar .roster-search { flex: 1; min-width: 0; margin-bottom: 0; }
-.need-filter { position: relative; }
-.need-filter.on { background: var(--black); color: var(--white); border-color: var(--black); }
-.need-filter .badge { position: absolute; top: -5px; inset-inline-end: -5px; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border-radius: 9px; background: var(--red-text); color: var(--white); font: 800 11px var(--font-head); }
-.need-dot { display: inline-block; width: 9px; height: 9px; margin-inline-start: 8px; border-radius: 50%; background: var(--red); vertical-align: middle; }
 
 /* Assess: one skill on screen */
 .rubric-step { display: grid; gap: 14px; margin-top: 8px; }
@@ -1146,14 +1108,9 @@ button.row:hover .row-name { color: var(--blue); }
 
 /* Archers list: search and rows share one left edge (the screen already pads, so the list adds none), rows have room
    inside their highlight, and a long reason wraps under the name instead of squeezing against the average. */
-.roster-bar { margin-bottom: 12px; }
-.roster-list { padding: 0; }
-.roster-list .row { padding: 14px 12px; align-items: start; }
-.roster-list .row-fig { font-size: 22px; padding-top: 2px; }
 .split-list .screen { padding: 12px 16px 32px; }
 .split-main > .hub-nav { margin: 8px 32px 0; max-width: 820px; }
 .split-main > .screen { padding-top: 12px; }
-.roster-list + .btn-ghost { margin-top: 16px; }
 @media (max-width: 600px) { .plans-preview { padding: 14px; } .plans-preview-schedule ul { grid-template-columns: 1fr; } }
 
 /* Plotting: the target leads. Pattern, Details, Chat and More are sections under it that fold open and shut. */
@@ -1173,8 +1130,7 @@ button.row:hover .row-name { color: var(--blue); }
 
 /* Spacing floor: a button or a tab never touches a divider. 12 px from a line, 20 px above a button that ends a list. */
 .subnav { padding-block: 12px; }
-.ar-tiles { margin: 16px 0 20px; }
-.roster-list + .btn-ghost, .list + .btn-ghost, .screen > .card + .btn-ghost { margin-top: 20px; }
+.list + .btn-ghost, .screen > .card + .btn-ghost { margin-top: 20px; }
 .screen > .btn-ghost:last-child, .screen > .btn-primary:last-child { margin-bottom: 8px; }
 .card { padding-bottom: 8px; }
 .rg-fold-body .note-box { margin-top: 8px; }
