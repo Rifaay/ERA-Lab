@@ -82,7 +82,7 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
       <div className="flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0"><h2 className="mb-0 text-3xl">{athlete.name}</h2><p className="text-xs">{meta}</p></div>
-          <Button variant="outline" className="h-11 px-3" aria-label={a.profile} onPress={() => onGo("profile")}><Icon name="edit" size={18} />{a.edit}</Button>
+          <Button variant="outline" className="h-11 px-3" onPress={() => onGo("profile")}><Icon name="edit" size={18} />{a.edit}</Button>
         </div>
 
         {lastRange && <Button className="h-12 w-full text-base font-bold" onPress={() => setViewing(lastRange)}><Icon name="target" size={20} />{tr.range.ov.openLast}</Button>}
@@ -92,7 +92,7 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
             <Button key={x.to} variant="ghost" onPress={() => onGo(x.to)}
               className={`h-auto min-w-0 flex-col items-start justify-between gap-1 whitespace-normal rounded-lg p-3 text-start ${x.dark ? "bg-black text-white hover:bg-black hover:text-white" : "bg-muted"}`}>
               <span className={`text-xs font-normal ${x.dark ? "" : "text-muted-foreground"}`}>{x.label}</span>
-              <Figure className={`text-3xl ${x.dark ? "text-[#ff0]" : ""}`}>{x.fig}</Figure>
+              <Figure data-latin className={`text-3xl ${x.dark ? "text-[#ff0]" : ""}`}>{x.fig}</Figure>
               <span className={`text-xs ${x.warn ? `font-semibold ${x.dark ? "text-[#ff0]" : "text-destructive"}` : `font-normal ${x.dark ? "" : "text-muted-foreground"}`}`}>{x.sub}</span>
             </Button>
           ))}
@@ -117,7 +117,7 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
 
           <div className="flex min-w-0 flex-col gap-4">
             {trend.length > 1 && (
-              <Box title={distance ? `${a.trend} · ${distance} ${tr.common.m}` : a.trend}>
+              <Box title={distance ? `${a.trend} (${distance} ${tr.common.m})` : a.trend}>
                 <TrendChart title={a.trend} data={trend} describe={(d) => `${d.day}: ${d.avg}`} />
               </Box>
             )}

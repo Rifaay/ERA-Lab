@@ -32,7 +32,7 @@ export default function Roster({ tr, tick, live = [], onOpen, onNew, activeId = 
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={r.search} aria-label={r.search} />
           </div>
           <ToggleButton data-slot="button" isSelected={needOnly} onChange={setNeedOnly} aria-label={fill(r.need, { n: needN })}
-            className="relative grid size-11 flex-none place-items-center rounded-lg border border-border selected:bg-black selected:text-white">
+            className="relative grid size-11 flex-none place-items-center rounded-lg border border-border data-selected:bg-black data-selected:text-white">
             <Icon name="bell" size={20} />
             {needN > 0 && <b aria-hidden="true" className="absolute -end-1.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-destructive px-1 text-xs text-white">{needN}</b>}
           </ToggleButton>

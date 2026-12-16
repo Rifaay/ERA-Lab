@@ -214,7 +214,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
             <Box title={t.weeks}>
               <TeamChart title={t.kShot} data={weeks.map((w) => ({ week: shortDate(w.end), n: w.n }))} describe={(d) => fill(t.weekBar, { date: d.week, n: d.n })} />
             </Box>
-            <Button variant="outline" className="h-11 w-full" onPress={onAll}>{t.allArchers} · {total}</Button>
+            <Button variant="outline" className="h-11 w-full" onPress={onAll}>{t.allArchers} ({total})</Button>
           </div>
         </div>
       </div>
