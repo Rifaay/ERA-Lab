@@ -2,7 +2,7 @@ import { fill } from "./fill.js";
 import { useEffect, useRef, useState } from "react";
 import { cleanName, USERNAME_RE, myUsername, setUsername, findPeople, myRequests, answerLink, withdrawRequest, problem } from "./people";
 import { getAthletes, saveAthlete, calcAgeBand, uid } from "./storage";
-import { isLinked, saveLink, refreshInvites } from "./archer";
+import { isLinked, canInvite, saveLink, refreshInvites } from "./archer";
 
 
 // Picking a username: first thing after the account exists, and again for accounts made before usernames.
@@ -115,7 +115,7 @@ export function Requests({ tr, mode, onChange, onLinked }) {
   const load = () => myRequests().then((r) => setRows(r.got.filter((x) => (mode === "archer" ? x.athlete_id : !x.athlete_id)))).catch(() => {});
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   if (!rows.length) return null;
-  const free = getAthletes().filter((a) => !isLinked(a.id));
+  const free = getAthletes().filter((a) => !isLinked(a.id) && canInvite(a)); // adults only, as with invite codes
   const run = async (fn) => { setBusy(true); setErr(""); try { await fn(); } catch (x) { setErr(problem(x, p)); } setBusy(false); };
   const decline = (r) => run(async () => { await answerLink(r.id, false); await load(); });
   const accept = (r) => run(async () => {
@@ -128,6 +128,7 @@ export function Requests({ tr, mode, onChange, onLinked }) {
     const a = fresh ? { id: uid(), name: name.trim() } : free.find((x) => x.id === pick);
     if (!a || !a.name) return setErr(p.which);
     if (fresh && !dob) return setErr(p.dobNeeded); // the age group comes from it
+    if (fresh && !canInvite({ dob })) return setErr(tr.live.minor); // no children's data on the server
     await answerLink(r.id, true, a.id, a.name);
     if (fresh) saveAthlete({ id: a.id, name: a.name, dob, gender: "male", discipline: "recurve", stage: "0", startDate: "", ageBand: calcAgeBand(dob), focusArea: ["technical"], coachNotes: "", notes: "" });
     await refreshInvites().catch(() => {});

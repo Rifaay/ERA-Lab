@@ -241,7 +241,7 @@ export function ArcherLink({ tr, athlete, onChange }) {
             <p className="muted">{l.inviteIntro.replace("{name}", athlete.name)}</p>
             <button className="btn-primary small" disabled={busy} onClick={() => run(() => createInvite(athlete))}>{l.invite}</button>
           </>}
-      {on && !link?.claimed_by && <>
+      {on && canInvite(athlete) && !link?.claimed_by && <>
         <FindPeople tr={tr} label={tr.people.findArcher} busy={busy} onPick={async (u) => {
           setBusy(true); setErr("");
           try { await requestLink(u, athlete.id, athlete.name); setAsked(tr.people.sentTo.replace("{name}", u)); } catch (x) { setErr(problem(x, tr.people)); }

@@ -255,11 +255,13 @@ export const signOut = async (everywhere = false, before) => {
     await cleanup;
     return;
   }
-  try { await call("/auth/v1/logout?scope=global", { method: "POST", token: await token() }); }
-  catch (e) {
-    // "Everywhere" is for a lost phone: if the server wasn't reached, say so. A session that is already over still ends here.
-    if (e instanceof TypeError || e.status >= 500 || e.status === 429) throw e;
-  }
+  // "Everywhere" is for a lost phone: if the server wasn't reached, say so. A session that is already over still ends here.
+  const end = async (path, method) => {
+    try { await call(path, { method, token: await token() }); }
+    catch (e) { if (e instanceof TypeError || e.status >= 500 || e.status === 429) throw e; }
+  };
+  await end(`/rest/v1/push_subs?user_id=eq.${userId()}`, "DELETE"); // the lost phone must stop getting notifications too
+  await end("/auth/v1/logout?scope=global", "POST");
   localStorage.removeItem(AUTH);
   globalThis.dispatchEvent?.(new Event("racm-signed-out"));
 };
