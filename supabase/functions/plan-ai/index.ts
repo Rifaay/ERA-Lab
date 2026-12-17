@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
 
   if (msg.stop_reason === "refusal") return json({ error: "refused" }, 422);
   if (msg.stop_reason === "max_tokens") return json({ error: "too_long_answer" }, 502);
-  const text = msg.content.find((b: { type: string }) => b.type === "text")?.text;
+  const block = msg.content.find((b) => b.type === "text"), text = block && "text" in block ? block.text : "";
   let draft; try { draft = cleanDraft(JSON.parse(text)); } catch { return json({ error: "bad_answer" }, 502); }
 
   // Counted after a good answer; no limit is enforced yet (migration 0022). A counting failure never loses the draft.
