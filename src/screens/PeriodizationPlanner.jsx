@@ -6,6 +6,9 @@ import { PHASES, COLORS, rulesOf, autoPlan, compsIn, short, weekStart, weekDays,
 import { isoDay, planWeek, addDays } from "../stats";
 import Help from "../Help";
 import Icon from "../icons";
+import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Box, Input, Select, RowButton } from "../components/parts";
 import { SeasonChart, CycleCalendar, WeekDays } from "./PlanCalendar";
 import { WeekEditor, LoadView, RulesView } from "./PlanPanels";
 import { SendView } from "./PlanSend";
@@ -18,6 +21,32 @@ const upgrade = (plan, year) => (plan.comps ? plan : {
   comps: (plan.tournaments || []).map((t) => ({ id: t.id, name: t.name, date: weekStart(year, t.week), priority: "B" })),
   edited: plan.edited || Object.keys(plan.weeks || {}).map(Number),
 });
+
+
+// The competitions: priority, name, date, and a blank row to add one. Changing any of them rebuilds the season.
+function CompsBox({ pl, comps, comp, setComp, setCompField, removeComp, addComp, intro }) {
+  const prio = (v, on) => <Select value={v} onChange={(e) => on(e.target.value)} aria-label={pl.priority}>{["A", "B", "C"].map((p) => <option key={p} value={p}>{pl.prio[p]}</option>)}</Select>;
+  const row = "grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[150px_1fr_170px_44px]";
+  return (
+    <Box title={<span className="flex items-center justify-between gap-2">{pl.comps}<Help text={pl.help.comps} /></span>}>
+      {intro}
+      {comps.map((c) => (
+        <div key={c.id} className={row}>
+          {prio(c.priority, (v) => setCompField(c.id, "priority", v))}
+          <Button variant="outline" className="size-11 sm:order-last" onPress={() => removeComp(c.id)} aria-label={pl.remove}><Icon name="x" size={16} /></Button>
+          <Input value={c.name} onChange={(e) => setCompField(c.id, "name", e.target.value)} aria-label={pl.compName} />
+          <Input type="date" value={c.date} onChange={(e) => setCompField(c.id, "date", e.target.value)} aria-label={pl.compDate} />
+        </div>
+      ))}
+      <div className={row}>
+        {prio(comp.priority, (v) => setComp({ ...comp, priority: v }))}
+        <Button className="h-11 px-4 sm:order-last sm:w-auto" onPress={addComp} isDisabled={!comp.name.trim() || !comp.date}>{pl.add}</Button>
+        <Input aria-label={pl.compName} value={comp.name} placeholder={pl.compName} onChange={(e) => setComp({ ...comp, name: e.target.value })} />
+        <Input type="date" value={comp.date} onChange={(e) => setComp({ ...comp, date: e.target.value })} aria-label={pl.compDate} />
+      </div>
+    </Box>
+  );
+}
 
 // One of the coach's plans: one season, followed by the archers the coach ticks. ERA Lab builds it from the
 // competitions and the coach's rules; every week, rule, warning and part of the sent file stays the coach's to change.
@@ -51,7 +80,7 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
   }, [ids]);
   const shot = useMemo(() => shotByWeek(byDay, year), [byDay, year]);
 
-  if (!plan) return <div className="screen"><p className="muted">{pl.flow.gone}</p><button className="btn-ghost" onClick={onBack}>{pl.flow.allPlans}</button></div>;
+  if (!plan) return <div className="screen"><div className="flex flex-col gap-4"><p className="text-muted-foreground">{pl.flow.gone}</p><Button variant="outline" className="h-11 self-start px-4" onPress={onBack}>{pl.flow.allPlans}</Button></div></div>;
 
   const setPlan = (next) => { setPlanState(next); savePlan(next); };
   const rules = rulesOf(plan);
@@ -109,127 +138,87 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
   const setDay = (iso, d) => { const days = { ...plan.days }; if (d) days[iso] = d; else delete days[iso]; setPlan({ ...plan, days }); };
   const setRamadan = (w, on) => { const list = on ? [...new Set([...ramadan, w])] : ramadan.filter((x) => x !== w); rebuildWith({ ramadan: list }, list); };
 
+  const ramadanLine = <p className="flex items-center gap-2 text-sm text-muted-foreground"><Icon name="moon" size={16} /> {ramadan.length ? fill(pl.flow.ramadan, { from: short(lang, weekStart(year, Math.min(...ramadan))), to: short(lang, addDays(weekStart(year, Math.max(...ramadan)), 6)) }) : pl.flow.ramadanNone}</p>;
+  const compsProps = { pl, comps, comp, setComp, setCompField, removeComp, addComp };
+  const phaseStyle = (k) => ({ background: COLORS[k] + "22", color: COLORS[k], borderColor: COLORS[k] });
+
   return (
-    <div className="screen pz">
-      <button className="btn-ghost small pz-back" onClick={view === "season" ? onBack : () => history.back()}><Icon name="prev" size={16} />{view === "season" ? pl.flow.allPlans : pl.backToSeason}</button>
-      <div className="pz-head">
-        {name == null ? <h2>{plan.name}</h2> : (
-          <form className="pz-rename" onSubmit={rename}>
-            <input value={name} onChange={(e) => setName(e.target.value)} aria-label={pl.flow.nameLabel} autoFocus />
-            <button className="btn-primary small" disabled={!name.trim()}>{pl.flow.saveName}</button>
+    <div className="screen"><div className="flex flex-col gap-4 !max-w-[1280px]">
+      <Button variant="ghost" className="h-11 self-start px-2" onPress={view === "season" ? onBack : () => history.back()}><Icon name="prev" size={16} />{view === "season" ? pl.flow.allPlans : pl.backToSeason}</Button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {name == null ? <h2 className="mb-0">{plan.name}</h2> : (
+          <form className="flex min-w-0 flex-1 gap-2" onSubmit={rename}>
+            <Input value={name} onChange={(e) => setName(e.target.value)} aria-label={pl.flow.nameLabel} autoFocus />
+            <Button type="submit" className="h-11 px-4" isDisabled={!name.trim()}>{pl.flow.saveName}</Button>
           </form>
         )}
-        <button type="button" className="pz-who" onClick={() => setView("send")}>
+        <Button variant="outline" className="h-11 px-4" onPress={() => setView("send")}>
           {plan.archers.length ? fill(plan.archers.length === 1 ? pl.flow.oneArcher : pl.flow.nArchers, { n: plan.archers.length }) : pl.flow.noArchers} · {year}
-        </button>
+        </Button>
       </div>
 
       {view === "season" && !built && <>
-        <div className="card">
-          <div className="card-header"><div className="card-title">{pl.comps}</div><Help text={pl.help.comps} /></div>
-          <p className="muted pz-comps-intro">{pl.compsIntro}</p>
-          {comps.map((c) => (
-            <div key={c.id} className="pz-comp">
-              <select value={c.priority} onChange={(e) => setCompField(c.id, "priority", e.target.value)} aria-label={pl.priority}>
-                {["A", "B", "C"].map((p) => <option key={p} value={p}>{pl.prio[p]}</option>)}
-              </select>
-              <input value={c.name} onChange={(e) => setCompField(c.id, "name", e.target.value)} aria-label={pl.compName} />
-              <input type="date" value={c.date} onChange={(e) => setCompField(c.id, "date", e.target.value)} aria-label={pl.compDate} />
-              <button className="del-btn" onClick={() => removeComp(c.id)} aria-label={pl.remove}><Icon name="x" size={16} /></button>
-            </div>
-          ))}
-          <div className="pz-comp">
-            <select value={comp.priority} onChange={(e) => setComp({ ...comp, priority: e.target.value })} aria-label={pl.priority}>
-              {["A", "B", "C"].map((p) => <option key={p} value={p}>{pl.prio[p]}</option>)}
-            </select>
-            <input aria-label={pl.compName} value={comp.name} placeholder={pl.compName} onChange={(e) => setComp({ ...comp, name: e.target.value })} />
-            <input type="date" value={comp.date} onChange={(e) => setComp({ ...comp, date: e.target.value })} aria-label={pl.compDate} />
-            <button className="btn-primary small" onClick={addComp} disabled={!comp.name.trim() || !comp.date}>{pl.add}</button>
+        <CompsBox {...compsProps} intro={<p className="text-sm text-muted-foreground">{pl.compsIntro}</p>} />
+        {ramadanLine}
+        <Box title={<span className="flex items-center justify-between gap-2">{pl.cyc.title}<Help text={{ title: tr.common.help, body: pl.cyc.buildNote }} /></span>}>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button className="h-12" onPress={() => setView("cal")}>{pl.cyc.planCal}</Button>
+            <Button variant="outline" className="h-12" onPress={() => { build(); setView("cal"); }}>{pl.cyc.fillAuto}</Button>
           </div>
-        </div>
-
-        <p className="muted pz-ramadan"><Icon name="moon" size={16} /> {ramadan.length ? fill(pl.flow.ramadan, { from: short(lang, weekStart(year, Math.min(...ramadan))), to: short(lang, addDays(weekStart(year, Math.max(...ramadan)), 6)) }) : pl.flow.ramadanNone}</p>
-        <section className="pz-start-actions" aria-labelledby="pz-start-title">
-          <div className="pz-start-head">
-            <h3 id="pz-start-title">{pl.cyc.title}</h3>
-            <Help text={{ title: tr.common.help, body: pl.cyc.buildNote }} />
-          </div>
-          <div className="pz-start-grid">
-            <button className="btn-primary" onClick={() => setView("cal")}>{pl.cyc.planCal}</button>
-            <button className="btn-ghost" onClick={() => { build(); setView("cal"); }}>{pl.cyc.fillAuto}</button>
-          </div>
-          <div className="pz-start-send">
-            <button className="btn-ghost" onClick={() => setView("send")}>{pl.flow.archersSend}</button>
-          </div>
-        </section>
+          <Button variant="outline" className="h-11" onPress={() => setView("send")}>{pl.flow.archersSend}</Button>
+        </Box>
       </>}
 
-      {view === "season" && built && <div className="pz-season">
-        <SeasonChart {...{ plan, year, lang, pl, comps, nowWeek }} onOpen={openWeek} />
-        {nowWeek >= 1 && nowWeek <= 52 && (() => {
-          const k = plan.weeks?.[nowWeek], t = +plan.targets?.[nowWeek]?.arrows || 0, s0 = weekStart(year, nowWeek);
-          const days = weekDays(year, nowWeek), sum = days.reduce((n, iso) => n + (+plan.days?.[iso]?.arrows || 0), 0);
-          return (
-            <button type="button" className="pz-thisweek" onClick={() => openWeek(nowWeek)}>
-              <small>{fill(pl.flow.thisWeek, { from: short(lang, s0), to: short(lang, days.at(-1)) })}</small>
-              <b>{k ? pl.phases[k] : pl.flow.notPlanned} · {pl.wk}{nowWeek}</b>
-              <span>{t ? fill(pl.flow.planned, { p: sum, t }) : fill(pl.flow.plannedOnly, { p: sum })} · {(() => { const n = days.filter((iso) => dayFilled(plan.days?.[iso])).length; return n === 1 ? pl.flow.trainingDay : fill(pl.flow.trainingDays, { n }); })()}</span>
-              <em>{pl.flow.openWeek}</em>
-            </button>
-          );
-        })()}
-        <section className="pz-coming">
-          <h3>{pl.flow.comingUp}</h3>
-          {coming.length ? coming.map((x) => (
-            <button key={x.key} type="button" className="pz-next-row" onClick={() => openWeek(x.week)}>
-              <small>{short(lang, x.date)}</small><span><b>{x.title}</b><em>{x.sub}</em></span>
-            </button>
-          )) : <p className="muted">{pl.flow.nothingSoon}</p>}
-        </section>
-        <div className="pz-legend" aria-label={pl.legend}>
-          {[...new Set(Object.values(plan.weeks || {}))].map((k) => <span key={k}><i style={{ background: COLORS[k] }} />{pl.phases[k]}</span>)}
+      {view === "season" && built && <>
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <Box>
+            <SeasonChart {...{ plan, year, lang, pl, comps, nowWeek }} onOpen={openWeek} />
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label={pl.legend}>
+              {[...new Set(Object.values(plan.weeks || {}))].map((k) => <span key={k} className="inline-flex items-center gap-1.5"><i className="size-3 rounded-sm" style={{ background: COLORS[k] }} />{pl.phases[k]}</span>)}
+            </div>
+          </Box>
+          <div className="flex min-w-0 flex-col gap-4">
+            {nowWeek >= 1 && nowWeek <= 52 && (() => {
+              const k = plan.weeks?.[nowWeek], t = +plan.targets?.[nowWeek]?.arrows || 0, s0 = weekStart(year, nowWeek);
+              const days = weekDays(year, nowWeek), sum = days.reduce((n, iso) => n + (+plan.days?.[iso]?.arrows || 0), 0);
+              return (
+                <Button variant="outline" className="h-auto w-full flex-col items-start gap-1 whitespace-normal rounded-xl p-4 text-start" onPress={() => openWeek(nowWeek)}>
+                  <small className="text-muted-foreground">{fill(pl.flow.thisWeek, { from: short(lang, s0), to: short(lang, days.at(-1)) })}</small>
+                  <b className="text-lg">{k ? pl.phases[k] : pl.flow.notPlanned} · {pl.wk}{nowWeek}</b>
+                  <span>{t ? fill(pl.flow.planned, { p: sum, t }) : fill(pl.flow.plannedOnly, { p: sum })} · {(() => { const n = days.filter((iso) => dayFilled(plan.days?.[iso])).length; return n === 1 ? pl.flow.trainingDay : fill(pl.flow.trainingDays, { n }); })()}</span>
+                  <em className="font-semibold not-italic text-primary">{pl.flow.openWeek}</em>
+                </Button>
+              );
+            })()}
+            <Box title={pl.flow.comingUp}>
+              {coming.length ? coming.map((x) => (
+                <RowButton key={x.key} onPress={() => openWeek(x.week)}>
+                  <span className="flex min-w-0 flex-col"><b>{x.title}</b><span className="text-xs text-muted-foreground">{x.sub}</span></span>
+                  <small className="text-muted-foreground">{short(lang, x.date)}</small>
+                </RowButton>
+              )) : <p className="text-muted-foreground">{pl.flow.nothingSoon}</p>}
+            </Box>
+          </div>
         </div>
-        <button className="btn-primary wide-btn pz-send" onClick={() => setView("send")}>{pl.flow.archersSend}</button>
-        <div className="pz-more">
-          <button className="btn-ghost small" onClick={() => setView("comps")}>{pl.comps} ({comps.length})</button>
-          <button className="btn-ghost small" onClick={() => setView("cal")}>{pl.cyc.title}</button>
-          <button className="btn-ghost small" onClick={() => setView("load")}>{pl.tabs.load}{warns.length ? ` (${warns.length})` : ""}</button>
-          <button className="btn-ghost small" onClick={() => setView("rules")}>{pl.flow.adjust}</button>
+        <Button className="h-12 w-full text-base" onPress={() => setView("send")}>{pl.flow.archersSend}</Button>
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <Button variant="outline" className="h-11" onPress={() => setView("comps")}>{pl.comps} ({comps.length})</Button>
+          <Button variant="outline" className="h-11" onPress={() => setView("cal")}>{pl.cyc.title}</Button>
+          <Button variant="outline" className="h-11" onPress={() => setView("load")}>{pl.tabs.load}{warns.length ? ` (${warns.length})` : ""}</Button>
+          <Button variant="outline" className="h-11" onPress={() => setView("rules")}>{pl.flow.adjust}</Button>
         </div>
-      </div>}
+      </>}
 
       {view === "season" && (
-        <div className="btn-row pz-own">
-          <button className="btn-ghost small" onClick={() => setName(plan.name)}>{pl.flow.rename}</button>
-          <button className="btn-ghost small danger" onClick={remove}>{pl.flow.deletePlan}</button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className="h-11 px-4" onPress={() => setName(plan.name)}>{pl.flow.rename}</Button>
+          <Button variant="destructive" className="h-11 px-4" onPress={remove}>{pl.flow.deletePlan}</Button>
         </div>
       )}
 
       {view === "comps" && <>
-        <div className="card">
-          <div className="card-header"><div className="card-title">{pl.comps}</div><Help text={pl.help.comps} /></div>
-          <Help text={{ title: tr.common.help, body: pl.compsIntro }} />
-          {comps.map((c) => (
-            <div key={c.id} className="pz-comp">
-              <select value={c.priority} onChange={(e) => setCompField(c.id, "priority", e.target.value)} aria-label={pl.priority}>
-                {["A", "B", "C"].map((p) => <option key={p} value={p}>{pl.prio[p]}</option>)}
-              </select>
-              <input value={c.name} onChange={(e) => setCompField(c.id, "name", e.target.value)} aria-label={pl.compName} />
-              <input type="date" value={c.date} onChange={(e) => setCompField(c.id, "date", e.target.value)} aria-label={pl.compDate} />
-              <button className="del-btn" onClick={() => removeComp(c.id)} aria-label={pl.remove}><Icon name="x" size={16} /></button>
-            </div>
-          ))}
-          <div className="pz-comp">
-            <select value={comp.priority} onChange={(e) => setComp({ ...comp, priority: e.target.value })} aria-label={pl.priority}>
-              {["A", "B", "C"].map((p) => <option key={p} value={p}>{pl.prio[p]}</option>)}
-            </select>
-            <input aria-label={pl.compName} value={comp.name} placeholder={pl.compName} onChange={(e) => setComp({ ...comp, name: e.target.value })} />
-            <input type="date" value={comp.date} onChange={(e) => setComp({ ...comp, date: e.target.value })} aria-label={pl.compDate} />
-            <button className="btn-primary small" onClick={addComp} disabled={!comp.name.trim() || !comp.date}>{pl.add}</button>
-          </div>
-        </div>
-
-        <p className="muted pz-ramadan"><Icon name="moon" size={16} /> {ramadan.length ? fill(pl.flow.ramadan, { from: short(lang, weekStart(year, Math.min(...ramadan))), to: short(lang, addDays(weekStart(year, Math.max(...ramadan)), 6)) }) : pl.flow.ramadanNone}</p>
+        <CompsBox {...compsProps} intro={<p className="text-sm text-muted-foreground">{pl.compsIntro}</p>} />
+        {ramadanLine}
       </>}
       {view === "cal" && <CycleCalendar {...{ plan, year, lang, pl, comps, exercises, shot, ramadan, goals, edited, today }} onPlan={setPlan} onTouch={touch} onDay={setDay}
         onAuto={(w) => rebuildWith({ edited: [...edited].filter((x) => x !== w) })} onRamadan={setRamadan} />}
@@ -240,41 +229,37 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
 
       {view === "rules" && <>
         <RulesView {...{ rules, pl }} set={setRule} onReset={() => window.confirm(pl.confirmRules) && rebuildWith({ rules: {} })} />
-        <div className="card">
-        <div className="card-title">{pl.flow.paint}</div>
-        <div className="phase-palette" aria-label={pl.legend}>
-          {PHASES.map((k) => (
-            <button key={k} className={`phase-chip ${armed === k ? "armed" : ""}`} aria-pressed={armed === k}
-              style={{ background: COLORS[k] + "22", color: COLORS[k], borderColor: COLORS[k] }} onClick={() => setArmed(armed === k ? null : k)}>{pl.phases[k]}</button>
-          ))}
-          <button className={`phase-chip ${armed === "none" ? "armed" : ""}`} aria-pressed={armed === "none"} onClick={() => setArmed(armed === "none" ? null : "none")}>{pl.erase}</button>
-        </div>
-        <div className="pz-hintrow"><p className="muted" style={{ fontSize: 12 }}>{armed ? pl.paintHint : pl.tapHint}</p><Help text={pl.help.season} /></div>
+        <Box title={pl.flow.paint}>
+          <ToggleGroup selectionMode="single" selectedKeys={armed ? [armed] : []} onSelectionChange={(k) => setArmed([...k][0] ?? null)} aria-label={pl.legend} className="flex-wrap">
+            {PHASES.map((k) => <ToggleGroupItem key={k} id={k} variant="outline" className="h-11 px-4 font-semibold data-selected:!ring-2 data-selected:!ring-black" style={phaseStyle(k)}>{pl.phases[k]}</ToggleGroupItem>)}
+            <ToggleGroupItem id="none" variant="outline" className="h-11 px-4 font-semibold data-selected:!ring-2 data-selected:!ring-black">{pl.erase}</ToggleGroupItem>
+          </ToggleGroup>
+          <div className="flex items-start justify-between gap-2"><p className="text-xs text-muted-foreground">{armed ? pl.paintHint : pl.tapHint}</p><Help text={pl.help.season} /></div>
 
-        <div className="week-grid pz-grid">
-          {Array.from({ length: 52 }, (_, i) => i + 1).map((w) => {
-            const k = plan.weeks?.[w], t = plan.targets?.[w], c = comps.find((x) => x.week === w);
-            return (
-              <button key={w} type="button" className={`week-cell ${sel === w ? "sel" : ""} ${w === nowWeek ? "now" : ""}`} onClick={() => paint(w)}
-                style={k ? { background: COLORS[k] + "33", borderColor: COLORS[k] } : undefined} aria-label={`${pl.wk}${w} ${k ? pl.phases[k] : ""}`}>
-                <span className="wk-num" style={{ color: k ? COLORS[k] : undefined }}>{pl.wk}{w}</span>
-                {(t?.arrows || shot[w]) ? <span className="wk-arrows">{t?.arrows || "–"}{shot[w] ? <em>/{shot[w]}</em> : null}</span> : null}
-                {c && <span className={`wk-comp p${c.priority}`}>{c.priority}</span>}
-                {ramadan.includes(w) && <span className="wk-dot" title={pl.ramadan}><Icon name="moon" size={10} /></span>}
-                {edited.has(w) && <span className="wk-edit" title={pl.editedWeek}>•</span>}
-              </button>
-            );
-          })}
-        </div>
-        <p className="muted pz-key">{pl.gridKey}</p>
+          <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-8 lg:grid-cols-13">
+            {Array.from({ length: 52 }, (_, i) => i + 1).map((w) => {
+              const k = plan.weeks?.[w], t = plan.targets?.[w], c = comps.find((x) => x.week === w);
+              return (
+                <Button key={w} variant="outline" className={`relative h-auto min-h-11 flex-col gap-0 px-1 py-1 text-xs ${sel === w ? "!ring-2 !ring-black" : ""} ${w === nowWeek ? "border-2 !border-black" : ""}`} onPress={() => paint(w)}
+                  style={k ? { background: COLORS[k] + "33", borderColor: COLORS[k] } : undefined} aria-label={`${pl.wk}${w} ${k ? pl.phases[k] : ""}`}>
+                  <b style={{ color: k ? COLORS[k] : undefined }}>{pl.wk}{w}</b>
+                  {(t?.arrows || shot[w]) ? <span>{t?.arrows || "–"}{shot[w] ? <em className="text-muted-foreground not-italic">/{shot[w]}</em> : null}</span> : null}
+                  {c && <span className="absolute -top-1.5 -end-1 grid size-4 place-items-center rounded-full bg-black text-[10px] font-bold text-white">{c.priority}</span>}
+                  {ramadan.includes(w) && <span className="absolute start-0.5 top-0.5" title={pl.ramadan}><Icon name="moon" size={10} /></span>}
+                  {edited.has(w) && <span className="absolute bottom-0 end-1" title={pl.editedWeek}>•</span>}
+                </Button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted-foreground">{pl.gridKey}</p>
 
-        {sel && <WeekEditor key={sel} w={sel} {...{ plan, year, lang, pl, shot, comps, ramadan, goals, exercises, edited }}
-          onChange={(change) => touch(sel, change)} onAuto={() => rebuildWith({ edited: [...edited].filter((x) => x !== sel) })}
-          onRamadan={(on) => setRamadan(sel, on)} onClose={() => setSel(null)} />}
-        </div>
-        <div className="btn-row">
-          <button className="btn-ghost small" onClick={rebuild}>{pl.flow.rebuildAll}</button>
-          <button className="btn-ghost small danger" onClick={clear}>{pl.flow.reset}</button>
+          {sel && <WeekEditor key={sel} w={sel} {...{ plan, year, lang, pl, shot, comps, ramadan, goals, exercises, edited }}
+            onChange={(change) => touch(sel, change)} onAuto={() => rebuildWith({ edited: [...edited].filter((x) => x !== sel) })}
+            onRamadan={(on) => setRamadan(sel, on)} onClose={() => setSel(null)} />}
+        </Box>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className="h-11 px-4" onPress={rebuild}>{pl.flow.rebuildAll}</Button>
+          <Button variant="destructive" className="h-11 px-4" onPress={clear}>{pl.flow.reset}</Button>
         </div>
       </>}
 
@@ -283,14 +268,14 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
         onRestore={() => setPlan({ ...plan, dismissed: [] })} onOpen={openWeek} />}
 
       {["cal", "comps", "rules", "load"].includes(view) && (
-        <div className="btn-row pz-done">
-          <button className="btn-primary" onClick={() => history.back()}>{pl.flow.done}</button>
-          <button className="btn-ghost" onClick={() => setView("send")}>{pl.flow.archersSend}</button>
+        <div className="flex flex-wrap gap-2">
+          <Button className="h-12 flex-1 px-6" onPress={() => history.back()}>{pl.flow.done}</Button>
+          <Button variant="outline" className="h-12 px-4" onPress={() => setView("send")}>{pl.flow.archersSend}</Button>
         </div>
       )}
 
       {view === "send" && <SendView {...{ plan, year, pl, lang, goals, exercises, shot, ramadan, nowWeek }} onSent={(at) => setPlan({ ...getPlanById(plan.id), sentAt: at })}
         onArchers={(list) => { assignArchers(plan.id, list); setPlanState(upgrade(getPlanById(plan.id), year)); }} />}
-    </div>
+    </div></div>
   );
 }

@@ -17,6 +17,13 @@
 @source "./screens/CoachDashboard.jsx";
 @source "./screens/Roster.jsx";
 @source "./screens/Archer.jsx";
+@source "./screens/Plans.jsx";
+@source "./screens/Exercises.jsx";
+@source "./screens/PeriodizationPlanner.jsx";
+@source "./screens/PlanPanels.jsx";
+@source "./screens/PlanCalendar.jsx";
+@source "./screens/SeasonCalendar.jsx";
+@source "./screens/PlanSend.jsx";
 @source "./App.jsx";
 
 @theme inline {

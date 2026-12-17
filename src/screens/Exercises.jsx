@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { getExercises, saveExercise, deleteExercise, getGoals, uid } from "../storage";
 import Icon from "../icons";
+import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Box, Field, Input, Select, Textarea } from "../components/parts";
 
 const BLANK = { id: "", name: "", category: "technique", sets: "", reps: "", frequency: "", goalLink: "", videoUrl: "", notes: "" };
 
@@ -17,41 +20,35 @@ function ExForm({ athleteId, existing, tr, onSaved, onCancel }) {
   };
 
   return (
-    <div className="card inline-form" style={{ padding: 14 }}>
-      <div className="form-row">
-        <label className="wide">{e.name}
-          <input value={form.name} onChange={(x) => set("name", x.target.value)} />
-        </label>
-        <label>{e.category}
-          <select value={form.category} onChange={(x) => set("category", x.target.value)}>
+    <Box title={existing ? e.edit : e.add}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={e.name}><Input value={form.name} onChange={(x) => set("name", x.target.value)} autoFocus /></Field>
+        <Field label={e.category}>
+          <Select value={form.category} onChange={(x) => set("category", x.target.value)}>
             {Object.entries(e.categories).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </label>
+          </Select>
+        </Field>
       </div>
-      <div className="form-row">
-        <label>{e.sets} <input type="number" value={form.sets} onChange={(x) => set("sets", x.target.value)} min="0" /></label>
-        <label>{e.reps} <input value={form.reps} onChange={(x) => set("reps", x.target.value)} /></label>
-        <label>{e.frequency} <input value={form.frequency} onChange={(x) => set("frequency", x.target.value)} placeholder={e.freqNote} /></label>
+      <div className="grid grid-cols-3 gap-2">
+        <Field label={e.sets}><Input type="number" inputMode="numeric" value={form.sets} onChange={(x) => set("sets", x.target.value)} min="0" /></Field>
+        <Field label={e.reps}><Input value={form.reps} onChange={(x) => set("reps", x.target.value)} /></Field>
+        <Field label={e.frequency}><Input value={form.frequency} onChange={(x) => set("frequency", x.target.value)} placeholder={e.freqNote} /></Field>
       </div>
       {goals.length > 0 && (
-        <label>{e.goalLink}
-          <select value={form.goalLink || ""} onChange={(x) => set("goalLink", x.target.value)}>
+        <Field label={e.goalLink}>
+          <Select value={form.goalLink || ""} onChange={(x) => set("goalLink", x.target.value)}>
             <option value="">—</option>
             {goals.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-          </select>
-        </label>
+          </Select>
+        </Field>
       )}
-      <label>{e.videoUrl}
-        <input type="url" value={form.videoUrl} onChange={(x) => set("videoUrl", x.target.value)} placeholder="https://…" />
-      </label>
-      <label>{e.notes}
-        <textarea rows={2} value={form.notes} onChange={(x) => set("notes", x.target.value)} />
-      </label>
-      <div className="btn-row">
-        <button className="btn-primary small" onClick={handleSave} disabled={!form.name.trim()}>{e.save}</button>
-        <button className="btn-ghost small" onClick={onCancel} aria-label={e.cancel}><Icon name="x" size={16} /></button>
+      <Field label={e.videoUrl}><Input type="url" value={form.videoUrl} onChange={(x) => set("videoUrl", x.target.value)} placeholder="https://…" /></Field>
+      <Field label={e.notes}><Textarea rows={2} value={form.notes} onChange={(x) => set("notes", x.target.value)} /></Field>
+      <div className="flex gap-2">
+        <Button className="h-11 flex-1" onPress={handleSave} isDisabled={!form.name.trim()}>{e.save}</Button>
+        <Button variant="outline" className="size-11" onPress={onCancel} aria-label={e.cancel}><Icon name="x" size={16} /></Button>
       </div>
-    </div>
+    </Box>
   );
 }
 
@@ -75,62 +72,51 @@ export default function Exercises({ tr }) {
   const goals = getGoals();
 
   return (
-    <div className="screen">
-      <div className="card-header" style={{ marginBottom: 12 }}>
-        <h2>{e.title}</h2>
-        <button className="btn-primary small" onClick={() => setEditing({})}>{e.add}</button>
+    <div className="screen"><div className="flex flex-col gap-4 !max-w-[1280px]">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="mb-0">{e.title}</h2>
+        <Button className="h-11 px-4" onPress={() => setEditing({})}>{e.add}</Button>
       </div>
 
-      {/* Category filter */}
-      <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: 12 }}>
-        {cats.map((c) => (
-          <button key={c} className={`chip ${filterCat === c ? "active" : ""}`} onClick={() => setFilterCat(c)}>
-            {c === "all" ? tr.common.all : e.categories[c]}
-          </button>
-        ))}
-      </div>
+      <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[filterCat]} onSelectionChange={(k) => setFilterCat([...k][0])} aria-label={e.category} variant="outline" className="flex-wrap">
+        {cats.map((c) => <ToggleGroupItem key={c} id={c} className="h-11 rounded-full px-4 data-selected:!bg-black data-selected:!text-white">{c === "all" ? tr.common.all : e.categories[c]}</ToggleGroupItem>)}
+      </ToggleGroup>
 
       {editing && (
-        <ExForm
-          athleteId={editing.athleteId || ""}
-          existing={editing.id ? editing : null}
-          tr={tr}
-          onSaved={() => { refresh(); setEditing(null); }}
-          onCancel={() => setEditing(null)}
-        />
+        <ExForm key={editing.id || "new"} athleteId={editing.athleteId || ""} existing={editing.id ? editing : null} tr={tr}
+          onSaved={() => { refresh(); setEditing(null); }} onCancel={() => setEditing(null)} />
       )}
 
-      {filtered.length === 0 && !editing && <p className="muted">{e.noExercises}</p>}
+      {filtered.length === 0 && !editing && <p className="text-muted-foreground">{e.noExercises}</p>}
 
-      {filtered.map((ex) => {
-        const catColor = e.catColors[ex.category] || "#72728A";
-        const linkedGoal = goals.find((g) => g.id === ex.goalLink);
-        return (
-          <div key={ex.id} className="card" style={{ marginBottom: 8 }}>
-            <div className="exercise-card">
-              <div className="ex-cat-dot" style={{ background: catColor }} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: "space-between" }}>
-                  <span className="ex-name">{ex.name}</span>
-                  <div style={{ display: "flex", gap: 5 }}>
-                    <button className="btn-ghost small" onClick={() => setEditing(ex)}>{e.edit}</button>
-                    <button className="btn-ghost small danger" onClick={() => handleDelete(ex.id)}>{e.delete}</button>
-                  </div>
-                </div>
-                <div className="ex-meta">
-                  <span className="badge" style={{ background: catColor + "22", color: catColor }}>{e.categories[ex.category]}</span>
-                  {ex.sets && <span> {ex.sets} {e.sets.toLowerCase()}</span>}
-                  {ex.reps && <span> × {ex.reps}</span>}
-                  {ex.frequency && <span> · {ex.frequency}</span>}
-                  {linkedGoal && <span> · {linkedGoal.name}</span>}
-                </div>
-                {ex.notes && <p style={{ fontSize: 11, color: "var(--txm)", marginTop: 4 }}>{ex.notes}</p>}
-                {/^https?:\/\//i.test(ex.videoUrl) && <a className="ex-video" href={ex.videoUrl} target="_blank" rel="noreferrer">▶ Video</a>}
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {filtered.map((ex) => {
+          const catColor = e.catColors[ex.category] || "#72728A";
+          const linkedGoal = goals.find((g) => g.id === ex.goalLink);
+          return (
+            <Box key={ex.id}>
+              <div className="flex items-start justify-between gap-2">
+                <span className="flex min-w-0 flex-col">
+                  <b className="text-lg">{ex.name}</b>
+                  <span className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-foreground"><i className="size-2.5 rounded-full" style={{ background: catColor }} />{e.categories[ex.category]}</span>
+                    {ex.sets && <span>{ex.sets} {e.sets.toLowerCase()}</span>}
+                    {ex.reps && <span>× {ex.reps}</span>}
+                    {ex.frequency && <span>· {ex.frequency}</span>}
+                    {linkedGoal && <span>· {linkedGoal.name}</span>}
+                  </span>
+                </span>
+                <span className="flex gap-1">
+                  <Button variant="outline" className="h-11 px-3" onPress={() => setEditing(ex)}>{e.edit}</Button>
+                  <Button variant="destructive" className="h-11 px-3" onPress={() => handleDelete(ex.id)}>{e.delete}</Button>
+                </span>
               </div>
-            </div>
-          </div>
-        );
-      })}
-    </div>
+              {ex.notes && <p className="text-sm text-muted-foreground">{ex.notes}</p>}
+              {/^https?:\/\//i.test(ex.videoUrl) && <a className="inline-flex min-h-11 items-center font-semibold text-primary underline" href={ex.videoUrl} target="_blank" rel="noreferrer">▶ Video</a>}
+            </Box>
+          );
+        })}
+      </div>
+    </div></div>
   );
 }

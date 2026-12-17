@@ -6,6 +6,8 @@ import { saveHtmlFile } from "../scorecardFile";
 import { getSettings } from "../storage";
 import Help from "../Help";
 import Icon from "../icons";
+import { Button } from "@/components/ui/button";
+import { Box, Field, Select, Tick } from "../components/parts";
 import { configured, signedIn, isAdult } from "../sync";
 import { isLinked, sharePlan, unsharePlan } from "../archer";
 
@@ -28,24 +30,21 @@ export function SendView({ plan, year, pl, lang, goals, exercises, shot, ramadan
     }
     setBusy(false);
   };
-  return (<div className="pz-sendview">
+  return (<div className="grid items-start gap-4 lg:grid-cols-2">
     <Followers {...{ plan, pl, lang, exercises, onSent, onArchers }} />
-    <div className="card form">
-      <div className="card-header"><div className="card-title">{pl.sendTitle}</div><Help text={pl.help.send} /></div>
-      <p className="muted">{pl.sendIntro}</p>
-      <label>{pl.fromLabel}
-        <select value={opt.from} onChange={(e) => setOpt({ ...opt, from: e.target.value })}>
+    <Box title={<span className="flex items-center justify-between gap-2">{pl.sendTitle}<Help text={pl.help.send} /></span>}>
+      <p className="text-sm text-muted-foreground">{pl.sendIntro}</p>
+      <Field label={pl.fromLabel}>
+        <Select value={opt.from} onChange={(e) => setOpt({ ...opt, from: e.target.value })}>
           <option value="now">{pl.fromNow}</option><option value="all">{pl.fromAll}</option>
-        </select>
-      </label>
-      <div className="pz-include">
-        {["comps", "targets", "mix", "exercises", "goals", "notes", "shot"].map((k) => (
-          <label key={k} className="pz-check"><input type="checkbox" checked={opt[k]} onChange={() => setOpt({ ...opt, [k]: !opt[k] })} />{pl.include[k]}</label>
-        ))}
+        </Select>
+      </Field>
+      <div>
+        {["comps", "targets", "mix", "exercises", "goals", "notes", "shot"].map((k) => <Tick key={k} checked={opt[k]} onChange={() => setOpt({ ...opt, [k]: !opt[k] })}>{pl.include[k]}</Tick>)}
       </div>
-      <button className="btn-ghost" style={{ alignSelf: "flex-start" }} onClick={send} disabled={busy}><Icon name="download" size={18} />{busy ? pl.making : pl.send}</button>
-      {msg && <p className="success-msg" role="status">{msg}</p>}
-    </div>
+      <Button variant="outline" className="h-11 self-start px-4" onPress={send} isDisabled={busy}><Icon name="download" size={18} />{busy ? pl.making : pl.send}</Button>
+      {msg && <p className="font-semibold text-primary" role="status">{msg}</p>}
+    </Box>
   </div>);
 }
 
@@ -60,10 +59,11 @@ function Followers({ plan, pl, lang, exercises, onSent, onArchers }) {
   const cloud = configured && signedIn();
   const app = (a) => cloud && isAdult(a.dob) && isLinked(a.id);
   const ticked = athletes.filter((a) => on.has(a.id)), sending = ticked.filter(app);
-  const tag = (a) => app(a) ? <span className="pz-tag app">{f.ownApp}</span>
-    : !isAdult(a.dob) ? <span className="pz-tag">{f.minor}</span>
-    : elsewhere[a.id] ? <span className="pz-tag move">{fill(f.elsewhere, { plan: elsewhere[a.id] })}</span>
-    : <span className="pz-tag">{f.here}</span>;
+  const pill = "ms-2 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold";
+  const tag = (a) => app(a) ? <span className={`${pill} bg-accent text-primary`}>{f.ownApp}</span>
+    : !isAdult(a.dob) ? <span className={pill}>{f.minor}</span>
+    : elsewhere[a.id] ? <span className={`${pill} text-destructive`}>{fill(f.elsewhere, { plan: elsewhere[a.id] })}</span>
+    : <span className={pill}>{f.here}</span>;
   const save = async () => {
     const before = new Set(plan.archers), dropped = athletes.filter((a) => before.has(a.id) && !on.has(a.id) && app(a));
     onArchers([...on]);
@@ -76,23 +76,22 @@ function Followers({ plan, pl, lang, exercises, onSent, onArchers }) {
     } catch (e) { setState(navigator.onLine === false || e instanceof TypeError ? pl.app.offline : e.message); }
   };
   return (
-    <div className="card form pz-followers">
-      <div className="card-title">{f.title}</div>
-      {!athletes.length && <p className="muted">{f.none}</p>}
-      <div className="pz-list">
+    <Box title={f.title}>
+      {!athletes.length && <p className="text-muted-foreground">{f.none}</p>}
+      <div>
         {athletes.map((a) => (
-          <label key={a.id} className="pz-arch">
-            <input type="checkbox" checked={on.has(a.id)} onChange={() => { const n = new Set(on); if (n.has(a.id)) n.delete(a.id); else n.add(a.id); setOn(n); setState(""); }} />
-            <span className="pz-av" aria-hidden="true">{a.name.split(/\s+/).map((w) => [...w][0]).slice(0, 2).join("").toUpperCase()}</span>
-            <span className="pz-arch-text"><b>{a.name}</b>{tag(a)}</span>
+          <label key={a.id} className="flex min-h-14 cursor-pointer flex-row items-center gap-3 border-b border-border py-1 last:border-b-0">
+            <input type="checkbox" className="size-5 accent-black" checked={on.has(a.id)} onChange={() => { const n = new Set(on); if (n.has(a.id)) n.delete(a.id); else n.add(a.id); setOn(n); setState(""); }} />
+            <span className="grid size-9 place-items-center rounded-full bg-muted text-xs font-bold" aria-hidden="true">{a.name.split(/\s+/).map((w) => [...w][0]).slice(0, 2).join("").toUpperCase()}</span>
+            <span className="flex min-w-0 flex-1 flex-wrap items-center"><b>{a.name}</b>{tag(a)}</span>
           </label>
         ))}
       </div>
-      <p className="muted">{cloud ? f.whatTheySee : !configured ? pl.flow.cant.noCloud : pl.flow.cant.signIn}</p>
-      <button className="btn-primary" onClick={save} disabled={state === "busy"}>{state === "busy" ? f.sending : sending.length ? fill(sending.length === 1 ? f.sendOne : f.sendN, { n: sending.length }) : f.save}</button>
-      <p className="muted"><b>{plan.sentAt ? fill(pl.flow.lastSent, { date: new Date(plan.sentAt).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" }) }) : pl.flow.neverSent}</b></p>
-      {state === "done" && <p className="success-msg" role="status">{sending.length ? fill(f.sent, { n: sending.length }) : f.saved}</p>}
-      {state && state !== "busy" && state !== "done" && <p className="error-msg" role="alert">{state}</p>}
-    </div>
+      <p className="text-sm text-muted-foreground">{cloud ? f.whatTheySee : !configured ? pl.flow.cant.noCloud : pl.flow.cant.signIn}</p>
+      <Button className="h-12 w-full text-base" onPress={save} isDisabled={state === "busy"}>{state === "busy" ? f.sending : sending.length ? fill(sending.length === 1 ? f.sendOne : f.sendN, { n: sending.length }) : f.save}</Button>
+      <p className="text-sm font-semibold text-muted-foreground">{plan.sentAt ? fill(pl.flow.lastSent, { date: new Date(plan.sentAt).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" }) }) : pl.flow.neverSent}</p>
+      {state === "done" && <p className="font-semibold text-primary" role="status">{sending.length ? fill(f.sent, { n: sending.length }) : f.saved}</p>}
+      {state && state !== "busy" && state !== "done" && <p className="font-semibold text-destructive" role="alert">{state}</p>}
+    </Box>
   );
 }

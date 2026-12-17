@@ -170,7 +170,7 @@ export default function App({ tr, lang, setLang, open }) {
           <main className="main-area" id="main-content" tabIndex="-1" onClickCapture={touch} onInputCapture={touch} onChangeCapture={touch}>
             {subs.length > 1 && (
               <nav className="subnav" aria-label={tr.stages[stage.key]}>
-                {subs.map((s) => <button key={s} className={screen === s ? "active" : ""} aria-current={screen === s ? "page" : undefined} onClick={() => go(s)}>{tr.nav[s]}</button>)}
+                {subs.map((s) => <Button key={s} variant={screen === s ? "default" : "outline"} className={`h-11 rounded-full px-4 ${screen === s ? "!bg-black !text-white" : ""}`} aria-current={screen === s ? "page" : undefined} onPress={() => go(s)}>{tr.nav[s]}</Button>)}
               </nav>
             )}
             {hub && (

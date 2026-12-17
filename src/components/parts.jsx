@@ -19,3 +19,16 @@ export function Figure({ className = "", ...props }) {
 export function RowButton({ className = "", children, ...props }) {
   return <Button variant="ghost" className={`h-auto min-h-11 w-full justify-between gap-3 whitespace-normal px-0 py-1 text-start ${className}`} {...props}>{children}</Button>;
 }
+
+// Native form controls, dressed like the rest: 44 px tall, 16 px text so a phone does not zoom in.
+export const inputCls = "min-h-11 w-full rounded-lg border border-input bg-background px-3 text-[16px] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50";
+export function Field({ label, children, className = "" }) {
+  return <label className={`flex min-w-0 flex-col gap-1 text-sm font-semibold text-foreground ${className}`}>{label}{children}</label>;
+}
+export const Input = (props) => <input className={inputCls} {...props} />;
+export const Select = (props) => <select className={inputCls} {...props} />;
+export const Textarea = (props) => <textarea className={`${inputCls} py-2`} {...props} />;
+// A native checkbox in a row at least 44 px tall.
+export function Tick({ children, ...props }) {
+  return <label className="flex min-h-11 flex-row items-center gap-3 text-base font-normal text-foreground"><input type="checkbox" className="size-5 accent-black" {...props} />{children}</label>;
+}

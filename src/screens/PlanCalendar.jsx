@@ -5,6 +5,10 @@ import Sheet, { closeSheet } from "../Sheet";
 import { PHASES, COLORS, short, weekStart, weekDays, weekEnd, dayFilled } from "../plan";
 import { isoDay, planWeek } from "../stats";
 import Icon from "../icons";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Box, Input, Textarea } from "../components/parts";
 import { DayEditor } from "./SeasonCalendar";
 import { WeekEditor } from "./PlanPanels";
 
@@ -12,24 +16,24 @@ import { WeekEditor } from "./PlanPanels";
 // marked above it and this week outlined. A bar opens its week.
 export function SeasonChart({ plan, year, lang, pl, comps, nowWeek, onOpen }) {
   const max = Math.max(1, ...Object.values(plan.targets || {}).map((t) => +t?.arrows || 0));
-  const months = Array.from({ length: 12 }, (_, m) => new Date(year, m, 1).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { month: "short" }));
+  const months = Array.from({ length: 12 }, (_, m) => new Date(year, m, 1).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { month: lang === "ar" ? "narrow" : "short" }));
   return (
-    <div className="pz-chart" dir="ltr">
-      <div className="pz-flags" aria-hidden="true">
-        {comps.map((c) => <b key={c.id} className={`p${c.priority}`} style={{ left: `${((c.week - 0.5) / 52) * 100}%` }}>{c.priority}</b>)}
+    <div dir="ltr" className="flex flex-col gap-1">
+      <div className="relative h-5" aria-hidden="true">
+        {comps.map((c) => <b key={c.id} className="absolute grid size-5 -translate-x-1/2 place-items-center rounded-full bg-black text-[11px] text-white" style={{ left: `${((c.week - 0.5) / 52) * 100}%` }}>{c.priority}</b>)}
       </div>
-      <div className="pz-bars">
+      <div className="flex h-32 items-end gap-px">
         {Array.from({ length: 52 }, (_, i) => i + 1).map((w) => {
           const k = plan.weeks?.[w], n = +plan.targets?.[w]?.arrows || 0;
           return (
-            <button key={w} type="button" className={w === nowWeek ? "now" : ""} onClick={() => onOpen(w)}
+            <Button key={w} variant="ghost" className={`h-full min-w-0 flex-1 items-end rounded-sm p-0 ${w === nowWeek ? "outline-2 outline-black" : ""}`} onPress={() => onOpen(w)}
               aria-label={`${pl.wk}${w} · ${k ? pl.phases[k] : pl.flow.notPlanned}${n ? ` · ${fill(pl.flow.arrowsN, { n })}` : ""}`}>
-              <i style={{ height: `${k ? Math.max(8, (n / max) * 100) : 4}%`, background: k ? COLORS[k] : undefined }} />
-            </button>
+              <i className="block w-full rounded-t-sm bg-muted" style={{ height: `${k ? Math.max(8, (n / max) * 100) : 4}%`, background: k ? COLORS[k] : undefined }} />
+            </Button>
           );
         })}
       </div>
-      <div className="pz-months" aria-hidden="true">{months.map((m, i) => <span key={i}>{m}</span>)}</div>
+      <div className="grid grid-cols-12 text-center text-xs text-muted-foreground" aria-hidden="true">{months.map((m, i) => <span key={i}>{m}</span>)}</div>
     </div>
   );
 }
@@ -63,30 +67,30 @@ export function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ra
   const rows = [];
   for (let w = 1; w <= 52; w++) {
     const b = blockAt[w];
-    if (w === 1 || monthOf(w) !== monthOf(w - 1)) rows.push(<h3 key={"m" + w} className="cy-month">{new Date(year, monthOf(w), 1).toLocaleDateString(loc, { month: "long", year: "numeric" })}</h3>);
+    if (w === 1 || monthOf(w) !== monthOf(w - 1)) rows.push(<h3 key={"m" + w} className="mt-3 mb-0 text-lg">{new Date(year, monthOf(w), 1).toLocaleDateString(loc, { month: "long", year: "numeric" })}</h3>);
     if (b.from === w && b.k) rows.push(
-      <div key={"b" + w} className="cy-block" style={{ borderColor: COLORS[b.k] }}>
-        <span className="cy-block-head"><i style={{ background: COLORS[b.k] }} /><b>{pl.phases[b.k]}</b><small>{fill(c.blockLen, { n: b.to - b.from + 1, from: date(weekStart(year, b.from)), to: date(weekEnd(year, b.to)) })}</small></span>
-        <input className="cy-goal" value={plan.meso?.[b.from] || ""} placeholder={c.mesoPh} aria-label={c.mesoGoal} onChange={(e) => setMeso(b.from, e.target.value)} />
+      <div key={"b" + w} className="flex flex-col gap-2 rounded-lg border-s-4 bg-muted p-3" style={{ borderColor: COLORS[b.k] }}>
+        <span className="flex flex-wrap items-baseline gap-2"><b>{pl.phases[b.k]}</b><small className="text-muted-foreground">{fill(c.blockLen, { n: b.to - b.from + 1, from: date(weekStart(year, b.from)), to: date(weekEnd(year, b.to)) })}</small></span>
+        <Input value={plan.meso?.[b.from] || ""} placeholder={c.mesoPh} aria-label={c.mesoGoal} onChange={(e) => setMeso(b.from, e.target.value)} />
       </div>
     );
     const k = weeks[w], t = +plan.targets?.[w]?.arrows || 0, cs = comps.filter((x) => x.week === w), isOpen = open === w && !paint;
     rows.push(
-      <div key={"w" + w} className={"cy-week" + (isOpen ? " open" : "") + (anchor === w ? " anchor" : "")}>
-        <button type="button" className="cy-week-row" aria-expanded={isOpen} onClick={() => tap(w)}>
-          <i className="cy-band" style={{ background: k ? COLORS[k] : undefined }} />
-          <span className="cy-wk">{pl.wk}{w}</span>
-          <span className="cy-dates">{date(weekStart(year, w))} – {date(weekEnd(year, w))}</span>
-          {cs.map((x) => <span key={x.id} className={`wk-comp p${x.priority}`}>{x.priority}</span>)}
+      <div key={"w" + w} className={`rounded-lg ${isOpen ? "border border-border p-2" : ""} ${anchor === w ? "outline-2 outline-black" : ""}`}>
+        <Button variant="ghost" className="h-auto min-h-11 w-full justify-start gap-3 whitespace-normal px-1 py-1 text-start" aria-expanded={isOpen} onPress={() => tap(w)}>
+          <i className="h-8 w-1.5 shrink-0 rounded-full bg-border" style={k ? { background: COLORS[k] } : undefined} />
+          <b className="w-12 shrink-0">{pl.wk}{w}</b>
+          <span className="min-w-0 flex-1 text-muted-foreground">{date(weekStart(year, w))} – {date(weekEnd(year, w))}</span>
+          {cs.map((x) => <b key={x.id} className="grid size-6 place-items-center rounded-full bg-black text-xs text-white">{x.priority}</b>)}
           {ramadan.includes(w) && <Icon name="moon" size={14} />}
-          <span className="cy-target">{t ? fill(pl.flow.arrowsN, { n: t }) : ""}</span>
-        </button>
-        {isOpen && <div className="cy-open">
-          <div className="cy-days">
+          <span className="text-xs text-muted-foreground">{t ? fill(pl.flow.arrowsN, { n: t }) : ""}</span>
+        </Button>
+        {isOpen && <div className="mt-2 flex flex-col gap-3">
+          <div className="grid grid-cols-7 gap-1">
             {weekDays(year, w).map((iso) => { const d = plan.days?.[iso]; return (
-              <button key={iso} type="button" className={`cy-day ${dayFilled(d) ? "f" : ""} ${iso === today ? "t" : ""}`} onClick={() => setDay(iso)}>
-                <small>{date(iso, { weekday: "short" })}</small><b>{+iso.slice(8)}</b><em>{dayFilled(d) ? (d.focus || (d.arrows ? d.arrows : "•")) : ""}</em>
-              </button>); })}
+              <Button key={iso} variant={dayFilled(d) ? "secondary" : "outline"} className={`h-auto min-h-14 flex-col gap-0 px-0 py-1 text-xs ${iso === today ? "border-2 !border-black" : ""}`} onPress={() => setDay(iso)}>
+                <small>{date(iso, { weekday: "short" })}</small><b className="text-base">{+iso.slice(8)}</b><em className="max-w-full truncate not-italic">{dayFilled(d) ? (d.focus || (d.arrows ? d.arrows : "•")) : ""}</em>
+              </Button>); })}
           </div>
           <WeekEditor w={w} {...{ plan, year, lang, pl, shot, comps, ramadan, goals, exercises, edited }} onChange={(change) => onTouch(w, change)} onAuto={() => onAuto(w)} onRamadan={(on) => onRamadan(w, on)} onClose={() => setOpen(null)} />
         </div>}
@@ -94,24 +98,23 @@ export function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ra
     );
   }
   return (
-    <div className="cy">
-      <section className="cy-macro">
-        <h3>{c.macro}</h3>
-        <textarea rows={2} value={plan.macro || ""} placeholder={c.macroPh} aria-label={c.macro} onChange={(e) => onPlan({ ...plan, macro: e.target.value })} />
-        <span className="plan-strip" aria-hidden="true">{Array.from({ length: 52 }, (_, i) => <i key={i} style={{ background: weeks[i + 1] ? COLORS[weeks[i + 1]] : undefined }} />)}</span>
-        <small className="muted">{(() => { const n = blocks.filter((b) => b.k).length; return n === 1 ? c.blockOne : fill(c.blocksN, { n }); })()}</small>
-      </section>
-      <div className={`cy-paint ${paint ? "on" : ""}`}>
+    <div className="flex flex-col gap-4">
+      <Box title={c.macro}>
+        <Textarea rows={2} value={plan.macro || ""} placeholder={c.macroPh} aria-label={c.macro} onChange={(e) => onPlan({ ...plan, macro: e.target.value })} />
+        <span className="flex h-3 gap-px" dir="ltr" aria-hidden="true">{Array.from({ length: 52 }, (_, i) => <i key={i} className="flex-1 rounded-[1px] bg-muted" style={weeks[i + 1] ? { background: COLORS[weeks[i + 1]] } : undefined} />)}</span>
+        <small className="text-muted-foreground">{(() => { const n = blocks.filter((b) => b.k).length; return n === 1 ? c.blockOne : fill(c.blocksN, { n }); })()}</small>
+      </Box>
+      <Box>
         {paint ? <>
           <p>{anchor == null ? c.paintFirst : c.paintLast}</p>
-          <div className="cy-palette" role="radiogroup" aria-label={c.paint}>
-            {PHASES.map((k) => <button key={k} type="button" role="radio" aria-checked={paint === k} className={paint === k ? "on" : ""} style={{ "--ph": COLORS[k] }} onClick={() => { setPaint(k); setAnchor(null); }}>{pl.phases[k]}</button>)}
-            <button type="button" role="radio" aria-checked={paint === "none"} className={paint === "none" ? "on" : ""} onClick={() => { setPaint("none"); setAnchor(null); }}>{c.erase}</button>
-          </div>
-          <button className="btn-primary small" onClick={() => { setPaint(null); setAnchor(null); }}>{c.done}</button>
-        </> : <button className="btn-ghost small" onClick={() => setPaint(PHASES[0])}>{c.paint}</button>}
-      </div>
-      <div className="cy-list">{rows}</div>
+          <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[paint]} onSelectionChange={(k) => { setPaint([...k][0]); setAnchor(null); }} aria-label={c.paint} variant="outline" className="flex-wrap">
+            {PHASES.map((k) => <ToggleGroupItem key={k} id={k} className="h-11 px-4 font-semibold data-selected:!ring-2 data-selected:!ring-black" style={{ background: COLORS[k] + "22", color: COLORS[k], borderColor: COLORS[k] }}>{pl.phases[k]}</ToggleGroupItem>)}
+            <ToggleGroupItem id="none" className="h-11 px-4 font-semibold data-selected:!ring-2 data-selected:!ring-black">{c.erase}</ToggleGroupItem>
+          </ToggleGroup>
+          <Button className="h-11 self-start px-6" onPress={() => { setPaint(null); setAnchor(null); }}>{c.done}</Button>
+        </> : <Button variant="outline" className="h-11 self-start px-4" onPress={() => setPaint(PHASES[0])}>{c.paint}</Button>}
+      </Box>
+      <div className="flex flex-col gap-2">{rows}</div>
       {day && <Sheet dock label={day} closeLabel={pl.flow.closeDay} lang={lang} onClosed={() => setDay(null)}>
         <DayEditor key={day} iso={day} plan={plan} lang={lang} pl={pl} exercises={exercises} comps={comps.filter((x) => x.date === day)}
           onChange={(patch) => onDay(day, patch)} onWeek={closeSheet} onClose={closeSheet} />
@@ -136,45 +139,47 @@ export function WeekDays({ w, plan, year, lang, pl, comps, exercises, shot, rama
     onDays(next); setMsg(fill(f.repeated, { n }));
   };
   return (
-    <div className="pz-weekview">
-      <div className="pz-weekhead">
-        <button className="icon-btn" onClick={() => onWeek(w - 1)} disabled={w <= 1} aria-label={f.prevWeek}><Icon name="prev" size={18} /></button>
-        <div className="grow">
-          <h3>{fill(f.weekTitle, { w, from: short(lang, days[0]), to: short(lang, days.at(-1)) })}</h3>
-          <p className="muted">{k ? pl.phases[k] : f.notPlanned} · {target ? fill(f.planned, { p: sum, t: target }) : fill(f.plannedOnly, { p: sum })}</p>
-          {target > 0 && <div className="pz-weekbar" role="img" aria-label={fill(f.planned, { p: sum, t: target })}><i style={{ width: `${Math.min(100, (sum / target) * 100)}%` }} /></div>}
+    <div className="flex flex-col gap-4">
+      <Box>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" className="size-11" onPress={() => onWeek(w - 1)} isDisabled={w <= 1} aria-label={f.prevWeek}><Icon name="prev" size={18} /></Button>
+          <div className="min-w-0 flex-1 text-center">
+            <h3 className="mb-0 text-lg">{fill(f.weekTitle, { w, from: short(lang, days[0]), to: short(lang, days.at(-1)) })}</h3>
+            <p className="text-sm text-muted-foreground">{k ? pl.phases[k] : f.notPlanned} · {target ? fill(f.planned, { p: sum, t: target }) : fill(f.plannedOnly, { p: sum })}</p>
+          </div>
+          <Button variant="outline" className="size-11" onPress={() => onWeek(w + 1)} isDisabled={w >= 52} aria-label={f.nextWeek}><Icon name="next" size={18} /></Button>
         </div>
-        <button className="icon-btn" onClick={() => onWeek(w + 1)} disabled={w >= 52} aria-label={f.nextWeek}><Icon name="next" size={18} /></button>
-      </div>
-      {comps.filter((c) => c.week === w).map((c) => <p key={c.id}><span className={`wk-comp p${c.priority}`} style={{ position: "static", display: "inline-grid" }}>{c.priority}</span> {c.name}</p>)}
-      <div className="pz-days">
-        {days.map((iso) => {
-          const d = plan.days?.[iso];
-          return (
-            <Fragment key={iso}>
-              <button type="button" className={`pz-day ${dayFilled(d) ? "" : "rest"} ${iso === todayIso ? "today" : ""}`} aria-expanded={open === iso} onClick={() => setOpen(iso)}>
-                <b className="pz-day-date"><small>{label(iso).split(" ")[0]}</small>{+iso.slice(8)}</b>
-                <span className="grow">
-                  {dayFilled(d) ? <>
-                    <span>{[d.focus, +d.arrows ? fill(f.arrowsN, { n: d.arrows }) : ""].filter(Boolean).join(" · ")}</span>
-                    <small className="muted">{(d.exercises || []).map((id) => exName.get(id)).filter(Boolean).join(", ") || d.note || ""}</small>
-                  </> : <span className="muted">{f.nothing}</span>}
-                </span>
-              </button>
-              {open === iso && <Sheet dock label={label(iso)} closeLabel={pl.flow.closeDay} lang={lang} onClosed={() => setOpen(null)}>
-                <DayEditor iso={iso} plan={plan} lang={lang} pl={pl} exercises={exercises} comps={comps.filter((c) => c.date === iso)}
-                  onChange={(patch) => onDay(iso, patch)} onWeek={() => { closeSheet(); setTargets(true); }} onClose={closeSheet} />
-              </Sheet>}
-            </Fragment>
-          );
-        })}
-      </div>
-      <div className="btn-row">
-        <button className="btn-ghost small" onClick={repeat} disabled={w <= 1}>{f.repeat}</button>
-        <button className="btn-ghost small" onClick={() => setTargets(!targets)} aria-expanded={targets}>{targets ? f.hideTargets : f.targets}</button>
-        <button className="btn-primary small" onClick={onSend}>{f.sendWeek}</button>
-      </div>
-      {msg && <p className="success-msg" role="status">{msg}</p>}
+        {target > 0 && <Progress value={Math.min(100, (sum / target) * 100)} aria-label={fill(f.planned, { p: sum, t: target })} />}
+        {comps.filter((c) => c.week === w).map((c) => <p key={c.id}><b className="me-1 rounded-full bg-black px-2 text-white">{c.priority}</b>{c.name}</p>)}
+        <div>
+          {days.map((iso) => {
+            const d = plan.days?.[iso];
+            return (
+              <Fragment key={iso}>
+                <Button variant="ghost" className={`h-auto min-h-14 w-full justify-start gap-3 whitespace-normal border-b border-border px-1 py-2 text-start ${iso === todayIso ? "bg-accent" : ""}`} aria-expanded={open === iso} onPress={() => setOpen(iso)}>
+                  <b className="flex w-10 shrink-0 flex-col items-center text-lg"><small className="text-xs font-normal text-muted-foreground">{label(iso).split(" ")[0]}</small>{+iso.slice(8)}</b>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    {dayFilled(d) ? <>
+                      <span className="font-semibold">{[d.focus, +d.arrows ? fill(f.arrowsN, { n: d.arrows }) : ""].filter(Boolean).join(" · ")}</span>
+                      <small className="text-muted-foreground">{(d.exercises || []).map((id) => exName.get(id)).filter(Boolean).join(", ") || d.note || ""}</small>
+                    </> : <span className="text-muted-foreground">{f.nothing}</span>}
+                  </span>
+                </Button>
+                {open === iso && <Sheet dock label={label(iso)} closeLabel={pl.flow.closeDay} lang={lang} onClosed={() => setOpen(null)}>
+                  <DayEditor iso={iso} plan={plan} lang={lang} pl={pl} exercises={exercises} comps={comps.filter((c) => c.date === iso)}
+                    onChange={(patch) => onDay(iso, patch)} onWeek={() => { closeSheet(); setTargets(true); }} onClose={closeSheet} />
+                </Sheet>}
+              </Fragment>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className="h-11 px-4" onPress={repeat} isDisabled={w <= 1}>{f.repeat}</Button>
+          <Button variant="outline" className="h-11 px-4" onPress={() => setTargets(!targets)} aria-expanded={targets}>{targets ? f.hideTargets : f.targets}</Button>
+          <Button className="h-11 px-4" onPress={onSend}>{f.sendWeek}</Button>
+        </div>
+        {msg && <p className="font-semibold text-primary" role="status">{msg}</p>}
+      </Box>
       {targets && <WeekEditor w={w} {...{ plan, year, lang, pl, shot, comps, ramadan, goals, exercises, edited }} onChange={onTargets} onAuto={onAuto} onRamadan={onRamadan} onClose={() => setTargets(false)} />}
     </div>
   );

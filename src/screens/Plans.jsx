@@ -1,11 +1,14 @@
 import { fill } from "../fill.js";
-import Help from "../Help";
 import { useState } from "react";
 import { getPlans, getAthletes, newPlan, deletePlan, LEVELS } from "../storage";
 import { COLORS, compsIn } from "../plan";
 import { isoDay, planWeek } from "../stats";
 import SwipeRow from "../SwipeRow";
 import Icon from "../icons";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Box, Field, Input } from "../components/parts";
 
 const initials = (name) => name.split(/\s+/).map((w) => [...w][0]).slice(0, 2).join("").toUpperCase();
 
@@ -33,105 +36,83 @@ export default function Plans({ tr, onOpen }) {
   };
 
   if (making) return (
-    <div className="screen plans-new">
-      <button className="btn-ghost small pz-back" onClick={() => setMaking(false)}><Icon name="prev" size={16} />{p.title}</button>
-      <h2>{p.newTitle}</h2>
-      <label className="pn-field">{p.name}
-        <input value={form.name} placeholder={fill(p.namePh, { year: form.year })} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus />
-      </label>
-      <div className="pn-field"><span>{p.forWho}</span>
-        <div className="pn-levels" role="radiogroup" aria-label={p.forWho}>
+    <div className="screen"><div className="flex flex-col gap-4 !max-w-[1280px]">
+      <Button variant="ghost" className="h-11 self-start px-2" onPress={() => setMaking(false)}><Icon name="prev" size={16} />{p.title}</Button>
+      <Box title={p.newTitle}>
+        <Field label={p.name}><Input value={form.name} placeholder={fill(p.namePh, { year: form.year })} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus /></Field>
+        <fieldset className="flex flex-col gap-2 border-0 p-0">
+          <legend className="mb-1 text-sm font-semibold">{p.forWho}</legend>
           {Object.keys(LEVELS).map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={form.level === k} className={form.level === k ? "on" : ""} onClick={() => setForm({ ...form, level: k })}>
-              <b>{p.levels[k]}</b><small>{p.levelSub[k]}</small>
-            </button>
+            <label key={k} className="flex min-h-11 cursor-pointer flex-col rounded-lg border border-border p-3 text-foreground has-checked:border-black has-checked:bg-accent has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+              <input type="radio" name="level" className="sr-only" checked={form.level === k} onChange={() => setForm({ ...form, level: k })} />
+              <b>{p.levels[k]}</b><small className="text-muted-foreground">{p.levelSub[k]}</small>
+            </label>
           ))}
+          <p className="text-xs text-muted-foreground">{p.levelNote}</p>
+        </fieldset>
+        <div className="flex flex-col gap-1">
+          <span className="text-sm font-semibold">{p.season}</span>
+          <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[String(form.year)]} onSelectionChange={(k) => setForm({ ...form, year: +[...k][0] })} aria-label={p.season} spacing={1} className="w-full rounded-xl bg-muted p-1">
+            {[year, year + 1].map((y) => <ToggleGroupItem key={y} id={String(y)} className="h-11 flex-1 font-semibold data-selected:!bg-black data-selected:!text-white">{y}</ToggleGroupItem>)}
+          </ToggleGroup>
         </div>
-        <Help text={{ title: tr.common.help, body: p.levelNote }} />
-      </div>
-      <div className="pn-field"><span>{p.season}</span>
-        <div className="seg" role="radiogroup" aria-label={p.season}>
-          {[year, year + 1].map((y) => <button key={y} type="button" role="radio" aria-checked={form.year === y} className={form.year === y ? "active" : ""} onClick={() => setForm({ ...form, year: y })}>{y}</button>)}
-        </div>
-      </div>
-      <button className="btn-primary wide-btn" onClick={create} disabled={!form.name.trim()}>{p.create}</button>
-      <Help text={{ title: tr.common.help, body: p.afterCreate }} />
-    </div>
+        <Button className="h-12 w-full text-base" onPress={create} isDisabled={!form.name.trim()}>{p.create}</Button>
+        <p className="text-xs text-muted-foreground">{p.afterCreate}</p>
+      </Box>
+    </div></div>
   );
 
   return (
-    <div className="screen plans">
-      <div className="plans-head">
-        <h2>{p.title}</h2>
-        <button className="btn-primary small" onClick={() => setMaking(true)}><Icon name="plus" size={18} />{p.new}</button>
+    <div className="screen"><div className="flex flex-col gap-4 !max-w-[1280px]">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="mb-0">{p.title}</h2>
+        <Button className="h-11 px-4" onPress={() => setMaking(true)}><Icon name="plus" size={18} />{p.new}</Button>
       </div>
-      {!plans.length && <div className="card"><p>{p.none}</p></div>}
+      {!plans.length && <Box><p>{p.none}</p></Box>}
       {!plans.length && sample && (
-        <section className="plans-preview" aria-labelledby="plans-preview-title">
-          <div className="plans-preview-head">
-            <span className="plans-preview-label">{sample.label}</span>
-            <span className="plans-preview-note">{sample.notSaved}</span>
-          </div>
-          <div className="plans-preview-title">
-            <div>
-              <h3 id="plans-preview-title">{sample.title}</h3>
-              <p>{sample.duration}</p>
-            </div>
-            <span className="plans-preview-volume">{sample.volume}</span>
-          </div>
-          <div className="plans-preview-progress">
-            <div><b>{sample.status}</b><span>{sample.statusValue}</span></div>
-            <div><b>{sample.progress}</b><span>{sample.progressWeeks}</span></div>
-            <progress value={6} max={16} aria-label={`${sample.progress}: ${sample.progressWeeks}`}>6/16</progress>
-          </div>
-          <div className="plans-preview-objective">
-            <h4>{sample.objectiveTitle}</h4>
-            <p>{sample.objective}</p>
-          </div>
-          <div className="plans-preview-schedule">
-            <h4>{sample.weekTitle}</h4>
-            <ul>
-              {sample.sessions.map((session) => (
-                <li key={session.day}>
-                  <div><b>{session.day} · {session.focus}</b><small>{session.drill}</small></div>
-                  <span>{session.target}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
+        <Box title={sample.title}>
+          <p className="text-xs text-muted-foreground"><b>{sample.label}</b> · {sample.notSaved}</p>
+          <p className="text-sm">{sample.duration} · {sample.volume}</p>
+          <div className="flex justify-between text-sm"><b>{sample.progress}</b><span>{sample.progressWeeks}</span></div>
+          <Progress value={(6 / 16) * 100} aria-label={`${sample.progress}: ${sample.progressWeeks}`} />
+          <div><h4 className="mb-1">{sample.objectiveTitle}</h4><p>{sample.objective}</p></div>
+          <div><h4 className="mb-1">{sample.weekTitle}</h4>
+            <ul className="list-none">{sample.sessions.map((s) => (
+              <li key={s.day} className="flex items-center justify-between gap-3 border-b border-border py-2 last:border-b-0">
+                <span className="flex min-w-0 flex-col"><b>{s.day} · {s.focus}</b><small className="text-muted-foreground">{s.drill}</small></span><span>{s.target}</span>
+              </li>))}</ul></div>
+        </Box>
       )}
-      <div className="plans-list">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((x) => {
           const k = x.year === year ? x.weeks?.[week] : null;
           const next = compsIn(x.comps, x.year).filter((c) => c.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
           const inWeeks = next ? Math.max(0, Math.round((new Date(next.date) - new Date(today)) / 6048e5)) : null;
           return (
             <SwipeRow key={x.id} label={p.delete} onDelete={() => remove(x)}>
-              <button type="button" className={`plan-card ${x.archers.length ? "" : "draft"}`} onClick={() => onOpen(x.id)}>
-                <span className="plan-top">
-                  <span><b>{x.name}</b><small>{k ? `${pl.phases[k]} · ${pl.wk}${week}` : x.year !== year ? String(x.year) : p.notStarted}</small></span>
-                  <span className="plan-ppl" aria-label={fill(p.archersN, { n: x.archers.length })}>
-                    {x.archers.slice(0, 3).map((id) => <i key={id}>{initials(byId[id]?.name || "?")}</i>)}
-                    {x.archers.length > 3 && <i>+{x.archers.length - 3}</i>}
+              <Button variant="outline" onPress={() => onOpen(x.id)} className={`h-auto w-full flex-col items-stretch gap-3 whitespace-normal rounded-xl p-4 text-start ${x.archers.length ? "" : "border-dashed"}`}>
+                <span className="flex items-start justify-between gap-3">
+                  <span className="flex min-w-0 flex-col"><b className="text-lg">{x.name}</b><small className="text-muted-foreground">{k ? `${pl.phases[k]} · ${pl.wk}${week}` : x.year !== year ? String(x.year) : p.notStarted}</small></span>
+                  <span className="flex" aria-label={fill(p.archersN, { n: x.archers.length })}>
+                    {x.archers.slice(0, 3).map((id) => <i key={id} className="-ms-1.5 grid size-8 place-items-center rounded-full border-2 border-background bg-muted text-xs font-bold not-italic first:ms-0">{initials(byId[id]?.name || "?")}</i>)}
+                    {x.archers.length > 3 && <i className="-ms-1.5 grid size-8 place-items-center rounded-full border-2 border-background bg-muted text-xs font-bold not-italic">+{x.archers.length - 3}</i>}
                   </span>
                 </span>
-                <span className="plan-strip" aria-hidden="true">
-                  {Array.from({ length: 52 }, (_, i) => i + 1).map((w) => <i key={w} className={x.year === year && w === week ? "now" : ""} style={{ background: x.weeks?.[w] ? COLORS[x.weeks[w]] : undefined }} />)}
+                <span className="flex h-3 gap-px" dir="ltr" aria-hidden="true">
+                  {Array.from({ length: 52 }, (_, i) => i + 1).map((w) => <i key={w} className={`flex-1 rounded-[1px] bg-muted ${x.year === year && w === week ? "outline-2 outline-black" : ""}`} style={x.weeks?.[w] ? { background: COLORS[x.weeks[w]] } : undefined} />)}
                 </span>
-                <small className="muted">{!x.archers.length ? p.draft : next ? fill(p.next, { prio: next.priority, name: next.name, n: inWeeks }) : p.noComps}</small>
-              </button>
+                <small className="text-muted-foreground">{!x.archers.length ? p.draft : next ? fill(p.next, { prio: next.priority, name: next.name, n: inWeeks }) : p.noComps}</small>
+              </Button>
             </SwipeRow>
           );
         })}
       </div>
       {plans.length > 0 && without.length > 0 && (
-        <div className="card plans-without">
-          <b>{fill(without.length === 1 ? p.withoutOne : p.withoutN, { n: without.length })}</b>
-          <small className="muted">{without.map((a) => a.name).join(", ")}</small>
-        </div>
+        <Box title={fill(without.length === 1 ? p.withoutOne : p.withoutN, { n: without.length })}>
+          <small className="text-muted-foreground">{without.map((a) => a.name).join(", ")}</small>
+        </Box>
       )}
-      {plans.length > 0 && <Help text={{ title: tr.common.help, body: p.swipe }} />}
-    </div>
+      {plans.length > 0 && <p className="text-xs text-muted-foreground">{p.swipe}</p>}
+    </div></div>
   );
 }
