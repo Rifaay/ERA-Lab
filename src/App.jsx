@@ -11,6 +11,7 @@ import Icon from "./icons";
 import { useEntrance, toTop } from "./entrance";
 import Logo from "./Logo";
 import { Button } from "@/components/ui/button";
+import { Box } from "./components/parts";
 import AthleteProfile    from "./screens/AthleteProfile";
 import Range             from "./screens/Range";
 import Review            from "./screens/Review";
@@ -230,7 +231,7 @@ export default function App({ tr, lang, setLang, open }) {
             {screen === "planner"   && <PeriodizationPlanner key={planId || "none"} lang={lang} tr={tr} planId={planId} onBack={() => go("plans")} />}
             {screen === "stats"     && <Stats key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={go} />}
             {screen === "report"    && <Report key={selectedId} tr={tr} lang={lang} selectedId={selectedId} />}
-            {screen === "equipment" && selected && <div className="screen"><h2>{tr.equip.title}</h2><EquipmentView key={selectedId} tr={tr} lang={lang} athleteId={selectedId} onSaved={() => setAthletesTick((n) => n + 1)} /></div>}
+            {screen === "equipment" && selected && <div className="screen"><div className="flex flex-col gap-6"><h2 className="mb-0">{tr.equip.title}</h2><Box className="mx-auto w-full max-w-3xl"><EquipmentView key={selectedId} tr={tr} lang={lang} athleteId={selectedId} onSaved={() => setAthletesTick((n) => n + 1)} /></Box></div></div>}
             {screen === "settings"  && <Settings          lang={lang} tr={tr} onDataCleared={() => { setSelectedId(""); setAthletesTick((n) => n + 1); }} onGo={go} />}
             {screen === "legal"     && <Legal lang={lang} />}
             </Fragment>

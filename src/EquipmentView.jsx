@@ -1,6 +1,8 @@
 import { fill } from "./fill.js";
 import { useState } from "react";
 import { gearOf, saveGear, legacyGear, SHAFTS, gearLine } from "./gear";
+import { Button } from "@/components/ui/button";
+import { Chip, Field, Group, Input } from "./components/parts";
 
 const BLANK = { bowType: "", bow: "", drawWeight: "", drawLength: "", arrows: "", shaftMm: "", arrowCount: "", notes: "" };
 
@@ -29,59 +31,58 @@ export default function EquipmentView({ tr, lang, athleteId, onSaved }) {
     [q.arrows, cur.arrows], [q.shaft, cur.shaftMm ? `${cur.shaftMm} ${q.mm}` : q.shaftNone], [q.arrowCount, cur.arrowCount], [q.notes, cur.notes], [q.since, cur.from && day(cur.from)],
   ].filter(([, v]) => v);
 
+  const opt = "h-auto w-full flex-col items-start gap-1 whitespace-normal rounded-xl p-4 text-start";
   if (mode === "choose") return (
-    <div className="eq">
+    <div className="flex flex-col gap-3">
       <p>{q.how}</p>
-      <button type="button" className="eq-opt" onClick={() => open("new")}><b>{q.newSetup}</b><span>{q.newSetupSub}</span></button>
-      <button type="button" className="eq-opt" onClick={() => open("fix")}><b>{q.fix}</b><span>{q.fixSub}</span></button>
-      <button type="button" className="btn-ghost" onClick={() => setMode(null)}>{q.cancel}</button>
+      <Button variant="outline" className={opt} onPress={() => open("new")}><b>{q.newSetup}</b><span className="font-normal text-muted-foreground">{q.newSetupSub}</span></Button>
+      <Button variant="outline" className={opt} onPress={() => open("fix")}><b>{q.fix}</b><span className="font-normal text-muted-foreground">{q.fixSub}</span></Button>
+      <Button variant="ghost" className="h-11 self-start px-3" onPress={() => setMode(null)}>{q.cancel}</Button>
     </div>
   );
   if (mode) return (
-    <form className="eq form" onSubmit={save}>
-      {!cur && legacy && <p className="muted">{q.legacy}</p>}
-      <div>
-        <label>{q.bowType}</label>
-        <div className="rg-chips" role="radiogroup" aria-label={q.bowType}>
-          {[["", q.notCompound], ["compound", q.compound]].map(([k, text]) => <button key={k} type="button" role="radio" aria-checked={form.bowType === k} className={`chip ${form.bowType === k ? "active" : ""}`} onClick={() => set("bowType", k)}>{text}</button>)}
+    <form className="flex flex-col gap-4" onSubmit={save}>
+      {!cur && legacy && <p className="text-sm text-muted-foreground">{q.legacy}</p>}
+      <Group label={q.bowType}>
+        <div className="flex flex-wrap gap-2">
+          {[["", q.notCompound], ["compound", q.compound]].map(([k, text]) => <Chip key={k} isSelected={form.bowType === k} onChange={() => set("bowType", k)} className="flex-1 justify-center rounded-lg">{text}</Chip>)}
         </div>
-        <p className="muted eq-help">{q.bowTypeHelp}</p>
+        <p className="text-xs text-muted-foreground">{q.bowTypeHelp}</p>
+      </Group>
+      <Field label={q.bow}><Input value={form.bow} onChange={(e) => set("bow", e.target.value)} /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={q.drawWeight}><Input inputMode="decimal" value={form.drawWeight} onChange={(e) => set("drawWeight", e.target.value)} /></Field>
+        <Field label={q.drawLength}><Input inputMode="decimal" value={form.drawLength} onChange={(e) => set("drawLength", e.target.value)} /></Field>
       </div>
-      <label>{q.bow}<input value={form.bow} onChange={(e) => set("bow", e.target.value)} /></label>
-      <div className="form-row">
-        <label>{q.drawWeight}<input inputMode="decimal" value={form.drawWeight} onChange={(e) => set("drawWeight", e.target.value)} /></label>
-        <label>{q.drawLength}<input inputMode="decimal" value={form.drawLength} onChange={(e) => set("drawLength", e.target.value)} /></label>
-      </div>
-      <label>{q.arrows}<input value={form.arrows} onChange={(e) => set("arrows", e.target.value)} /></label>
-      <div>
-        <label>{q.shaft}</label>
-        <div className="rg-chips">
-          <button type="button" className={`chip ${!other && !form.shaftMm ? "active" : ""}`} aria-pressed={!other && !form.shaftMm} onClick={() => { setOther(false); set("shaftMm", ""); }}>{q.shaftNone}</button>
-          {SHAFTS.map((v) => <button key={v} type="button" className={`chip ${!other && form.shaftMm === v ? "active" : ""}`} aria-pressed={!other && form.shaftMm === v} onClick={() => { setOther(false); set("shaftMm", v); }}>{v}</button>)}
-          <button type="button" className={`chip ${other ? "active" : ""}`} aria-pressed={other} onClick={() => setOther(true)}>{q.other}</button>
-          {other && <input className="rg-other" type="number" inputMode="decimal" min="1" max="15" step="0.1" value={form.shaftMm} aria-label={q.shaft} autoFocus onChange={(e) => set("shaftMm", e.target.value)} />}
+      <Field label={q.arrows}><Input value={form.arrows} onChange={(e) => set("arrows", e.target.value)} /></Field>
+      <Group label={q.shaft}>
+        <div className="flex flex-wrap gap-2">
+          <Chip isSelected={!other && !form.shaftMm} onChange={() => { setOther(false); set("shaftMm", ""); }}>{q.shaftNone}</Chip>
+          {SHAFTS.map((v) => <Chip key={v} isSelected={!other && form.shaftMm === v} onChange={() => { setOther(false); set("shaftMm", v); }}>{v}</Chip>)}
+          <Chip isSelected={other} onChange={() => setOther(true)}>{q.other}</Chip>
+          {other && <Input className="w-24" type="number" inputMode="decimal" min="1" max="15" step="0.1" value={form.shaftMm} aria-label={q.shaft} autoFocus onChange={(e) => set("shaftMm", e.target.value)} />}
         </div>
-        <p className="muted eq-help">{q.shaftHelp}</p>
-      </div>
-      <label>{q.arrowCount}<input type="number" inputMode="numeric" min="1" max="24" step="1" value={form.arrowCount} onChange={(e) => set("arrowCount", e.target.value)} /></label>
-      <p className="muted eq-help">{q.arrowCountHelp}</p>
-      <label>{q.notes}<input value={form.notes} onChange={(e) => set("notes", e.target.value)} /></label>
-      <div className="btn-row">
-        <button className="btn-primary">{q.save}</button>
-        <button type="button" className="btn-ghost" onClick={() => setMode(null)}>{q.cancel}</button>
+        <p className="text-xs text-muted-foreground">{q.shaftHelp}</p>
+      </Group>
+      <Field label={q.arrowCount}><Input type="number" inputMode="numeric" min="1" max="24" step="1" value={form.arrowCount} onChange={(e) => set("arrowCount", e.target.value)} /></Field>
+      <p className="-mt-2 text-xs text-muted-foreground">{q.arrowCountHelp}</p>
+      <Field label={q.notes}><Input value={form.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" className="h-11 px-6">{q.save}</Button>
+        <Button variant="outline" className="h-11 px-4" onPress={() => setMode(null)}>{q.cancel}</Button>
       </div>
     </form>
   );
   return (
-    <div className="eq">
-      {cur ? <dl className="eq-list">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl> : <p className="muted">{q.none}</p>}
-      <div className="btn-row"><button type="button" className="btn-primary" onClick={() => (cur ? setMode("choose") : open("new"))}>{cur ? q.change : q.add}</button></div>
-      {msg && <p className="muted" role="status">{msg}</p>}
+    <div className="flex flex-col gap-4">
+      {cur ? <dl>{rows.map(([k, v]) => <div key={k} className="flex items-baseline justify-between gap-4 border-b border-border py-2 last:border-b-0"><dt className="text-muted-foreground">{k}</dt><dd className="text-end font-semibold">{v}</dd></div>)}</dl> : <p className="text-muted-foreground">{q.none}</p>}
+      <Button className="h-11 self-start px-5" onPress={() => (cur ? setMode("choose") : open("new"))}>{cur ? q.change : q.add}</Button>
+      {msg && <p className="font-semibold text-primary" role="status">{msg}</p>}
       {list.length > 1 && (
-        <details className="fold eq-history">
-          <summary>{fill(q.historyN, { n: list.length })}</summary>
-          <ul>{[...list].reverse().map((g, i) => <li key={g.id}><i>{g.from ? day(g.from) : ""}</i><span>{gearLine(g, units)}{i === 0 && <em>{q.current}</em>}</span></li>)}</ul>
-          <p className="muted">{q.sessionUses}</p>
+        <details>
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold">{fill(q.historyN, { n: list.length })}</summary>
+          <ul className="list-none">{[...list].reverse().map((g, i) => <li key={g.id} className="flex flex-wrap gap-x-3 border-b border-border py-2 text-sm"><i className="w-16 not-italic text-muted-foreground">{g.from ? day(g.from) : ""}</i><span className="min-w-0 flex-1">{gearLine(g, units)}{i === 0 && <em className="ms-2 font-semibold not-italic text-primary">{q.current}</em>}</span></li>)}</ul>
+          <p className="mt-2 text-sm text-muted-foreground">{q.sessionUses}</p>
         </details>
       )}
     </div>

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { getAthletes, saveAthlete, deleteAthlete, calcAgeBand, calcWACategory, uid, mergeEdit } from "../storage";
 import { configured, signedIn } from "../sync";
 import { linkOf, unlink, canInvite, queueUnlink } from "../archer";
+import { Button } from "@/components/ui/button";
+import { Box, Badge, Chip, Field, Fold, Input, Select, Textarea } from "../components/parts";
 
 const BLANK = { id: "", name: "", dob: "", gender: "male", discipline: "recurve", stage: "0", startDate: "", focusArea: ["technical"], coachNotes: "", notes: "" };
 
@@ -63,25 +65,23 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
 
   return (
     <div className="screen">
+      <div className="flex flex-col gap-6 !max-w-[1280px]">
       {!form.id && (
-        <div className="player-hero" role="banner">
-          <div className="player-hero-icon"><span aria-hidden="true">+</span></div>
-          <div>
-            <p className="player-hero-kicker">{tr.newAthlete}</p>
-            <h2>{p.newTitle || "Add a new athlete"}</h2>
-            <p>{p.newDescription || "Create an athlete profile to record sessions, plans, assessments, and progress."}</p>
-          </div>
+        <div className="rounded-xl bg-black p-5 text-white" role="banner">
+          <p className="text-sm font-semibold text-[#ffff00]">{tr.newAthlete}</p>
+          <h2 className="mb-1 text-white">{p.newTitle || "Add a new athlete"}</h2>
+          <p className="max-w-none text-white/80">{p.newDescription || "Create an athlete profile to record sessions, plans, assessments, and progress."}</p>
         </div>
       )}
-      <div className="card-header" style={{ marginBottom: 12 }}>
-        <h2>{p.title}</h2>
-        <button className="btn-ghost small" onClick={handleNew}>+ {tr.newAthlete}</button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="mb-0">{p.title}</h2>
+        <Button variant="outline" className="h-11 px-4" onPress={handleNew}>+ {tr.newAthlete}</Button>
       </div>
 
-      <div className="form">
-        <div className="form-row">
-          <label className="wide">{p.name}
-            <input
+      <Box className="mx-auto w-full max-w-3xl">
+        <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
+          <Field label={p.name}>
+            <Input
               value={form.name}
               required
               aria-invalid={nameTouched && !form.name.trim()}
@@ -90,79 +90,65 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
               onChange={(e) => { set("name", e.target.value); setNameTouched(true); }}
               placeholder="e.g. Ahmed Ali"
             />
-          </label>
-          <label>{p.gender}
-            <select value={form.gender} onChange={(e) => set("gender", e.target.value)}>
+          </Field>
+          <Field label={p.gender}>
+            <Select value={form.gender} onChange={(e) => set("gender", e.target.value)}>
               <option value="male">{p.genders.male}</option>
               <option value="female">{p.genders.female}</option>
-            </select>
-          </label>
+            </Select>
+          </Field>
         </div>
 
         {nameTouched && !form.name.trim() && (
-          <p id="athlete-name-error" className="error-msg" role="alert">{p.nameRequired || "Athlete name is required"}</p>
+          <p id="athlete-name-error" className="font-semibold text-destructive" role="alert">{p.nameRequired || "Athlete name is required"}</p>
         )}
 
-        <div className="form-row">
-          <label>{p.dob}
-            <input type="date" value={form.dob} onChange={(e) => set("dob", e.target.value)} />
-          </label>
-          <label>{p.startDate}
-            <input type="date" value={form.startDate || ""} onChange={(e) => set("startDate", e.target.value)} />
-          </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={p.dob}><Input type="date" value={form.dob} onChange={(e) => set("dob", e.target.value)} /></Field>
+          <Field label={p.startDate}><Input type="date" value={form.startDate || ""} onChange={(e) => set("startDate", e.target.value)} /></Field>
         </div>
 
         {ageBand && (
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
-            <span className="badge teal">{p.ageBand}: {p.ageBands[ageBand]}</span>
-            {waCategory && <span className="badge amber">{p.waCategory}: {waCategory}</span>}
+          <div className="flex flex-wrap gap-2">
+            <Badge tone="teal">{p.ageBand}: {p.ageBands[ageBand]}</Badge>
+            {waCategory && <Badge tone="amber">{p.waCategory}: {waCategory}</Badge>}
           </div>
         )}
 
-        <div className="form-row">
-          <label>{p.discipline}
-            <select value={form.discipline} onChange={(e) => set("discipline", e.target.value)}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={p.discipline}>
+            <Select value={form.discipline} onChange={(e) => set("discipline", e.target.value)}>
               <option value="recurve">{p.recurve}</option>
               <option value="barebow">{p.barebow}</option>
-            </select>
-          </label>
-          <label>{p.stage}
-            <select value={form.stage} onChange={(e) => set("stage", e.target.value)}>
+            </Select>
+          </Field>
+          <Field label={p.stage}>
+            <Select value={form.stage} onChange={(e) => set("stage", e.target.value)}>
               {p.stages.map((s, i) => <option key={i} value={String(i)}>{s}</option>)}
-            </select>
-          </label>
+            </Select>
+          </Field>
         </div>
 
-        <details className="fold" open={Boolean(form.coachNotes || form.notes)}>
-          <summary>{tr.common.more}</summary>
-          <div className="form">
-        <div><label>{p.focusArea}</label>
-          <div className="chip-list" role="group" aria-label={p.focusArea}>
-            {Object.entries(p.focusAreas).map(([k, v]) => {
-              const on = [].concat(form.focusArea || []).includes(k); // older profiles keep one area as a string
-              return <button key={k} type="button" className={`chip ${on ? "active" : ""}`} aria-pressed={on}
-                onClick={() => { const list = [].concat(form.focusArea || []); set("focusArea", on ? list.filter((x) => x !== k) : [...list, k]); }}>{v}</button>;
-            })}
+        <Fold title={tr.common.more}>
+          <div className="flex flex-col gap-2">
+            <span className="text-[15px] font-semibold">{p.focusArea}</span>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={p.focusArea}>
+              {Object.entries(p.focusAreas).map(([k, v]) => {
+                const on = [].concat(form.focusArea || []).includes(k); // older profiles keep one area as a string
+                return <Chip key={k} isSelected={on} onChange={() => { const list = [].concat(form.focusArea || []); set("focusArea", on ? list.filter((x) => x !== k) : [...list, k]); }}>{v}</Chip>;
+              })}
+            </div>
           </div>
+          <Field label={p.coachNotes}><Textarea rows={2} value={form.coachNotes || ""} onChange={(e) => set("coachNotes", e.target.value)} /></Field>
+          <Field label={p.notes}><Textarea rows={2} value={form.notes || ""} onChange={(e) => set("notes", e.target.value)} /></Field>
+        </Fold>
+
+        <div className="flex flex-wrap justify-between gap-3">
+          <Button className="h-12 px-6" onPress={handleSave} isDisabled={!form.name.trim()}>{p.save}</Button>
+          {form.id && <Button variant="destructive" className="h-12 px-5" onPress={handleDelete}>{p.delete}</Button>}
         </div>
-
-        <label>{p.coachNotes}
-          <textarea rows={2} value={form.coachNotes || ""} onChange={(e) => set("coachNotes", e.target.value)} />
-        </label>
-
-        <label>{p.notes}
-          <textarea rows={2} value={form.notes || ""} onChange={(e) => set("notes", e.target.value)} />
-        </label>
-          </div>
-        </details>
-
-        <div className="btn-row player-save-actions">
-          <button className="btn-primary" onClick={handleSave} disabled={!form.name.trim()}>{p.save}</button>
-          {form.id && (
-            <button className="btn-ghost danger" onClick={handleDelete}>{p.delete}</button>
-          )}
-        </div>
-        {saved && <p className="success-msg" role="status" aria-live="polite">{p.saved}</p>}
+        {saved && <p className="font-semibold text-primary" role="status" aria-live="polite">{p.saved}</p>}
+      </Box>
       </div>
     </div>
   );

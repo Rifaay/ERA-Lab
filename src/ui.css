@@ -36,6 +36,22 @@
 @source "./screens/SessionLogger.jsx";
 @source "./screens/RubricAssessment.jsx";
 @source "./screens/GoalsTracker.jsx";
+@source "./screens/Stats.jsx";
+@source "./screens/Report.jsx";
+@source "./screens/AthleteProfile.jsx";
+@source "./EquipmentView.jsx";
+@source "./screens/Settings.jsx";
+@source "./screens/Notifications.jsx";
+@source "./screens/Legal.jsx";
+@source "./DeviceLock.jsx";
+@source "./screens/Account.jsx";
+@source "./Welcome.jsx";
+@source "./PeopleViews.jsx";
+@source "./OtherAccount.jsx";
+@source "./ChatSheet.jsx";
+@source "./ArcherApp.jsx";
+@source "./screens/ArcherPlan.jsx";
+@source "./screens/ArcherResults.jsx";
 @source "./TuningViews.jsx";
 @source "./App.jsx";
 

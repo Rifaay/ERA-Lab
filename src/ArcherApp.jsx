@@ -18,6 +18,8 @@ import Logo from "./Logo";
 import Icon from "./icons";
 import { useEntrance, toTop } from "./entrance";
 import { useBackLayer, closeSheet } from "./Sheet";
+import { Button } from "@/components/ui/button";
+import { Box, RowButton } from "./components/parts";
 
 const TABS = [["range", "target"], ["plan", "calendar"], ["results", "chart"], ["me", "archer"]];
 
@@ -110,40 +112,42 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
             {tab === "results" && <ArcherResults tr={tr} lang={lang} selectedId={link.athlete_id} />}
             {tab === "me" && !me && (
               <div className="screen">
-                <h2>{link.name}</h2>
-                <div className="list settings-list">
+                <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+                <h2 className="mb-0">{link.name}</h2>
+                <Box><ul className="list-none">
                   {[["coach", w.coachLink, left ? w.waiting.replace("{n}", left) : w.sentLong], ["notify", tr.push.title, m.notifySub],
                     ["gear", tr.equip.title, gearLine(gearOf(link.athlete_id).at(-1), { lb: tr.equip.lb, in: tr.equip.in, mm: tr.equip.mm }) || tr.equip.none], ["lock", tr.lock.title, hasPin() ? m.lockOn : m.lockOff], ["account", w.account, account()], ["legal", tr.settings.legal, m.privacySub],
                     ["delete", m.del, m.delSub]].map(([k, name, line]) => (
-                    <button key={k} className={`row ${k === "delete" ? "danger-row" : ""}`} onClick={() => setMe(k)}>
-                      <span><span className="row-name" style={{ display: "block" }}>{name}</span><span className="row-line">{line}</span></span>
-                      <Icon name="next" size={18} />
-                    </button>
+                    <li key={k} className="border-b border-border last:border-b-0">
+                      <RowButton className="min-h-16" onPress={() => setMe(k)}>
+                        <span className="flex min-w-0 flex-col"><b className={k === "delete" ? "text-destructive" : ""}>{name}</b><span className="text-sm text-muted-foreground">{line}</span></span>
+                        <Icon name="next" size={18} />
+                      </RowButton>
+                    </li>
                   ))}
+                </ul></Box>
+                <Button variant="destructive" className="h-12 self-start px-6" onPress={logout}>{m.logout}</Button>
                 </div>
-                {!me && <div className="archer-account-actions">
-                  <button className="btn-ghost danger" type="button" onClick={logout}>{m.logout}</button>
-                </div>}
               </div>
             )}
             {tab === "me" && me && <>
-              <div className="backbar"><button className="btn-ghost small" onClick={closeSheet}><Icon name="prev" size={16} />{w.tabs.me}</button></div>
+              <div className="backbar"><Button variant="ghost" className="h-11 px-2" onPress={closeSheet}><Icon name="prev" size={16} />{w.tabs.me}</Button></div>
               {me === "legal" ? <Legal lang={lang} /> : (
                 <div className="screen">
-                  {me === "coach" && <div className="card settings-section">
-                    <div className="settings-label">{w.coachLink}</div>
+                  <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+                  {me === "coach" && <Box title={w.coachLink}>
                     <p>{w.linked}</p>
-                    <p className="muted">{left ? w.waitingLong.replace("{n}", left) : w.sentLong}</p>
-                    <button className="btn-ghost small danger" style={{ alignSelf: "flex-start", marginTop: 8 }} onClick={leave}>{w.leave}</button>
-                  </div>}
-                  {me === "gear" && <div className="card settings-section"><div className="settings-label">{tr.equip.title}</div><EquipmentView tr={tr} lang={lang} athleteId={link.athlete_id} onSaved={() => setTick((n) => n + 1)} /></div>}
-                  {me === "notify" && <div className="card settings-section"><div className="settings-label">{tr.push.title}</div><Notifications tr={tr} /></div>}
-                  {me === "lock" && <div className="card settings-section"><div className="settings-label">{tr.lock.title}</div><LockSettings tr={tr} onChange={() => setTick((n) => n + 1)} /></div>}
-                  {(me === "account" || me === "delete") && <div className="card settings-section">
-                    <div className="settings-label">{me === "delete" ? m.del : w.account}</div>
-                    {me === "delete" && <p className="muted">{m.delLong}</p>}
+                    <p className="text-sm text-muted-foreground">{left ? w.waitingLong.replace("{n}", left) : w.sentLong}</p>
+                    <Button variant="destructive" className="h-11 self-start px-4" onPress={leave}>{w.leave}</Button>
+                  </Box>}
+                  {me === "gear" && <Box title={tr.equip.title}><EquipmentView tr={tr} lang={lang} athleteId={link.athlete_id} onSaved={() => setTick((n) => n + 1)} /></Box>}
+                  {me === "notify" && <Box title={tr.push.title}><Notifications tr={tr} /></Box>}
+                  {me === "lock" && <Box title={tr.lock.title}><LockSettings tr={tr} onChange={() => setTick((n) => n + 1)} /></Box>}
+                  {(me === "account" || me === "delete") && <Box title={me === "delete" ? m.del : w.account}>
+                    {me === "delete" && <p className="text-muted-foreground">{m.delLong}</p>}
                     <Account tr={tr} as="archer" onChange={() => { setTick((n) => n + 1); if (!account()) onLeft(); }} />
-                  </div>}
+                  </Box>}
+                  </div>
                 </div>
               )}
             </>}

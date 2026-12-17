@@ -5,6 +5,9 @@ import { getSessions } from "../storage";
 import { summary, shotIn } from "../range";
 import { isoDay, planWeek } from "../stats";
 import { dayFilled, COLORS } from "../plan";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Box, Badge } from "../components/parts";
 
 const links = (s) => (s || "").split(/\s+/).filter((x) => /^https?:\/\/\S+$/i.test(x)); // only web links become clickable
 
@@ -23,7 +26,7 @@ export default function ArcherPlan({ tr, lang, onStart }) {
 
   const today = isoDay(new Date()), year = +today.slice(0, 4);
   const plan = rows.find((r) => r.year === year) || rows.find((r) => r.year > year) || null;
-  if (!plan) return <div className="screen"><h2>{p.title}</h2>{offline && <p className="muted">{p.offline}</p>}<div className="card"><p>{p.none}</p></div></div>;
+  if (!plan) return <div className="screen"><div className="flex flex-col gap-6"><h2 className="mb-0">{p.title}</h2>{offline && <p className="text-muted-foreground">{p.offline}</p>}<Box><p>{p.none}</p></Box></div></div>;
 
   const d = plan.data || {}, days = d.days || {};
   const ahead = Object.keys(days).filter((iso) => iso > today && dayFilled(days[iso])).sort().slice(0, 14);
@@ -34,39 +37,39 @@ export default function ArcherPlan({ tr, lang, onStart }) {
   const day = (iso, open) => {
     const x = days[iso] || {}, ph = phase(iso);
     return (
-      <div key={iso} className="card form" style={ph.k ? { borderInlineStart: `4px solid ${COLORS[ph.k]}` } : undefined}>
-        <div className="card-title">{open ? p.today : date(iso)}</div>
-        <p className="muted">{open ? `${date(iso)} · ` : ""}{ph.label}</p>
+      <Box key={iso} className={ph.k ? "border-s-4" : ""} title={open ? p.today : date(iso)}>
+        <p className="text-sm text-muted-foreground" style={ph.k ? { color: COLORS[ph.k] } : undefined}>{open ? `${date(iso)} · ` : ""}{ph.label}</p>
         {!dayFilled(x) ? <p>{p.nothingToday}</p> : <>
-          {x.areas?.length > 0 && <div className="chip-list">{x.areas.map((a) => <span key={a} className="chip active">{pl.cal.areas[a] || a}</span>)}</div>}
+          {x.areas?.length > 0 && <div className="flex flex-wrap gap-2">{x.areas.map((a) => <Badge key={a} tone="dark">{pl.cal.areas[a] || a}</Badge>)}</div>}
           {(x.focus || x.arrows) && <p><b>{x.focus}</b>{x.focus && x.arrows ? " · " : ""}{x.arrows ? fill(p.arrows, { n: x.arrows }) : ""}</p>}
           {x.exercises?.length > 0 && <p>{pl.exercises}: {x.exercises.join(", ")}</p>}
           {x.materials && <p style={{ whiteSpace: "pre-wrap" }}>{x.materials}</p>}
-          {links(x.materials).length > 0 && <ul className="cal-links">{links(x.materials).map((u, i) => <li key={i}><a href={u} target="_blank" rel="noopener noreferrer" dir="ltr">{u}</a></li>)}</ul>}
-          {x.note && <p className="muted" style={{ whiteSpace: "pre-wrap" }}>{x.note}</p>}
-          {open && onStart && <button className="btn-primary" style={{ marginTop: 8 }} onClick={onStart}>{p.startToday}</button>}
+          {links(x.materials).length > 0 && <ul className="list-none">{links(x.materials).map((u, i) => <li key={i}><a className="inline-flex min-h-11 items-center break-all text-primary underline" href={u} target="_blank" rel="noopener noreferrer" dir="ltr">{u}</a></li>)}</ul>}
+          {x.note && <p className="text-muted-foreground" style={{ whiteSpace: "pre-wrap" }}>{x.note}</p>}
+          {open && onStart && <Button className="h-12 w-full text-base font-bold" onPress={onStart}>{p.startToday}</Button>}
         </>}
-      </div>
+      </Box>
     );
   };
 
   return (
     <div className="screen">
-      <h2>{plan.data?.name || `${p.title} ${plan.year}`}</h2>
-      <p className="muted">{fill(p.sentOn, { date: new Date(plan.updated_at).toLocaleDateString(loc) })}{offline ? ` · ${p.offline}` : ""}</p>
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <h2 className="mb-0">{plan.data?.name || `${p.title} ${plan.year}`}</h2>
+      <p className="text-sm text-muted-foreground">{fill(p.sentOn, { date: new Date(plan.updated_at).toLocaleDateString(loc) })}{offline ? ` · ${p.offline}` : ""}</p>
       {plan.year === year && day(today, true)}
       {plan.year === year && d.targets?.[planWeek(today)]?.arrows > 0 && (() => {
         const w = planWeek(today), target = d.targets[w].arrows;
         const shot = getSessions().filter((s) => shotIn(s) && planWeek(isoDay(new Date(shotIn(s).start_ms))) === w && isoDay(new Date(shotIn(s).start_ms)).slice(0, 4) === today.slice(0, 4))
           .reduce((t, s) => t + summary(shotIn(s)).arrows, 0);
-        return <div className="card"><p><b>{fill(p.weekDone, { done: shot, n: target })}</b></p><div className="progress-track"><div className="progress-fill" style={{ transform: `scaleX(${Math.min(1, shot / target)})` }} /></div></div>;
+        return <Box><p><b>{fill(p.weekDone, { done: shot, n: target })}</b></p><Progress aria-label={fill(p.weekDone, { done: shot, n: target })} value={Math.min(100, (shot / target) * 100)} /></Box>;
       })()}
-      {comps.length > 0 && <div className="card">
-        <div className="card-title">{p.comps}</div>
-        {comps.map((c, i) => <p key={i}><span className={`wk-comp p${c.priority}`} style={{ position: "static", display: "inline-grid" }}>{c.priority}</span> {c.name} · {date(c.date, { day: "numeric", month: "long" })}</p>)}
-      </div>}
-      {ahead.length > 0 && <h3 className="settings-group">{p.next}</h3>}
+      {comps.length > 0 && <Box title={p.comps}>
+        {comps.map((c, i) => <p key={i}><b className="me-2 rounded-full bg-black px-2 text-white">{c.priority}</b>{c.name} · {date(c.date, { day: "numeric", month: "long" })}</p>)}
+      </Box>}
+      {ahead.length > 0 && <h3 className="mb-0 text-muted-foreground">{p.next}</h3>}
       {ahead.map((iso) => day(iso, false))}
+      </div>
     </div>
   );
 }

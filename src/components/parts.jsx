@@ -2,9 +2,9 @@ import { ToggleButton, MenuTrigger, Menu, MenuItem, Popover } from "react-aria-c
 import { Button } from "@/components/ui/button";
 
 // Building blocks of the redesigned screens.
-export function Box({ title, children }) {
+export function Box({ title, children, className = "" }) {
   return (
-    <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-background p-5">
+    <section className={`flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-background p-5 ${className}`}>
       {title && <h3 className="mb-0 text-lg">{title}</h3>}
       {children}
     </section>
@@ -36,7 +36,7 @@ export function Tick({ children, ...props }) {
 
 // A pill you press on and off (a tag, a filter). Black when on.
 export function Chip({ className = "", ...props }) {
-  return <ToggleButton data-slot="button" className={`inline-flex h-11 items-center gap-1.5 rounded-full border border-input px-4 text-[15px] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-selected:border-black data-selected:bg-black data-selected:text-white ${className}`} {...props} />;
+  return <ToggleButton data-slot="button" className={`inline-flex h-11 items-center gap-1.5 font-[family-name:var(--font-body)] normal-case tracking-normal rounded-full border border-input px-4 text-[15px] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-selected:border-black data-selected:bg-black data-selected:text-white ${className}`} {...props} />;
 }
 
 // A label over a group of buttons (the pickers are not one input, so it is not a <label>).
