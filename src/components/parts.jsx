@@ -1,3 +1,4 @@
+import { ToggleButton } from "react-aria-components";
 import { Button } from "@/components/ui/button";
 
 // Building blocks of the redesigned screens.
@@ -31,4 +32,9 @@ export const Textarea = (props) => <textarea className={`${inputCls} py-2`} {...
 // A native checkbox in a row at least 44 px tall.
 export function Tick({ children, ...props }) {
   return <label className="flex min-h-11 flex-row items-center gap-3 text-base font-normal text-foreground"><input type="checkbox" className="size-5 accent-black" {...props} />{children}</label>;
+}
+
+// A pill you press on and off (a tag, a filter). Black when on.
+export function Chip({ className = "", ...props }) {
+  return <ToggleButton data-slot="button" className={`inline-flex h-11 items-center gap-1.5 rounded-full border border-input px-4 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-selected:border-black data-selected:bg-black data-selected:text-white ${className}`} {...props} />;
 }

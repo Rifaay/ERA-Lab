@@ -24,6 +24,8 @@
 @source "./screens/PlanCalendar.jsx";
 @source "./screens/SeasonCalendar.jsx";
 @source "./screens/PlanSend.jsx";
+@source "./screens/Clips.jsx";
+@source "./QuickTag.jsx";
 @source "./App.jsx";
 
 @theme inline {
