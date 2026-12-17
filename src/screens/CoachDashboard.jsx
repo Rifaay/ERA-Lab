@@ -178,7 +178,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
 
         <div className="grid gap-6 min-[900px]:grid-cols-2 min-[900px]:items-start">
           <Box title={t.team}>
-            <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[tab]} onSelectionChange={(keys) => setTab([...keys][0])} aria-label={t.sort} spacing={1} className="w-full rounded-xl bg-muted p-1">
+            <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[tab]} onSelectionChange={(keys) => setTab([...keys][0])} aria-label={t.sort} spacing={1} className="w-full rounded-xl bg-muted p-1.5">
               {Object.entries(tabs).map(([k, [label]]) => <ToggleGroupItem key={k} id={k} className="h-11 flex-1 px-2 font-semibold data-selected:!bg-black data-selected:!text-white">{label}</ToggleGroupItem>)}
             </ToggleGroup>
             <p className="text-xs text-muted-foreground">{tabs[tab][1]}</p>

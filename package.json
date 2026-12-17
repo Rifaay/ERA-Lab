@@ -15,7 +15,6 @@
     "prebuild": "node scripts/copy-vendor.mjs"
   },
   "dependencies": {
-    "@ariakit/react": "^0.4.44",
     "@mantine/charts": "^9.9.1",
     "@mantine/core": "^9.9.1",
     "@mantine/dates": "^9.9.1",

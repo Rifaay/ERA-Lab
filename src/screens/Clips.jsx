@@ -256,7 +256,7 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
         <>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="mb-0 flex items-center gap-3">{fill(c.toReview, { n: todo })}<Help text={{ title: tr.common.help, body: c.swipe }} /></h3>
-          <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[show]} onSelectionChange={(k) => setShow([...k][0])} aria-label={c.toReview} spacing={1} className="rounded-xl bg-muted p-1">
+          <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[show]} onSelectionChange={(k) => setShow([...k][0])} aria-label={c.toReview} spacing={1} className="rounded-xl bg-muted p-1.5">
             {["all", "todo", "done"].map((k) => <ToggleGroupItem key={k} id={k} className="h-11 px-4 font-semibold data-selected:!bg-black data-selected:!text-white">{c.filter[k]}</ToggleGroupItem>)}
           </ToggleGroup>
         </div>

@@ -3,6 +3,9 @@ import Icon from "../icons";
 import { getAthletes, getAssessments, saveAssessment, uid } from "../storage";
 import { useApp } from "../context";
 import { isoDay } from "../stats";
+import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Box, Badge, Field, Input, RowButton } from "../components/parts";
 
 const DOMAIN_MAP = {
   recurve: {
@@ -59,16 +62,17 @@ export default function RubricAssessment({ tr, lang, selectedId }) {
   // No archer chosen yet: list everyone with a profile so the coach picks who to assess here.
   if (!athlete) return (
     <div className="screen">
-      <h2>{r.title}</h2>
-      <div className="card">
-        <h3>{r.pickArcher}</h3>
-        {athletes.map((a) => (
-          <button key={a.id} className="picker-row" onClick={() => setSelectedId(a.id)}>
-            <b>{a.name}</b>
-            <small>{tr.archer.stage.replace("{n}", Number(a.stage || 0) + 1)} · {a.discipline === "barebow" ? tr.profile.barebow : tr.profile.recurve}</small>
-          </button>
-        ))}
-        {!athletes.length && <p>{tr.shell.noArchers}</p>}
+      <div className="flex flex-col gap-6 !max-w-[1280px]">
+        <h2 className="mb-0">{r.title}</h2>
+        <Box title={r.pickArcher}>
+          {athletes.map((a) => (
+            <RowButton key={a.id} onPress={() => setSelectedId(a.id)}>
+              <span className="flex min-w-0 flex-col"><b>{a.name}</b>
+                <small className="text-muted-foreground">{tr.archer.stage.replace("{n}", Number(a.stage || 0) + 1)} · {a.discipline === "barebow" ? tr.profile.barebow : tr.profile.recurve}</small></span>
+            </RowButton>
+          ))}
+          {!athletes.length && <p>{tr.shell.noArchers}</p>}
+        </Box>
       </div>
     </div>
   );
@@ -78,27 +82,22 @@ export default function RubricAssessment({ tr, lang, selectedId }) {
 
   return (
     <div className="screen">
-      <h2>{r.title}</h2>
+      <div className="flex flex-col gap-6 !max-w-[1280px]">
+      <h2 className="mb-0">{r.title}</h2>
 
-      <div className="card">
-        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
-          <label style={{ margin: 0 }}>{r.date}
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ width: "auto" }} />
-          </label>
-          {overallAvg() && <span className="badge lime">Avg: {overallAvg()}</span>}
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      <Box>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <Field label={r.date} className="max-w-56"><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+          {overallAvg() && <Badge tone="blue">Avg: {overallAvg()}</Badge>}
         </div>
 
-        {/* Domain tabs */}
-        <div className="tabs">
+        <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[tab]} onSelectionChange={(k) => setTab([...k][0])} aria-label={r.title} spacing={1} className="grid w-full grid-cols-2 rounded-xl bg-muted p-1.5 sm:grid-cols-4">
           {domains.map((d) => {
             const avg = domainAvg(d);
-            return (
-              <button key={d} className={`tab ${tab === d ? "active" : ""}`} onClick={() => setTab(d)}>
-                {r.domains[d]} {avg && <span style={{ opacity: .7 }}>({avg})</span>}
-              </button>
-            );
+            return <ToggleGroupItem key={d} id={d} className="h-11 min-w-0 flex-1 px-2 font-semibold data-selected:!bg-black data-selected:!text-white">{r.domains[d]}{avg && <span className="opacity-70"> ({avg})</span>}</ToggleGroupItem>;
           })}
-        </div>
+        </ToggleGroup>
 
         {/* One skill at a time: dots show where you are, Next goes on, the last one saves */}
         {(() => {
@@ -107,50 +106,48 @@ export default function RubricAssessment({ tr, lang, selectedId }) {
           const lastDomain = tab === domains[domains.length - 1], last = step === elements.length - 1, final = last && lastDomain;
           const next = () => { if (!last) setStep(step + 1); else if (!lastDomain) setTab(domains[domains.indexOf(tab) + 1]); };
           return (
-            <div className="rubric-step">
-              <div className="rubric-dots" role="group" aria-label={`${step + 1} / ${elements.length}`}>
+            <div className="flex flex-col gap-6">
+              <div className="flex flex-wrap justify-center gap-1" role="group" aria-label={`${step + 1} / ${elements.length}`} dir="ltr">
                 {elements.map((e, n) => (
-                  <button key={e} type="button" className={`${n === step ? "on" : ""} ${scores[`${tab}__${e}`] ? "done" : ""}`} aria-label={`${n + 1}`} aria-current={n === step ? "step" : undefined} onClick={() => setStep(n)} />
+                  <Button key={e} variant="ghost" className="size-11 p-0" aria-label={`${n + 1}`} aria-current={n === step ? "step" : undefined} onPress={() => setStep(n)}>
+                    <span className={`size-3 rounded-full border-2 border-black ${scores[`${tab}__${e}`] ? "bg-black" : ""} ${n === step ? "ring-2 ring-primary ring-offset-2" : ""}`} />
+                  </Button>
                 ))}
               </div>
-              <h3 className="rubric-skill">{label}</h3>
-              <div className="rubric-score big">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <button key={n} type="button" className={`score-btn ${cur === n ? "selected" : ""}`} aria-pressed={cur === n} onClick={() => setScore(key, n)}>{n}</button>
-                ))}
-              </div>
-              <div className="btn-row rubric-nav">
-                <button type="button" className="btn-ghost" disabled={step === 0} onClick={() => setStep(step - 1)}><Icon name={lang === "ar" ? "next" : "prev"} size={18} />{tr.range.ov.back}</button>
+              <h3 className="mb-0 text-center text-3xl">{label}</h3>
+              <ToggleGroup selectionMode="single" selectedKeys={cur ? [String(cur)] : []} onSelectionChange={(k) => { const v = [...k][0]; if (v) setScore(key, +v); }} aria-label={label} spacing={2} className="grid w-full grid-cols-5" dir="ltr">
+                {[1, 2, 3, 4, 5].map((n) => <ToggleGroupItem key={n} id={String(n)} variant="outline" className="h-16 text-2xl font-bold data-selected:!border-black data-selected:!bg-black data-selected:!text-white">{n}</ToggleGroupItem>)}
+              </ToggleGroup>
+              <div className="grid grid-cols-[1fr_2fr] gap-3">
+                <Button variant="outline" className="h-12" isDisabled={step === 0} onPress={() => setStep(step - 1)}><Icon name={lang === "ar" ? "next" : "prev"} size={18} />{tr.range.ov.back}</Button>
                 {final
-                  ? <button type="button" className="btn-primary" onClick={handleSave}>{r.save}</button>
-                  : <button type="button" className="btn-primary" onClick={next}>{tr.common.next}<Icon name={lang === "ar" ? "prev" : "next"} size={18} /></button>}
+                  ? <Button className="h-12" onPress={handleSave}>{r.save}</Button>
+                  : <Button className="h-12" onPress={next}>{tr.common.next}<Icon name={lang === "ar" ? "prev" : "next"} size={18} /></Button>}
               </div>
             </div>
           );
         })()}
 
-        {saved && <p className="success-msg">{r.saved}</p>}
-      </div>
+        {saved && <p className="font-semibold text-primary" role="status">{r.saved}</p>}
+      </Box>
 
-      {/* History */}
       {history.length > 0 && (
-        <>
-          <h3 style={{ color: "var(--txm)", marginTop: 4, marginBottom: 8 }}>{r.history}</h3>
+        <Box title={r.history}>
           {history.map((a) => {
             const vals = Object.values(a.scores || {}).filter(Boolean);
             const avg = vals.length ? (vals.reduce((x, y) => x + y, 0) / vals.length).toFixed(2) : "—";
             return (
-              <div key={a.id} className="card" style={{ padding: "8px 12px", marginBottom: 6 }}>
-                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                  <span className="badge gray">{a.date}</span>
-                  <span className="badge lime">{r.average}: {avg}</span>
-                  <span className="badge blue">{a.discipline === "barebow" ? "BB" : "RC"}</span>
-                </div>
+              <div key={a.id} className="flex flex-wrap items-center gap-2 border-b border-border pb-3 last:border-b-0 last:pb-0">
+                <Badge>{a.date}</Badge>
+                <Badge tone="blue">{r.average}: {avg}</Badge>
+                <Badge tone="dark">{a.discipline === "barebow" ? "BB" : "RC"}</Badge>
               </div>
             );
           })}
-        </>
+        </Box>
       )}
+      </div>
+      </div>
     </div>
   );
 }

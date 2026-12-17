@@ -52,7 +52,7 @@ export default function Plans({ tr, onOpen }) {
         </fieldset>
         <div className="flex flex-col gap-1">
           <span className="text-sm font-semibold">{p.season}</span>
-          <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[String(form.year)]} onSelectionChange={(k) => setForm({ ...form, year: +[...k][0] })} aria-label={p.season} spacing={1} className="w-full rounded-xl bg-muted p-1">
+          <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[String(form.year)]} onSelectionChange={(k) => setForm({ ...form, year: +[...k][0] })} aria-label={p.season} spacing={1} className="w-full rounded-xl bg-muted p-1.5">
             {[year, year + 1].map((y) => <ToggleGroupItem key={y} id={String(y)} className="h-11 flex-1 font-semibold data-selected:!bg-black data-selected:!text-white">{y}</ToggleGroupItem>)}
           </ToggleGroup>
         </div>

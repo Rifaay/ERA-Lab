@@ -2,7 +2,10 @@ import { fill } from "../fill.js";
 import { useMemo, useState } from "react";
 import Icon from "../icons";
 import ArcherSelect from "../ArcherSelect";
-import "./goals.css";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Box, Badge, Field, Figure, Input, Select, Textarea } from "../components/parts";
 import { useApp } from "../context";
 import { suggestGoals, measure } from "../goals";
 import { isoDay } from "../stats";
@@ -56,44 +59,38 @@ function GoalForm({ athleteId, existing, templates, tr, onSaved, onCancel }) {
   };
 
   return (
-    <div className="card" style={{ marginBottom: 12 }}>
+    <Box title={existing ? g.editGoal : g.addGoal}>
       {templates.length > 0 && (
-        <div style={{ marginBottom: 10 }}>
-          <p style={{ fontSize: 11, color: "var(--txm)", marginBottom: 6 }}>{g.library}</p>
-          <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-            {templates.map((t) => (
-              <button key={t.id} className="chip" onClick={() => applyTemplate(t)}>{t.name}</button>
-            ))}
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-semibold">{g.library}</p>
+          <div className="flex flex-wrap gap-2">
+            {templates.map((t) => <Button key={t.id} variant="outline" className="h-11 rounded-full px-4" onPress={() => applyTemplate(t)}>{t.name}</Button>)}
           </div>
         </div>
       )}
-      <div className="form">
-        <div className="form-row">
-          <label className="wide">{g.goalName}
-            <input value={form.name} onChange={(e) => set("name", e.target.value)} />
-          </label>
-          <label>{g.goalType}
-            <select value={form.type} onChange={(e) => set("type", e.target.value)}>
-              {Object.entries(g.types).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
-          </label>
-        </div>
-        <label>{g.specific} <textarea rows={2} value={form.specific} onChange={(e) => set("specific", e.target.value)} /></label>
-        <div className="form-row">
-          <label className="wide">{g.metricLabel} <input value={form.metricLabel} onChange={(e) => set("metricLabel", e.target.value)} /></label>
-          <label>{g.baseline} <input type="number" value={form.baseline} onChange={(e) => set("baseline", e.target.value)} /></label>
-          <label>{g.target} <input type="number" value={form.target} onChange={(e) => set("target", e.target.value)} /></label>
-        </div>
-        <label>{g.achievable} <input value={form.achievable} onChange={(e) => set("achievable", e.target.value)} /></label>
-        <label>{g.relevant} <input value={form.relevant} onChange={(e) => set("relevant", e.target.value)} /></label>
-        <label>{g.dueDate} <input type="date" value={form.dueDate} onChange={(e) => set("dueDate", e.target.value)} /></label>
-        <div className="btn-row">
-          <button className="btn-primary small" onClick={handleSave} disabled={!form.name.trim()}>{g.save}</button>
-          <button className="btn-ghost small" onClick={handleSaveAsTemplate}>{g.addTemplate}</button>
-          <button className="btn-ghost small" onClick={onCancel} aria-label={g.cancel}><Icon name="x" size={16} /></button>
-        </div>
+      <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
+        <Field label={g.goalName}><Input value={form.name} onChange={(e) => set("name", e.target.value)} /></Field>
+        <Field label={g.goalType}>
+          <Select value={form.type} onChange={(e) => set("type", e.target.value)}>
+            {Object.entries(g.types).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </Select>
+        </Field>
       </div>
-    </div>
+      <Field label={g.specific}><Textarea rows={2} value={form.specific} onChange={(e) => set("specific", e.target.value)} /></Field>
+      <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+        <Field label={g.metricLabel}><Input value={form.metricLabel} onChange={(e) => set("metricLabel", e.target.value)} /></Field>
+        <Field label={g.baseline}><Input type="number" inputMode="decimal" value={form.baseline} onChange={(e) => set("baseline", e.target.value)} /></Field>
+        <Field label={g.target}><Input type="number" inputMode="decimal" value={form.target} onChange={(e) => set("target", e.target.value)} /></Field>
+      </div>
+      <Field label={g.achievable}><Input value={form.achievable} onChange={(e) => set("achievable", e.target.value)} /></Field>
+      <Field label={g.relevant}><Input value={form.relevant} onChange={(e) => set("relevant", e.target.value)} /></Field>
+      <Field label={g.dueDate} className="max-w-56"><Input type="date" value={form.dueDate} onChange={(e) => set("dueDate", e.target.value)} /></Field>
+      <div className="flex flex-wrap gap-3">
+        <Button className="h-11 px-5" onPress={handleSave} isDisabled={!form.name.trim()}>{g.save}</Button>
+        <Button variant="outline" className="h-11 px-4" onPress={handleSaveAsTemplate}>{g.addTemplate}</Button>
+        <Button variant="outline" className="size-11" onPress={onCancel} aria-label={g.cancel}><Icon name="x" size={16} /></Button>
+      </div>
+    </Box>
   );
 }
 
@@ -124,48 +121,46 @@ function ProgressPanel({ goal, tr, onUpdate }) {
   const dl = daysLeft(goal.dueDate);
 
   return (
-    <div>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-2">
         {goal.metricLabel && <>
-          <span className="badge gray">{g.baselineLabel}: {goal.baseline}</span>
-          <span className="badge blue">{g.current}: {latest ?? "—"}</span>
-          <span className="badge lime">{g.targetLabel}: {goal.target}</span>
+          <Badge>{g.baselineLabel}: {goal.baseline}</Badge>
+          <Badge tone="blue">{g.current}: {latest ?? "—"}</Badge>
+          <Badge tone="dark">{g.targetLabel}: {goal.target}</Badge>
         </>}
-        {goal.metric && !logs.length && <span className="badge gray">{g.sug.auto}</span>}
+        {goal.metric && !logs.length && <Badge>{g.sug.auto}</Badge>}
         {goal.dueDate && (
-          <span className={`badge ${dl != null && dl < 0 ? "red" : "gray"}`}>
+          <Badge tone={dl != null && dl < 0 ? "red" : "gray"}>
             {dl != null && dl < 0 ? g.overdue : `${dl} ${g.daysLeft}`}
-          </span>
+          </Badge>
         )}
       </div>
       {pct != null && (
-        <div className="progress-wrap" style={{ marginBottom: 8 }}>
-          <div className="progress-track">
-            <div className="progress-fill" style={{ transform: `scaleX(${Math.min(100, Math.max(0, pct)) / 100})` }} />
-          </div>
-          <span className="progress-pct">{pct}%</span>
+        <div className="flex items-center gap-3">
+          <Progress aria-label={goal.name} value={pct} className="flex-1" />
+          <Figure className="text-xl" data-latin>{pct}%</Figure>
         </div>
       )}
-      <div className="log-list">
-        {logs.length === 0 && <p className="muted" style={{ fontSize: 12 }}>{g.noLogs}</p>}
+      <div className="flex flex-col">
+        {logs.length === 0 && <p className="text-sm text-muted-foreground">{g.noLogs}</p>}
         {[...logs].reverse().slice(0, 5).map((l) => (
-          <div key={l.id} className="log-entry">
-            <span className="log-date">{l.date}</span>
-            <span className="log-val">{l.value}</span>
-            {l.note && <span className="log-note">{l.note}</span>}
-            <button className="del-btn" onClick={() => handleDelete(l.id)}>{g.deleteLog}</button>
+          <div key={l.id} className="flex flex-wrap items-center gap-x-3 border-b border-border py-1 last:border-b-0">
+            <span className="text-sm text-muted-foreground">{l.date}</span>
+            <b className="text-base">{l.value}</b>
+            {l.note && <span className="min-w-0 flex-1 text-sm">{l.note}</span>}
+            <Button variant="ghost" className="ms-auto h-11 px-2 text-destructive" onPress={() => handleDelete(l.id)}>{g.deleteLog}</Button>
           </div>
         ))}
       </div>
-      <button className="btn-ghost small" onClick={() => setOpen(!open)}>{g.logProgress}</button>
+      <Button variant="outline" className="h-11 self-start px-4" aria-expanded={open} onPress={() => setOpen(!open)}>{g.logProgress}</Button>
       {open && (
-        <div className="inline-form">
-          <div className="form-row">
-            <label>{g.logDate} <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></label>
-            <label>{g.logValue} <input type="number" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} /></label>
+        <div className="flex flex-col gap-3 rounded-lg bg-muted p-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={g.logDate}><Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
+            <Field label={g.logValue}><Input type="number" inputMode="decimal" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} /></Field>
           </div>
-          <label>{g.logNote} <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
-          <button className="btn-primary small" onClick={handleSave} disabled={!form.value}>{g.saveLog}</button>
+          <Field label={g.logNote}><Input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></Field>
+          <Button className="h-11 self-start px-5" onPress={handleSave} isDisabled={!form.value}>{g.saveLog}</Button>
         </div>
       )}
     </div>
@@ -179,7 +174,7 @@ function CheckInPanel({ goal, tr }) {
   const [form, setForm] = useState(blank);
   const [open, setOpen] = useState(false);
 
-  const STATUS_CLASS = { on_track: "teal", progressing: "amber", struggling: "red" };
+  const STATUS_TONE = { on_track: "teal", progressing: "amber", struggling: "red" };
 
   const handleSave = () => {
     saveCheckIn({ goalId: goal.id, ...form });
@@ -191,35 +186,35 @@ function CheckInPanel({ goal, tr }) {
   const handleDelete = (id) => { deleteCheckIn(id); setCis(getCheckIns().filter((c) => c.goalId === goal.id)); };
 
   return (
-    <div>
-      {cis.length === 0 && <p className="muted" style={{ fontSize: 12 }}>{g.noCI}</p>}
+    <div className="flex flex-col gap-4">
+      {cis.length === 0 && <p className="text-sm text-muted-foreground">{g.noCI}</p>}
       {[...cis].reverse().slice(0, 3).map((c) => (
-        <div key={c.id} className={`ci-entry ci-${c.status}`}>
-          <div className="ci-header">
-            <span style={{ fontSize: 11, color: "var(--txm)" }}>{c.date}</span>
-            <span className={`badge ${STATUS_CLASS[c.status]}`}>{g.ciStatuses[c.status]}</span>
-            <button className="del-btn" onClick={() => handleDelete(c.id)}><Icon name="x" size={16} /></button>
+        <div key={c.id} className="flex flex-col gap-1 rounded-lg bg-muted p-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted-foreground">{c.date}</span>
+            <Badge tone={STATUS_TONE[c.status]}>{g.ciStatuses[c.status]}</Badge>
+            <Button variant="ghost" className="ms-auto size-11" onPress={() => handleDelete(c.id)} aria-label={g.deleteLog}><Icon name="x" size={16} /></Button>
           </div>
-          {c.improved && <p className="ci-line"><b>{g.ciImproved}</b> {c.improved}</p>}
-          {c.needsWork && <p className="ci-line"><b>{g.ciNeedsWork}</b> {c.needsWork}</p>}
-          {c.action && <p className="ci-line">{c.action}</p>}
+          {c.improved && <p><b>{g.ciImproved}</b> {c.improved}</p>}
+          {c.needsWork && <p><b>{g.ciNeedsWork}</b> {c.needsWork}</p>}
+          {c.action && <p>{c.action}</p>}
         </div>
       ))}
-      <button className="btn-ghost small" onClick={() => setOpen(!open)}>{g.checkIn}</button>
+      <Button variant="outline" className="h-11 self-start px-4" aria-expanded={open} onPress={() => setOpen(!open)}>{g.checkIn}</Button>
       {open && (
-        <div className="inline-form">
-          <div className="form-row">
-            <label>{g.ciDate} <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></label>
-            <label>{g.ciStatus}
-              <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+        <div className="flex flex-col gap-3 rounded-lg bg-muted p-4">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={g.ciDate}><Input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
+            <Field label={g.ciStatus}>
+              <Select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
                 {Object.entries(g.ciStatuses).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
-            </label>
+              </Select>
+            </Field>
           </div>
-          <label>{g.ciImproved} <input value={form.improved} onChange={(e) => setForm({ ...form, improved: e.target.value })} /></label>
-          <label>{g.ciNeedsWork} <input value={form.needsWork} onChange={(e) => setForm({ ...form, needsWork: e.target.value })} /></label>
-          <label>{g.ciAction} <input value={form.action} onChange={(e) => setForm({ ...form, action: e.target.value })} /></label>
-          <button className="btn-primary small" onClick={handleSave}>{g.saveCI}</button>
+          <Field label={g.ciImproved}><Input value={form.improved} onChange={(e) => setForm({ ...form, improved: e.target.value })} /></Field>
+          <Field label={g.ciNeedsWork}><Input value={form.needsWork} onChange={(e) => setForm({ ...form, needsWork: e.target.value })} /></Field>
+          <Field label={g.ciAction}><Input value={form.action} onChange={(e) => setForm({ ...form, action: e.target.value })} /></Field>
+          <Button className="h-11 self-start px-5" onPress={handleSave}>{g.saveCI}</Button>
         </div>
       )}
     </div>
@@ -229,28 +224,27 @@ function CheckInPanel({ goal, tr }) {
 function GoalCard({ goal, tr, onEdit, onDelete, onUpdate }) {
   const g = tr.goals;
   const [tab, setTab] = useState("progress");
-  const TYPE_CLASS = { process: "blue", performance: "lime", outcome: "teal" };
+  const TYPE_TONE = { process: "blue", performance: "dark", outcome: "teal" };
 
   return (
-    <div className="card">
-      <div className="goal-card-header">
-        <div>
-          <span className="goal-name">{goal.name}</span>
-          <span className={`badge ${TYPE_CLASS[goal.type] || "gray"}`} style={{ marginLeft: 8 }}>{g.types[goal.type]}</span>
+    <Box>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-col items-start gap-1">
+          <b className="text-lg">{goal.name}</b>
+          <Badge tone={TYPE_TONE[goal.type] || "gray"}>{g.types[goal.type]}</Badge>
         </div>
-        <div className="goal-actions">
-          <button className="btn-ghost small" onClick={() => onEdit(goal)}>{g.editGoal}</button>
-          <button className="btn-ghost small danger" onClick={() => onDelete(goal.id)}>{g.deleteGoal}</button>
+        <div className="flex gap-2">
+          <Button variant="outline" className="h-11 px-4" onPress={() => onEdit(goal)}>{g.editGoal}</Button>
+          <Button variant="destructive" className="h-11 px-4" onPress={() => onDelete(goal.id)}>{g.deleteGoal}</Button>
         </div>
       </div>
-      {goal.specific && <p className="goal-specific">{goal.specific}</p>}
-      <div className="tabs" style={{ marginBottom: 10 }}>
-        <button className={`tab ${tab === "progress" ? "active" : ""}`} onClick={() => setTab("progress")}>{g.progress}</button>
-        <button className={`tab ${tab === "checkin" ? "active" : ""}`} onClick={() => setTab("checkin")}>{g.checkInTitle}</button>
-      </div>
+      {goal.specific && <p className="text-muted-foreground">{goal.specific}</p>}
+      <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[tab]} onSelectionChange={(k) => setTab([...k][0])} aria-label={goal.name} spacing={1} className="w-full rounded-xl bg-muted p-1.5">
+        {[["progress", g.progress], ["checkin", g.checkInTitle]].map(([k, label]) => <ToggleGroupItem key={k} id={k} className="h-11 flex-1 font-semibold data-selected:!bg-black data-selected:!text-white">{label}</ToggleGroupItem>)}
+      </ToggleGroup>
       {tab === "progress" && <ProgressPanel goal={goal} tr={tr} onUpdate={onUpdate} />}
       {tab === "checkin" && <CheckInPanel goal={goal} tr={tr} />}
-    </div>
+    </Box>
   );
 }
 
@@ -276,17 +270,19 @@ export default function GoalsTracker({ lang, tr, selectedId }) {
   };
 
   if (!athlete) return (
-    <div className="screen"><h2>{g.title}</h2><ArcherSelect tr={tr} athletes={athletes} selectedId={selectedId} onPick={setSelectedId} prompt={g.sug.pick} /></div>
+    <div className="screen"><div className="flex flex-col gap-6"><h2 className="mb-0">{g.title}</h2><ArcherSelect tr={tr} athletes={athletes} selectedId={selectedId} onPick={setSelectedId} prompt={g.sug.pick} /></div></div>
   );
 
   return (
     <div className="screen">
-      <h2>{g.title}</h2> {/* backup and restore live in Settings only */}
+      <div className="flex flex-col gap-6 !max-w-[1280px]">
+      <h2 className="mb-0">{g.title}</h2> {/* backup and restore live in Settings only */}
 
       {!editing && <GoalSuggestions athlete={athlete} goals={goals} tr={tr} lang={lang} onUse={setEditing} />}
 
-      {goals.length === 0 && !editing && <p className="muted">{g.noGoals}</p>}
+      {goals.length === 0 && !editing && <p className="text-muted-foreground">{g.noGoals}</p>}
 
+      <div className="grid items-start gap-6 lg:grid-cols-2">
       {goals.map((goal) =>
         editing?.id === goal.id ? (
           <GoalForm key={goal.id} athleteId={selectedId} existing={goal} templates={templates} tr={tr} onSaved={() => { refresh(); setEditing(null); }} onCancel={() => setEditing(null)} />
@@ -294,16 +290,14 @@ export default function GoalsTracker({ lang, tr, selectedId }) {
           <GoalCard key={goal.id} goal={goal} tr={tr} onEdit={setEditing} onDelete={handleDelete} onUpdate={refresh} />
         )
       )}
+      </div>
 
       {editing && !editing.id && (
         <GoalForm athleteId={selectedId} existing={editing.name ? editing : null} templates={templates} tr={tr} onSaved={() => { refresh(); setEditing(null); }} onCancel={() => setEditing(null)} />
       )}
 
-      {!editing && (
-        <button className="btn-primary" style={{ marginTop: 12 }} onClick={() => setEditing({})}>
-          {g.addGoal}
-        </button>
-      )}
+      {!editing && <Button className="h-12 self-start px-6" onPress={() => setEditing({})}>{g.addGoal}</Button>}
+      </div>
     </div>
   );
 }
@@ -336,33 +330,32 @@ function GoalSuggestions({ athlete, goals, tr, lang, onUse }) {
     };
   };
 
-  if (!suggestions.length) return <section className="card goal-sug"><h3>{S.title}</h3><p className="muted">{S.none}</p></section>;
+  if (!suggestions.length) return <Box title={S.title}><p className="text-muted-foreground">{S.none}</p></Box>;
   return (
-    <section className="card goal-sug">
-      <h3>{S.title}</h3>
-      <p className="muted">{fill(S.lead, { p: Math.round(p * 100) })}</p>
-      <ul>
+    <Box title={S.title}>
+      <p className="text-sm text-muted-foreground">{fill(S.lead, { p: Math.round(p * 100) })}</p>
+      <ul className="flex list-none flex-col">
         {shown.map((x) => {
           const w = words(x);
           return (
-            <li key={idOf(x)}>
-              <span className={`badge ${x.type === "process" ? "blue" : "lime"}`}>{g.types[x.type]}</span>
-              <b>{w.name}</b>
-              <p className="goal-sug-line">{fill(S.fromTo, { base: w.v.base, target: w.v.target, unit: w.metricLabel, due: date(x.due) })}{x.chance != null && ` · ${fill(S.chance, w.v)}`}</p>
-              <p className="muted">{w.relevant}</p>
-              <div className="btn-row">
-                <button className="btn-primary small" onClick={() => onUse({
+            <li key={idOf(x)} className="flex flex-col gap-2 border-b border-border py-4 first:pt-0 last:border-b-0 last:pb-0">
+              <Badge tone={x.type === "process" ? "blue" : "dark"} className="self-start">{g.types[x.type]}</Badge>
+              <b className="text-base">{w.name}</b>
+              <p className="text-sm">{fill(S.fromTo, { base: w.v.base, target: w.v.target, unit: w.metricLabel, due: date(x.due) })}{x.chance != null && ` · ${fill(S.chance, w.v)}`}</p>
+              <p className="text-sm text-muted-foreground">{w.relevant}</p>
+              <div className="flex flex-wrap gap-3">
+                <Button className="h-11 px-5" onPress={() => onUse({
                   athleteId: athlete.id, name: w.name, type: x.type, specific: w.specific, metricLabel: w.metricLabel,
                   baseline: fmt(x.kind, x.baseline), target: fmt(x.kind, x.target), achievable: w.achievable, relevant: w.relevant, dueDate: x.due,
                   metric: x.metric, suggested: { at: today, p, chance: x.chance },
-                })}>{S.use}</button>
-                <button className="btn-ghost small" onClick={() => setHidden([...hidden, idOf(x)])}>{S.notNow}</button>
+                })}>{S.use}</Button>
+                <Button variant="outline" className="h-11 px-4" onPress={() => setHidden([...hidden, idOf(x)])}>{S.notNow}</Button>
               </div>
             </li>
           );
         })}
       </ul>
-      <p className="st-note">{S.how}</p>
-    </section>
+      <p className="text-xs text-muted-foreground">{S.how}</p>
+    </Box>
   );
 }

@@ -32,6 +32,10 @@
 @source "./SessionOverview.jsx";
 @source "./MatchViews.jsx";
 @source "./EndVideo.jsx";
+@source "./ArcherSelect.jsx";
+@source "./screens/SessionLogger.jsx";
+@source "./screens/RubricAssessment.jsx";
+@source "./screens/GoalsTracker.jsx";
 @source "./TuningViews.jsx";
 @source "./App.jsx";
 

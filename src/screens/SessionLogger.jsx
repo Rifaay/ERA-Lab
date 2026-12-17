@@ -11,7 +11,8 @@ import Scorecard from "./Scorecard";
 import { scorecardFile, saveHtmlFile } from "../scorecardFile";
 import { OverviewScreen, makePdf } from "../SessionOverview";
 import useWide from "../useWide";
-import { MenuProvider, MenuButton, Menu, MenuItem } from "@ariakit/react";
+import { Button } from "@/components/ui/button";
+import { Actions, Item, Box, Figure } from "../components/parts";
 import EndVideo from "../EndVideo";
 import { localize } from "../digits";
 import { configured, signedIn } from "../sync";
@@ -61,42 +62,45 @@ export default function SessionLogger({ lang, tr, selectedId }) {
   if (viewing && !wide) return <OverviewScreen s={viewing} tr={tr} lang={lang} onClosed={() => setViewing(null)} />;
   const list = (
     <div className="screen">
-      <h2>{s.title}</h2>
+      <div className="flex flex-col gap-6 !max-w-[1280px]">
+      <h2 className="mb-0">{s.title}</h2>
 
-      {sessions.length === 0 && <div className="card"><p className="muted">{s.noSessions}</p></div>}
+      {sessions.length === 0 && <Box><p className="text-muted-foreground">{s.noSessions}</p></Box>}
       {sessions.length > 0 && (
         <>
-          <h3 style={{ color: "var(--txm)", marginBottom: 8, marginTop: 4 }}>{s.history}</h3>
+          <h3 className="mb-0 text-muted-foreground">{s.history}</h3>
+          <div className="flex flex-col gap-4">
           {sessions.map((sess) => (
             <SwipeRow key={sess.id} className="swipe-card" label={tr.results.del} onDelete={async () => { if (!window.confirm(s.confirmDel)) return false; await handleDelete(sess.id); }}>
-            <div className="card sess-card">
-              <div className="sess-row">
-                <button type="button" className="sess-open" disabled={!sess.range} onClick={() => sess.range && setViewing(sess.range)}>
-                  <span className="sess-main">
-                    <b>{sess.date}</b>
-                    <small>{[s.types[TYPES.indexOf(sess.type)] ?? sess.type, sess.duration && `${sess.duration} ${tr.common.min}`, sess.arrows && `${sess.arrows} ${tr.range.arrowsWord}`].filter(Boolean).join(" · ")}{sess.ramadan && <Icon name="moon" size={13} label={tr.session.ramadan} />}</small>
+            <div className="flex flex-col gap-3 rounded-xl border border-border bg-background p-4">
+              <div className="flex items-center gap-2">
+                <Button variant="ghost" className="h-auto min-h-14 flex-1 justify-between gap-3 whitespace-normal px-2 py-1 text-start" isDisabled={!sess.range} onPress={() => sess.range && setViewing(sess.range)}>
+                  <span className="flex min-w-0 flex-col">
+                    <b className="text-base">{sess.date}</b>
+                    <small className="text-muted-foreground">{[s.types[TYPES.indexOf(sess.type)] ?? sess.type, sess.duration && `${sess.duration} ${tr.common.min}`, sess.arrows && `${sess.arrows} ${tr.range.arrowsWord}`].filter(Boolean).join(" · ")}{sess.ramadan && <Icon name="moon" size={13} />}</small>
                   </span>
-                  {sess.score && <span className="sess-score" dir="ltr">{sess.score}{sess.outOf ? <small>/{sess.outOf}</small> : null}</span>}
-                  {sess.range && <Icon name={lang === "ar" ? "prev" : "next"} size={18} />}
-                </button>
-                <MenuProvider placement={lang === "ar" ? "bottom-start" : "bottom-end"}>
-                  <MenuButton className="sess-more" aria-label={tr.range.ov.more}><Icon name="more" size={20} /></MenuButton>
-                  <Menu className="menu" gutter={4} portal>
-                    {sess.range && <MenuItem className="menu-item" hideOnClick onClick={() => setVideos(videos === sess.id ? null : sess.id)}><Icon name="clip" size={18} />{tr.clips.endVideo}</MenuItem>}
-                    {sess.range && <MenuItem className="menu-item" hideOnClick onClick={() => makePdf(sess.range, tr, lang)}><Icon name="download" size={18} />{tr.range.pdf}</MenuItem>}
-                    {sess.range && !PHONE && <MenuItem className="menu-item" hideOnClick onClick={() => downloadScorecard(sess.range)}><Icon name="file" size={18} />{tr.range.file}</MenuItem>}
-                    <MenuItem className="menu-item danger" hideOnClick onClick={() => handleDelete(sess.id)}><Icon name="trash" size={18} />{tr.results.del}</MenuItem>
-                  </Menu>
-                </MenuProvider>
+                  <span className="flex items-center gap-2">
+                    {sess.score && <Figure className="text-2xl" dir="ltr" data-latin>{sess.score}{sess.outOf ? <small className="text-sm font-semibold text-muted-foreground">/{sess.outOf}</small> : null}</Figure>}
+                    {sess.range && <Icon name={lang === "ar" ? "prev" : "next"} size={18} />}
+                  </span>
+                </Button>
+                <Actions label={tr.range.ov.more}>
+                  {sess.range && <Item onAction={() => setVideos(videos === sess.id ? null : sess.id)}><Icon name="clip" size={18} />{tr.clips.endVideo}</Item>}
+                  {sess.range && <Item onAction={() => makePdf(sess.range, tr, lang)}><Icon name="download" size={18} />{tr.range.pdf}</Item>}
+                  {sess.range && !PHONE && <Item onAction={() => downloadScorecard(sess.range)}><Icon name="file" size={18} />{tr.range.file}</Item>}
+                  <Item danger onAction={() => handleDelete(sess.id)}><Icon name="trash" size={18} />{tr.results.del}</Item>
+                </Actions>
               </div>
               {sess.test && <TuningVerdict tr={tr} s={sess.test} />}
-              {sess.notes && <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>{sess.notes}</p>}
+              {sess.notes && <p className="text-sm text-muted-foreground">{sess.notes}</p>}
               {videos === sess.id && sess.range.ends.filter((e) => e.arrows.length).map((e) => <EndVideo key={e.end} tr={tr} athlete={athlete} sessionId={sess.range.session_id} end={e.end} />)}
             </div>
             </SwipeRow>
           ))}
+          </div>
         </>
       )}
+      </div>
     </div>
   );
   return wide && viewing

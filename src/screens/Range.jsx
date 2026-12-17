@@ -181,7 +181,7 @@ export default function Range({ tr, lang, selectedId }) {
           <Box>
             {!archer && <Group label={r.who}><Who label={r.who} selectedId={selectedId} onPick={setSelectedId} /></Group>}
             {!setup.tuning && (
-              <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[setup.match ? "match" : "session"]} onSelectionChange={(k) => set("match", [...k][0] === "match")} aria-label={tr.match.mode} spacing={1} className="w-full rounded-xl bg-muted p-1">
+              <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[setup.match ? "match" : "session"]} onSelectionChange={(k) => set("match", [...k][0] === "match")} aria-label={tr.match.mode} spacing={1} className="w-full rounded-xl bg-muted p-1.5">
                 {[["session", tr.match.session], ["match", tr.match.match]].map(([k, label]) => <ToggleGroupItem key={k} id={k} className="h-11 flex-1 font-semibold data-selected:!bg-black data-selected:!text-white">{label}</ToggleGroupItem>)}
               </ToggleGroup>
             )}
