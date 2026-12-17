@@ -4,6 +4,8 @@ import { getReviews, saveReview } from "./storage";
 import { hasClipStore, listClips } from "./clipStore";
 import { quickReview, endShot } from "./clips";
 import Icon from "./icons";
+import { Button } from "@/components/ui/button";
+import { Tick } from "./components/parts";
 
 
 // Coach: link one end to the clip that shows it, while the end is being shot or any time after. Clips live on this
@@ -32,20 +34,19 @@ export default function EndVideo({ tr, athlete, sessionId, end }) {
 
   return (
     <div className="end-video">
-      <button type="button" className={`btn-ghost small ${linked.length ? "active" : ""}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Button variant="outline" className={`h-11 px-3 [.live-end-card_&]:w-11 [.live-end-card_&]:gap-0 [.live-end-card_&]:border-0 [.live-end-card_&]:px-0 [.live-end-card_&]:text-[0px] ${linked.length ? "border-black font-semibold" : ""}`} aria-expanded={open} onPress={() => setOpen(!open)}>
         <Icon name="clip" size={16} />{linked.length ? fill(c.endVideoLinked, { end, n: linked.length }) : c.endVideo}
-      </button>
+      </Button>
       {open && (
         <div className="end-video-list" role="group" aria-label={fill(c.endVideoPick, { end })}>
           <p className="muted">{fill(c.endVideoPick, { end })}</p>
           {clips == null ? <p className="muted">{c.loading}</p>
             : !clips.length ? <p className="muted">{fill(c.endVideoNone, { name: athlete.name })}</p>
             : clips.map((x) => (
-              <label key={x.id} className="pz-check">
-                <input type="checkbox" checked={isOn(x.id)} onChange={(e) => link(x, e.target.checked)} />
+              <Tick key={x.id} checked={isOn(x.id)} onChange={(e) => link(x, e.target.checked)}>
                 <span dir="ltr">{new Date(x.recordedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
-                {x.durationS ? <small className="muted">{Math.round(x.durationS)} s</small> : null}
-              </label>
+                {x.durationS ? <small className="text-muted-foreground">{Math.round(x.durationS)} s</small> : null}
+              </Tick>
             ))}
         </div>
       )}

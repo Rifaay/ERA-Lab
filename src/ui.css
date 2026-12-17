@@ -26,6 +26,13 @@
 @source "./screens/PlanSend.jsx";
 @source "./screens/Clips.jsx";
 @source "./QuickTag.jsx";
+@source "./RangePickers.jsx";
+@source "./screens/Range.jsx";
+@source "./screens/Live.jsx";
+@source "./SessionOverview.jsx";
+@source "./MatchViews.jsx";
+@source "./EndVideo.jsx";
+@source "./TuningViews.jsx";
 @source "./App.jsx";
 
 @theme inline {

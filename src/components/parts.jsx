@@ -38,3 +38,18 @@ export function Tick({ children, ...props }) {
 export function Chip({ className = "", ...props }) {
   return <ToggleButton data-slot="button" className={`inline-flex h-11 items-center gap-1.5 rounded-full border border-input px-4 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-selected:border-black data-selected:bg-black data-selected:text-white ${className}`} {...props} />;
 }
+
+// A label over a group of buttons (the pickers are not one input, so it is not a <label>).
+export function Group({ label, children, className = "" }) {
+  return <div className={`flex min-w-0 flex-col gap-2 ${className}`}><span className="text-sm font-semibold">{label}</span>{children}</div>;
+}
+
+// A section that opens and closes: the browser's own <details>, dressed like a Box.
+export function Fold({ title, children }) {
+  return (
+    <details className="group rounded-xl border border-border bg-background px-5">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 text-lg font-bold [&::-webkit-details-marker]:hidden">{title}<span aria-hidden="true" className="text-xl transition-transform group-open:rotate-180">⌄</span></summary>
+      <div className="flex flex-col gap-4 pb-5">{children}</div>
+    </details>
+  );
+}

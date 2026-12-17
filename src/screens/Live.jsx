@@ -18,6 +18,8 @@ import useChat from "../useChat";
 import useWide from "../useWide";
 import { FindPeople, SentRequest } from "../PeopleViews";
 import { requestLink, problem } from "../people";
+import { Button } from "@/components/ui/button";
+import { Box, Figure } from "../components/parts";
 
 // A score that changes counts up to its new value (300 ms) instead of jumping; under "reduce motion" it just changes.
 const still = () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -83,14 +85,14 @@ export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
   }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Range home: plotting for an archer comes first, then who is shooting on their own phone.
-  const plot = <button className="btn-primary wide-btn range-plot" onClick={onPlot}><Icon name="target" size={22} />{l.plot}</button>;
+  const plot = <Button className="h-14 w-full gap-2 text-lg font-bold" onPress={onPlot}><Icon name="target" size={22} />{l.plot}</Button>;
   if (!on) return (
     <div className="screen">
-      <div className="live-home">
-        <h2>{l.home}</h2>
+      <div className="flex flex-col gap-6 !max-w-[1280px]">
+        <h2 className="mb-0">{l.home}</h2>
         {plot}
-        <h3 className="live-sub">{l.title}</h3>
-        <div className="card"><p>{configured ? l.signIn : l.noCloud}</p></div>
+        <h3 className="mb-0">{l.title}</h3>
+        <Box><p>{configured ? l.signIn : l.noCloud}</p></Box>
       </div>
     </div>
   );
@@ -103,27 +105,28 @@ export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
   const mini = ({ athlete, session: s, updated }) => {
     const sum = summary(s), cur = s.ends[s.ends.length - 1], done = !!s.end_ms;
     return (
-      <button key={s.session_id} type="button" className={`card live-mini ${done ? "done" : ""} ${s.session_id === open ? "current" : ""}`} onClick={() => setOpen(s.session_id)} aria-label={`${athlete.name}: ${sum.total} / ${sum.outOf}`}>
-        <span className="live-mini-head"><b>{athlete.name}</b>{!done && <span className="live-dot" />}</span>
-        <span className="live-mini-total" dir="ltr"><CountUp value={sum.total} /><small> / {sum.outOf}</small></span>
-        <span className="muted">{done ? l.finishedAt.replace("{t}", new Date(s.end_ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) : `${l.end.replace("{n}", cur.end)}${cur.warmup ? ` · ${tr.range.warm}` : ""} · ${ago(updated, l)}`}</span>
+      <Button key={s.session_id} variant="outline" className={`h-auto w-full flex-col items-start gap-1.5 whitespace-normal rounded-xl p-4 text-start ${done ? "opacity-75" : ""} ${s.session_id === open ? "!border-primary bg-accent" : ""}`} onPress={() => setOpen(s.session_id)} aria-label={`${athlete.name}: ${sum.total} / ${sum.outOf}`}>
+        <span className="flex w-full items-center gap-2"><b className="min-w-0 flex-1 truncate text-lg">{athlete.name}</b>{!done && <span className="live-dot" />}</span>
+        <Figure className="text-4xl leading-none" dir="ltr" data-latin><CountUp value={sum.total} /><small className="text-xl font-semibold text-muted-foreground"> / {sum.outOf}</small></Figure>
+        <span className="text-xs text-muted-foreground">{done ? l.finishedAt.replace("{t}", new Date(s.end_ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) : `${l.end.replace("{n}", cur.end)}${cur.warmup ? ` · ${tr.range.warm}` : ""} · ${ago(updated, l)}`}</span>
         {s.tuning && <span className="tn-tag">{tr.tuning.title}</span>}
         {s.match && <span className="tn-tag" dir="ltr">{tr.match.match} {points(s).me}–{points(s).them}</span>}
         {!done && <EndStrip scores={cur.arrows.map((a) => a.score)} />}
-      </button>
+      </Button>
     );
   };
+  const grid = (list) => <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>{list.map(mini)}</div>;
   const board = (
     <div className="screen">
-      <div className="live-home">
-        <h2>{l.home}</h2>
+      <div className="flex flex-col gap-6 !max-w-[1280px]">
+        <h2 className="mb-0">{l.home}</h2>
         {plot}
-        <h3 className="live-sub">{shooting.length ? l.shootingN.replace("{n}", shooting.length) : l.title}</h3>
-        {state === "offline" && <p className="error-msg" role="status">{l.offline}</p>}
-        {!linked.length && <div className="card"><p>{l.none}</p><p className="muted">{l.how}</p></div>}
-        {linked.length > 0 && !shooting.length && state !== "loading" && <div className="card"><p>{l.quiet.replace("{n}", linked.length)}</p><p className="muted">{l.quietSub}</p></div>}
-        {shooting.length > 0 && <div className="live-grid">{shooting.map(mini)}</div>}
-        {finished.length > 0 && <><h3 className="live-sub">{l.finished}</h3><div className="live-grid">{finished.map(mini)}</div></>}
+        <h3 className="mb-0">{shooting.length ? l.shootingN.replace("{n}", shooting.length) : l.title}</h3>
+        {state === "offline" && <p className="font-semibold text-destructive" role="status">{l.offline}</p>}
+        {!linked.length && <Box><p>{l.none}</p><p className="text-sm text-muted-foreground">{l.how}</p></Box>}
+        {linked.length > 0 && !shooting.length && state !== "loading" && <Box><p>{l.quiet.replace("{n}", linked.length)}</p><p className="text-sm text-muted-foreground">{l.quietSub}</p></Box>}
+        {shooting.length > 0 && grid(shooting)}
+        {finished.length > 0 && <><h3 className="mb-0">{l.finished}</h3>{grid(finished)}</>}
       </div>
     </div>
   );
@@ -161,9 +164,10 @@ function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, 
   return (
     <div className={`screen ${dock ? "live-dock" : ""}`}>
       <div className="live-main">
-      <div className="backbar">{!split && <button className="btn-ghost small" onClick={onBack}><Icon name="prev" size={16} />{l.back}</button>}{!live && <PdfButton s={s} tr={tr} lang={lang} className="btn-primary small" />}{live && !dock && <button className="btn-ghost small" onClick={() => setChatOpen(true)}><Icon name="message" size={16} />{l.chat}{chat.unread > 0 && <b className="badge-dot">{chat.unread}</b>}</button>}</div>
+      <div className="flex flex-col gap-6 !max-w-[1280px]">
+      <div className="flex flex-wrap items-center gap-3">{!split && <Button variant="ghost" className="h-11 px-2" onPress={onBack}><Icon name="prev" size={16} />{l.back}</Button>}{!live && <PdfButton s={s} tr={tr} lang={lang} />}{live && !dock && <Button variant="outline" className="h-11 px-4" onPress={() => setChatOpen(true)}><Icon name="message" size={16} />{l.chat}{chat.unread > 0 && <b className="badge-dot">{chat.unread}</b>}</Button>}</div>
       {!live && <SessionOverview s={s} tr={tr} lang={lang} />}
-      {live && <article className="card live-card">
+      {live && <article className="live-card flex flex-col gap-4 rounded-xl border border-border bg-background p-5">
         <header><b>{athlete.name}</b>{live && <span className="live-dot" />}{live ? ago(updated, l) : l.finishedShort}</header>
         <div className="live-body">
           <Face s={s} />
@@ -173,18 +177,19 @@ function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, 
           </div>
         </div>
       </article>}
-      {live && s.tuning && <div className="card"><TuningVerdict tr={tr} s={s} /></div>}
+      {live && s.tuning && <Box><TuningVerdict tr={tr} s={s} /></Box>}
       {live && s.match && <MatchResult tr={tr} s={s} />}
       {(live || !s.tuning) && (all ? ends : ends.slice(0, 4)).map((e, i) => (
-        <div key={e.end} className="card live-end-card">
+        <div key={e.end} className="live-end-card rounded-xl border border-border bg-background px-4 py-2">
           <div className={`live-end ${i ? "past" : ""}`}><span>{l.end.replace("{n}", e.end)}{e.warmup && ` · ${tr.range.warm}`}</span>{e.warmup !== "bale" && <EndStrip scores={e.arrows.map((a) => a.score)} />}<b dir="ltr">{e.warmup ? shotCount(e) : endTotal(e)}</b></div>
           {!s.tuning && <EndVideo tr={tr} athlete={athlete} sessionId={s.session_id} end={e.end} />}
         </div>
       ))}
-      {ends.length > 4 && <button className="link-btn live-all" onClick={() => setAll(!all)}>{all ? l.showFewer : l.showAll.replace("{n}", ends.length)}</button>}
-      <button className="link-btn live-stop" disabled={busy} onClick={stop}>{live ? l.endSession : l.removeSession}</button>
-      {err && <p className="error-msg" role="alert">{err}</p>}
+      {ends.length > 4 && <Button variant="ghost" className="h-11 self-center px-4 text-primary" onPress={() => setAll(!all)}>{all ? l.showFewer : l.showAll.replace("{n}", ends.length)}</Button>}
+      <Button variant="destructive" className="h-11 self-start px-4" isDisabled={busy} onPress={stop}>{live ? l.endSession : l.removeSession}</Button>
+      {err && <p className="font-semibold text-destructive" role="alert">{err}</p>}
       {chatOpen && !dock && <ChatSheet lang={lang} tr={tr} me="coach" name={athlete.name} chat={chat} presets={l.notePresets} onClose={() => setChatOpen(false)} />}
+      </div>
       </div>
       {dock && <ChatSheet inline tr={tr} me="coach" name={athlete.name} chat={chat} presets={l.notePresets} />}
     </div>
@@ -214,32 +219,33 @@ export function ArcherLink({ tr, athlete, onChange }) {
   };
   const message = link && `${l.shareText.replace("{name}", athlete.name).replace("{code}", link.code)}\n${inviteUrl(link.code)}`;
   const run = async (fn) => { setBusy(true); setErr(""); try { await fn(); } catch (e) { setErr(navigator.onLine === false || e instanceof TypeError ? tr.sync.offline : e.message); } setBusy(false); setTick((n) => n + 1); onChange?.(); };
+  const sm = "text-sm text-muted-foreground";
+  const mini = "inline-flex h-11 items-center rounded-lg border border-border bg-background px-4 text-sm font-medium";
   return (
-    <div className="card link-card">
-      <div className="card-title">{l.linkTitle}</div>
-      {!on ? <p className="muted">{l.signIn}</p>
-        : !canInvite(athlete) ? <p className="muted">{l.minor}</p>
+    <Box title={l.linkTitle}>
+      {!on ? <p className={sm}>{l.signIn}</p>
+        : !canInvite(athlete) ? <p className={sm}>{l.minor}</p>
         : link?.claimed_by ? <>
-            <p className="acct-ok">✓ {l.linked.replace("{name}", athlete.name)}</p>
-            <button className="btn-ghost small danger" disabled={busy} onClick={() => window.confirm(l.confirmUnlink.replace("{name}", athlete.name)) && run(() => unlink(athlete.id))}>{l.unlink}</button>
+            <p className="font-semibold text-primary">✓ {l.linked.replace("{name}", athlete.name)}</p>
+            <Button variant="destructive" className="h-11 self-start px-4" isDisabled={busy} onPress={() => window.confirm(l.confirmUnlink.replace("{name}", athlete.name)) && run(() => unlink(athlete.id))}>{l.unlink}</Button>
           </>
         : link && !expired ? <>
-            <p className="muted">{l.codeIntro.replace("{name}", athlete.name)}</p>
+            <p className={sm}>{l.codeIntro.replace("{name}", athlete.name)}</p>
             <img className="invite-qr" src={qrImage(inviteUrl(link.code))} alt={l.qrAlt} width="200" height="200" />
-            <button className="btn-primary" disabled={busy} onClick={() => share(link.code)}>{l.share}</button>
-            <div className="btn-row">
-              <a className="btn-ghost small" href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer">{l.whatsapp}</a>
-              <a className="btn-ghost small" href={mailUrl(l.mailSubject, message)}>{l.email}</a>
+            <Button className="h-12" isDisabled={busy} onPress={() => share(link.code)}>{l.share}</Button>
+            <div className="flex flex-wrap gap-3">
+              <a className={mini} href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer">{l.whatsapp}</a>
+              <a className={mini} href={mailUrl(l.mailSubject, message)}>{l.email}</a>
             </div>
-            {msg && <p className="success-msg" role="status">{msg}</p>}
-            <p className="muted">{l.orCode}</p>
+            {msg && <p className="font-semibold text-primary" role="status">{msg}</p>}
+            <p className={sm}>{l.orCode}</p>
             <p className="invite-code" dir="ltr">{link.code.slice(0, 4)} {link.code.slice(4)}</p>
-            <p className="muted">{l.expires.replace("{date}", new Date(link.expires_at).toLocaleDateString())}</p>
-            <button className="btn-ghost small" disabled={busy} onClick={() => run(() => createInvite(athlete))}>{l.newCode}</button>
+            <p className={sm}>{l.expires.replace("{date}", new Date(link.expires_at).toLocaleDateString())}</p>
+            <Button variant="outline" className="h-11 self-start px-4" isDisabled={busy} onPress={() => run(() => createInvite(athlete))}>{l.newCode}</Button>
           </>
         : <>
-            <p className="muted">{l.inviteIntro.replace("{name}", athlete.name)}</p>
-            <button className="btn-primary small" disabled={busy} onClick={() => run(() => createInvite(athlete))}>{l.invite}</button>
+            <p className={sm}>{l.inviteIntro.replace("{name}", athlete.name)}</p>
+            <Button className="h-11 self-start px-4" isDisabled={busy} onPress={() => run(() => createInvite(athlete))}>{l.invite}</Button>
           </>}
       {on && canInvite(athlete) && !link?.claimed_by && <>
         <FindPeople tr={tr} label={tr.people.findArcher} busy={busy} onPick={async (u) => {
@@ -247,10 +253,10 @@ export function ArcherLink({ tr, athlete, onChange }) {
           try { await requestLink(u, athlete.id, athlete.name); setAsked(tr.people.sentTo.replace("{name}", u)); } catch (x) { setErr(problem(x, tr.people)); }
           setBusy(false);
         }} />
-        {asked && <p className="success-msg" role="status">{asked}</p>}
+        {asked && <p className="font-semibold text-primary" role="status">{asked}</p>}
         <SentRequest tr={tr} athleteId={athlete.id} tick={asked} />
       </>}
-      {err && <p className="error-msg" role="alert">{err}</p>}
-    </div>
+      {err && <p className="font-semibold text-destructive" role="alert">{err}</p>}
+    </Box>
   );
 }

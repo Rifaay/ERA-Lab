@@ -33,6 +33,9 @@ import useChat from "../useChat";
 import { userId } from "../sync";
 import { Scale, Choice, FaceMark, Who, Pick } from "../RangePickers";
 import { Target } from "../TargetInput";
+import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Box, Chip, Field, Fold, Group, Input, Select, Textarea, Tick } from "../components/parts";
 
 // Stored values, like TYPES and WINDS in range.js.
 const WIND_DIRS = ["Head", "Tail", "From left", "From right", "Variable"];
@@ -139,29 +142,31 @@ export default function Range({ tr, lang, selectedId }) {
 
   if (live && live.athlete_id !== selectedId) return (
     <div className="screen" key={step}>
-      <div className="card">
-        <p style={{ marginBottom: 10 }}>{archer ? r.otherOnPhone : fill(r.otherAthlete, { name: live.athlete })}</p>
-        <div className="btn-row">
-          {/* The archer's app has one archer: an open session left on this phone (from before it was linked) becomes theirs */}
-          <button className="btn-primary" onClick={() => archer ? change((s) => { s.athlete_id = selectedId; s.athlete = athlete?.name || s.athlete; }) : setSelectedId(live.athlete_id)}>{archer ? r.keepMine : r.resume}</button>
-          <button className="btn-ghost danger" onClick={discard}>{r.discard}</button>
-        </div>
+      <div className="flex flex-col gap-6">
+        <Box>
+          <p>{archer ? r.otherOnPhone : fill(r.otherAthlete, { name: live.athlete })}</p>
+          <div className="flex flex-wrap gap-3">
+            {/* The archer's app has one archer: an open session left on this phone (from before it was linked) becomes theirs */}
+            <Button className="h-11 px-4" onPress={() => archer ? change((s) => { s.athlete_id = selectedId; s.athlete = athlete?.name || s.athlete; }) : setSelectedId(live.athlete_id)}>{archer ? r.keepMine : r.resume}</Button>
+            <Button variant="destructive" className="h-11 px-4" onPress={discard}>{r.discard}</Button>
+          </div>
+        </Box>
       </div>
     </div>
   );
   if (!athlete) return archer ? (
     <div className="screen" key={step}><div className="no-athlete"><div className="no-athlete-icon"><Icon name="target" size={56} /></div><div className="no-athlete-text">{r.noAthlete}</div></div></div>
   ) : (
-    <div className="screen" key={step}><h2>{r.newSessionTitle}</h2><label className="rg-who-label">{r.who}</label><Who label={r.who} selectedId="" onPick={setSelectedId} />{!getAthletes().length && <p className="muted">{r.noAthlete}</p>}</div>
+    <div className="screen" key={step}><div className="flex flex-col gap-6"><h2 className="mb-0">{r.newSessionTitle}</h2><Box><Group label={r.who}><Who label={r.who} selectedId="" onPick={setSelectedId} /></Group>{!getAthletes().length && <p className="text-muted-foreground">{r.noAthlete}</p>}</Box></div></div>
   );
 
   const LABEL = (k) => ({ pattern: r.pattern, details: r.detailsShort, more: r.moreShort, chat: tr.live.chat })[k];
   const stepIndex = { setup: 0, range: 1, review: 2, done: 2 }[step];
   const header = (
     <>
-      <h2>{r.title}</h2>
-      <ol className="rg-steps">
-        {r.steps.map((label, i) => <li key={label} className={i === stepIndex ? "on" : i < stepIndex ? "done" : ""} aria-current={i === stepIndex ? "step" : undefined}>{i + 1} · {label}</li>)}
+      <h2 className="mb-0">{r.title}</h2>
+      <ol className="grid list-none grid-cols-3 gap-2">
+        {r.steps.map((label, i) => <li key={label} className={`rounded-lg px-1 py-3 text-center text-sm font-semibold ${i === stepIndex ? "bg-black text-white" : i < stepIndex ? "bg-muted" : "border border-border text-muted-foreground"}`} aria-current={i === stepIndex ? "step" : undefined}>{i + 1} · {label}</li>)}
       </ol>
     </>
   );
@@ -169,80 +174,71 @@ export default function Range({ tr, lang, selectedId }) {
   const last = getRange().setups?.[selectedId], same = !!last && ["distance", "face", "perEnd", "type"].every((k) => last[k] === setup[k]);
   if (step === "setup") return (
     <div className="screen rg-setup-screen" key={step}>
+      <div className="flex flex-col gap-6 !max-w-[1280px]">
       {header}
-      {!archer && <div className="rg-who-wrap"><label className="rg-who-label">{r.who}</label><Who label={r.who} selectedId={selectedId} onPick={setSelectedId} /></div>}
-      {!setup.tuning && (
-        <div className="seg rg-mode" role="radiogroup" aria-label={tr.match.mode}>
-          {[[false, tr.match.session], [true, tr.match.match]].map(([k, label]) => <button key={label} type="button" role="radio" aria-checked={Boolean(setup.match) === k} className={Boolean(setup.match) === k ? "active" : ""} onClick={() => set("match", k)}>{label}</button>)}
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-6">
+          <Box>
+            {!archer && <Group label={r.who}><Who label={r.who} selectedId={selectedId} onPick={setSelectedId} /></Group>}
+            {!setup.tuning && (
+              <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[setup.match ? "match" : "session"]} onSelectionChange={(k) => set("match", [...k][0] === "match")} aria-label={tr.match.mode} spacing={1} className="w-full rounded-xl bg-muted p-1">
+                {[["session", tr.match.session], ["match", tr.match.match]].map(([k, label]) => <ToggleGroupItem key={k} id={k} className="h-11 flex-1 font-semibold data-selected:!bg-black data-selected:!text-white">{label}</ToggleGroupItem>)}
+              </ToggleGroup>
+            )}
+            <Group label={r.distance}><Pick values={["18", "30", "50", "70", "90"]} value={setup.distance} onChange={(v) => set("distance", v)} max={150} other={r.other} /></Group>
+            <Group label={r.face}><Choice stacked values={FACES} names={FACES.map((f) => r.faces[f])} labels={FACES.map((f) => <><FaceMark face={f} /><small>{r.faceShort[f]}</small></>)} value={setup.face} onChange={(v) => v && set("face", v)} /></Group>
+            {!(setup.match && !setup.tuning) && <Group label={r.perEnd}><Pick values={["3", "6"]} value={setup.perEnd} onChange={(v) => set("perEnd", v)} max={24} other={r.other} /></Group>}
+          </Box>
+          <Fold title={r.more}>
+            <Group label={r.type}><Choice values={TYPES} labels={tr.session.types} value={setup.type} onChange={(v) => v && set("type", v)} /></Group>
+            <p className="text-sm text-muted-foreground">{r.remembered}</p>
+            <Group label={r.wind}><Choice values={WINDS} labels={r.winds} value={setup.wind} onChange={(v) => set("wind", v)} /></Group>
+            <Group label={r.windFrom}><Choice values={WIND_DIRS} labels={r.windDirs} value={setup.windFrom} onChange={(v) => set("windFrom", v)} /></Group>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Field label={r.temp}><Input inputMode="decimal" value={setup.temp} onChange={(e) => set("temp", e.target.value)} /></Field>
+              <Field label={r.light}><Select value={setup.light} onChange={(e) => set("light", e.target.value)}>{LIGHTS.map((l, i) => <option key={l} value={l}>{r.lights[i]}</option>)}</Select></Field>
+              <Field label={r.place}><Input value={setup.place} onChange={(e) => set("place", e.target.value)} /></Field>
+            </div>
+          </Fold>
         </div>
-      )}
-      <div className="card">
-        <div className="form rg-setup">
-          <div><label>{r.distance}</label><Pick values={["18", "30", "50", "70", "90"]} value={setup.distance} onChange={(v) => set("distance", v)} max={150} other={r.other} /></div>
-          <div><label>{r.face}</label><Choice className="rg-faces" values={FACES} names={FACES.map((f) => r.faces[f])} labels={FACES.map((f) => <><FaceMark face={f} /><small>{r.faceShort[f]}</small></>)} value={setup.face} onChange={(v) => v && set("face", v)} /></div>
-          {!(setup.match && !setup.tuning) && <div><label>{r.perEnd}</label><Pick values={["3", "6"]} value={setup.perEnd} onChange={(v) => set("perEnd", v)} max={24} other={r.other} /></div>}
+        <div className="flex min-w-0 flex-col gap-6">
+          {setup.match && !setup.tuning ? <MatchSetup tr={tr} athlete={athlete} setup={setup} set={set} /> : <TuningSetup tr={tr} setup={setup} set={set} athlete={athlete} />}
+          <Fold title={r.checkIn}>
+            {["readiness", "confidence", "focus", "energy"].map((k) => <Group key={k} label={r[k]}><Scale n={10} value={setup[k]} onChange={(v) => set(k, v)} /></Group>)}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label={r.sleep}><Input inputMode="decimal" value={setup.sleep} onChange={(e) => set("sleep", e.target.value)} /></Field>
+              <Field label={r.goal}><Input value={setup.goal} onChange={(e) => set("goal", e.target.value)} placeholder={r.goalPh} /></Field>
+            </div>
+          </Fold>
+          <Fold title={tr.equip.summary}><EquipmentView tr={tr} lang={lang} athleteId={athlete.id} /></Fold>
         </div>
       </div>
 
-      {setup.match && !setup.tuning ? <MatchSetup tr={tr} athlete={athlete} setup={setup} set={set} /> : <TuningSetup tr={tr} setup={setup} set={set} athlete={athlete} />}
-
-      <details className="card rg-fold">
-        <summary>{r.checkIn}</summary>
-        <div className="form">
-          {["readiness", "confidence", "focus", "energy"].map((k) => (
-            <div key={k}><label>{r[k]}</label><Scale n={10} value={setup[k]} onChange={(v) => set(k, v)} /></div>
-          ))}
-          <div className="form-row">
-            <label>{r.sleep}<input inputMode="decimal" value={setup.sleep} onChange={(e) => set("sleep", e.target.value)} /></label>
-            <label>{r.goal}<input value={setup.goal} onChange={(e) => set("goal", e.target.value)} placeholder={r.goalPh} /></label>
-          </div>
-        </div>
-      </details>
-
-      <details className="card rg-fold">
-        <summary>{tr.equip.summary}</summary>
-        <EquipmentView tr={tr} lang={lang} athleteId={athlete.id} />
-      </details>
-
-      <details className="card rg-fold">
-        <summary>{r.more}</summary>
-        <div className="form">
-          <div><label>{r.type}</label><Choice values={TYPES} labels={tr.session.types} value={setup.type} onChange={(v) => v && set("type", v)} /></div>
-          <p>{r.remembered}</p>
-          <div><label>{r.wind}</label><Choice values={WINDS} labels={r.winds} value={setup.wind} onChange={(v) => set("wind", v)} /></div>
-          <div><label>{r.windFrom}</label><Choice values={WIND_DIRS} labels={r.windDirs} value={setup.windFrom} onChange={(v) => set("windFrom", v)} /></div>
-          <div className="form-row">
-            <label>{r.temp}<input inputMode="decimal" value={setup.temp} onChange={(e) => set("temp", e.target.value)} /></label>
-            <label>{r.light}
-              <select value={setup.light} onChange={(e) => set("light", e.target.value)}>{LIGHTS.map((l, i) => <option key={l} value={l}>{r.lights[i]}</option>)}</select>
-            </label>
-            <label>{r.place}<input value={setup.place} onChange={(e) => set("place", e.target.value)} /></label>
-          </div>
-        </div>
-      </details>
-
       <div className="rg-startbar">
         <p>{same && <b>{r.sameAsLast} · </b>}{fill(r.setupLine, { d: setup.distance, face: r.faceShort[setup.face] || setup.face, n: setup.perEnd, type: tr.session.types[TYPES.indexOf(setup.type)] || setup.type })}</p>
-        <button className="btn-primary rg-wide" onClick={start}>{setup.match && !setup.tuning ? tr.match.start : r.start}</button>
+        <Button className="h-14 w-full text-lg font-bold" onPress={start}>{setup.match && !setup.tuning ? tr.match.start : r.start}</Button>
+      </div>
       </div>
     </div>
   );
 
   if (step === "done") return (
     <div className="screen" key={step}>
+      <div className="flex flex-col gap-6 !max-w-[1280px]">
       {header}
-      <div className="card">
-        <p className="success-msg">{r.saved}</p>
-        {!savedEntry.test && <p style={{ margin: "10px 0" }}>{archer || PHONE ? r.pdfNote : r.fileNote}</p>}
-        <div className="btn-row">
+      <Box>
+        <p className="font-semibold text-primary" role="status">{r.saved}</p>
+        {!savedEntry.test && <p>{archer || PHONE ? r.pdfNote : r.fileNote}</p>}
+        <div className="flex flex-wrap gap-3">
           <PdfButton s={shotIn(savedEntry)} tr={tr} lang={lang} />
           {/* a phone opens the downloaded web file in viewers that drop its design (and print it plain): there, the PDF only */}
-          {!archer && !PHONE && <button className="btn-ghost" onClick={() => downloadScorecard(cardRef.current, shotIn(savedEntry), lang)}>{r.file}</button>}
-          <button className="btn-ghost" onClick={() => setStep("setup")}>{r.newSession}</button>
+          {!archer && !PHONE && <Button variant="outline" className="h-11 px-4" onPress={() => downloadScorecard(cardRef.current, shotIn(savedEntry), lang)}>{r.file}</Button>}
+          <Button variant="outline" className="h-11 px-4" onPress={() => setStep("setup")}>{r.newSession}</Button>
         </div>
-      </div>
+      </Box>
       <SessionOverview s={shotIn(savedEntry)} tr={tr} lang={lang} />
       <div hidden ref={cardRef}><Scorecard s={shotIn(savedEntry)} tr={tr} lang={lang} /></div>
+      </div>
     </div>
   );
 
@@ -260,40 +256,43 @@ export default function Range({ tr, lang, selectedId }) {
     const sum = summary(live);
     return (
       <div className="screen" key={step}>
+        <div className="flex flex-col gap-6 !max-w-[1280px]">
         {header}
-        {live.tuning && <div className="card"><TuningVerdict tr={tr} s={live} /></div>}
-        <div className="card">
-          <h3>{r.summary}</h3>
-          <div className="rg-total">{sum.total}<span> / {sum.outOf} · {sum.arrows} {r.arrowsWord} · {r.avg} {sum.avg == null ? "–" : sum.avg.toFixed(2)}</span></div>
-          <p>{r.tens}: {sum.tens} · {r.misses}: {sum.misses}{sum.warm > 0 && ` · ${r.warmShot}: ${sum.warm}`}
-            {sum.cx != null && places(live).length < 2 && ` · ${r.centre} ${sum.cx > 0 ? r.right : r.left} ${Math.abs(sum.cx * 100).toFixed(0)}%, ${sum.cy > 0 ? r.high : r.low} ${Math.abs(sum.cy * 100).toFixed(0)}%`}</p>
-        </div>
-        <div className="card rg-scroll">
-          <h3>{r.ends}</h3>
-          <div className="rg-ends" style={{ "--per": per }}>
-            <div className="rg-end head"><span>{r.end}</span>{Array.from({ length: per }, (_, i) => <span key={i}>{i + 1}</span>)}<span>{r.sum}</span></div>
-            {live.ends.filter((x) => shotCount(x) || x.arrows.length).map((x) => (
-              // An end is cleared, not removed: the ends after it keep their numbers, so linked clips stay right
-              <SwipeRow key={x.end} label={tr.results.del} onDelete={() => { if (live.match || !window.confirm(fill(r.confirmEnd, { n: x.end }))) return false; change((s) => { const y = s.ends.find((z) => z.end === x.end); y.arrows = []; setWarmup(y, null); }); }}>
-                <div className={`rg-end ${x.warmup ? "warm" : ""}`} title={x.warmup ? r.warm : undefined}><span>{x.end}</span>{Array.from({ length: per }, (_, i) => <span key={i}>{x.arrows[i]?.score ?? ""}</span>)}<b>{x.warmup ? `${r.warmShort} ${shotCount(x)}` : endSum(x)}</b></div>
-              </SwipeRow>
-            ))}
+        {live.tuning && <Box><TuningVerdict tr={tr} s={live} /></Box>}
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-6">
+            <Box title={r.summary}>
+              <div className="rg-total" dir="ltr">{sum.total}<span> / {sum.outOf} · {sum.arrows} {r.arrowsWord} · {r.avg} {sum.avg == null ? "–" : sum.avg.toFixed(2)}</span></div>
+              <p>{r.tens}: {sum.tens} · {r.misses}: {sum.misses}{sum.warm > 0 && ` · ${r.warmShot}: ${sum.warm}`}
+                {sum.cx != null && places(live).length < 2 && ` · ${r.centre} ${sum.cx > 0 ? r.right : r.left} ${Math.abs(sum.cx * 100).toFixed(0)}%, ${sum.cy > 0 ? r.high : r.low} ${Math.abs(sum.cy * 100).toFixed(0)}%`}</p>
+            </Box>
+            <Box title={r.ends}>
+              <div className="rg-scroll">
+              <div className="rg-ends" style={{ "--per": per }}>
+                <div className="rg-end head"><span>{r.end}</span>{Array.from({ length: per }, (_, i) => <span key={i}>{i + 1}</span>)}<span>{r.sum}</span></div>
+                {live.ends.filter((x) => shotCount(x) || x.arrows.length).map((x) => (
+                  // An end is cleared, not removed: the ends after it keep their numbers, so linked clips stay right
+                  <SwipeRow key={x.end} label={tr.results.del} onDelete={() => { if (live.match || !window.confirm(fill(r.confirmEnd, { n: x.end }))) return false; change((s) => { const y = s.ends.find((z) => z.end === x.end); y.arrows = []; setWarmup(y, null); }); }}>
+                    <div className={`rg-end ${x.warmup ? "warm" : ""}`} title={x.warmup ? r.warm : undefined}><span>{x.end}</span>{Array.from({ length: per }, (_, i) => <span key={i}>{x.arrows[i]?.score ?? ""}</span>)}<b>{x.warmup ? `${r.warmShort} ${shotCount(x)}` : endSum(x)}</b></div>
+                  </SwipeRow>
+                ))}
+              </div>
+              </div>
+              {!live.match && <p className="text-xs text-muted-foreground">{r.swipeEnd}</p>}
+            </Box>
           </div>
-          {!live.match && <p className="muted swipe-hint">{r.swipeEnd}</p>}
+          <Box title={r.after}>
+            <Group label={r.rating}><Scale n={10} value={live.post.rating ?? null} onChange={(v) => change((s) => { s.post.rating = v; })} /></Group>
+            <Group label={r.effort}><Scale n={10} value={live.post.effort ?? null} onChange={(v) => change((s) => { s.post.effort = v; })} /></Group>
+            {PULSE.map((k) => <Group key={k} label={r.pulse[k]}><Scale n={5} value={live.post[k] ?? null} onChange={(v) => change((s) => { s.post[k] = v; })} /></Group>)}
+            <Field label={r.coachNotes}><Textarea rows={3} value={live.coach_notes} onChange={(ev) => change((s) => { s.coach_notes = ev.target.value; })} /></Field>
+          </Box>
         </div>
-        <div className="card">
-          <h3>{r.after}</h3>
-          <div className="form">
-            <div><label>{r.rating}</label><Scale n={10} value={live.post.rating ?? null} onChange={(v) => change((s) => { s.post.rating = v; })} /></div>
-            <div><label>{r.effort}</label><Scale n={10} value={live.post.effort ?? null} onChange={(v) => change((s) => { s.post.effort = v; })} /></div>
-            {PULSE.map((k) => <div key={k}><label>{r.pulse[k]}</label><Scale n={5} value={live.post[k] ?? null} onChange={(v) => change((s) => { s.post[k] = v; })} /></div>)}
-            <label>{r.coachNotes}<textarea rows={3} value={live.coach_notes} onChange={(ev) => change((s) => { s.coach_notes = ev.target.value; })} /></label>
-          </div>
+        <div className="rg-session-actions grid-cols-1 sm:grid-cols-3">
+          <Button className="h-12" onPress={save} isDisabled={!sum.arrows && !sum.warm}>{r.save}</Button>
+          <Button variant="outline" className="h-12" onPress={() => setStep("range")}>{r.back}</Button>
+          <Button variant="destructive" className="h-12" onPress={discard}>{r.discard}</Button>
         </div>
-        <div className="rg-session-actions rg-review-actions">
-          <button className="btn-primary" onClick={save} disabled={!sum.arrows && !sum.warm}>{r.save}</button>
-          <button className="btn-ghost" onClick={() => setStep("range")}>{r.back}</button>
-          <button className="btn-ghost danger" onClick={discard}>{r.discard}</button>
         </div>
       </div>
     );
@@ -321,16 +320,16 @@ export default function Range({ tr, lang, selectedId }) {
           </div>
           {!live.tuning && !live.match && (
             <div className="rg-ctl">
-              <button type="button" className="chip" aria-expanded={placeOpen} disabled={view < live.ends.length - 1} onClick={() => setPlaceOpen(!placeOpen)}>{dist} {tr.common.m} · {r.faceShort[face]} <Icon name="down" size={14} /></button>
-              <label className="rg-warm"><input type="checkbox" checked={Boolean(e.warmup)} onChange={(ev) => (ev.target.checked ? setAskWarm(true) : warm(null))} />{r.warm}</label>
+              <Button variant="outline" className="h-11 px-4" aria-expanded={placeOpen} isDisabled={view < live.ends.length - 1} onPress={() => setPlaceOpen(!placeOpen)}>{dist} {tr.common.m} · {r.faceShort[face]} <Icon name="down" size={14} /></Button>
+              <Tick checked={Boolean(e.warmup)} onChange={(ev) => (ev.target.checked ? setAskWarm(true) : warm(null))}>{r.warm}</Tick>
             </div>
           )}
           {placeOpen && view === live.ends.length - 1 && !live.tuning && (
-            <div className="rg-place form">
-              <div><label>{r.distance}</label><Pick values={["18", "30", "50", "70", "90"]} value={String(dist)} onChange={(v) => +v >= 1 && +v <= 150 && +v !== dist && place({ distance_m: +v })} max={150} other={r.other} /></div>
-              <div><label>{r.face}</label><Choice className="rg-faces" values={FACES} names={FACES.map((f) => r.faces[f])} labels={FACES.map((f) => <><FaceMark face={f} /><small>{r.faceShort[f]}</small></>)} value={face} onChange={(v) => v && v !== face && place({ face: v })} /></div>
-              <p className="muted">{r.placeNote}</p>
-              <button type="button" className="btn-ghost small" onClick={() => setPlaceOpen(false)}>{r.close}</button>
+            <div className="rg-place flex flex-col gap-4 rounded-xl border border-border bg-background p-4">
+              <Group label={r.distance}><Pick values={["18", "30", "50", "70", "90"]} value={String(dist)} onChange={(v) => +v >= 1 && +v <= 150 && +v !== dist && place({ distance_m: +v })} max={150} other={r.other} /></Group>
+              <Group label={r.face}><Choice stacked values={FACES} names={FACES.map((f) => r.faces[f])} labels={FACES.map((f) => <><FaceMark face={f} /><small>{r.faceShort[f]}</small></>)} value={face} onChange={(v) => v && v !== face && place({ face: v })} /></Group>
+              <p className="text-sm text-muted-foreground">{r.placeNote}</p>
+              <Button variant="outline" className="h-11 self-start px-4" onPress={() => setPlaceOpen(false)}>{r.close}</Button>
             </div>
           )}
           {/* "how": only the press-and-slide instruction, which a short phone drops once the first arrow is in */}
@@ -347,31 +346,31 @@ export default function Range({ tr, lang, selectedId }) {
         <div className="rg-field">
           {bale ? (
             <div className="rg-bale" dir="ltr">
-              <div>{[1, per].map((n, i) => <button key={i} type="button" className="chip" disabled={!e.shot} aria-label={fill(r.baleDel, { n })} onClick={() => change((s) => addBale(s.ends[view], -n))}>−{n}</button>)}</div>
+              <div>{[1, per].map((n, i) => <Button key={i} variant="outline" className="h-12 min-w-14" isDisabled={!e.shot} aria-label={fill(r.baleDel, { n })} onPress={() => change((s) => addBale(s.ends[view], -n))}>−{n}</Button>)}</div>
               <p role="status"><b>{e.shot || 0}</b><span>{r.baleShot}</span></p>
-              <div>{[1, per].map((n, i) => <button key={i} type="button" className="chip" aria-label={fill(r.baleAdd, { n })} onClick={() => { change((s) => addBale(s.ends[view], n)); navigator.vibrate?.(20); }}>+{n}</button>)}</div>
+              <div>{[1, per].map((n, i) => <Button key={i} variant="outline" className="h-12 min-w-14" aria-label={fill(r.baleAdd, { n })} onPress={() => { change((s) => addBale(s.ends[view], n)); navigator.vibrate?.(20); }}>+{n}</Button>)}</div>
             </div>
           ) : <Target face={face} label={r.faces[face] || face} zoomOut={r.zoomOut} arrows={e.arrows} pick={pick} shaftMm={live.equipment?.shaft_mm || 0} innerTen={innerTenFor(live, face)} onHit={hit} />}
         </div>
         <div className="rg-side">
           {live.pendingClip && (
             <p className="rg-pending" role="status">{r.clipWaitingLong}
-              <button className="link-btn" onClick={() => change((s) => { delete s.pendingClip; })}>{r.dontLink}</button></p>
+              <Button variant="ghost" className="h-11 px-2 text-primary" onPress={() => change((s) => { delete s.pendingClip; })}>{r.dontLink}</Button></p>
           )}
           {tagId && <QuickTag key={tagId} id={tagId} tr={tr} onClose={() => setTagId(null)} />}
           {live.tuning && <TuningRound key={e.end} tr={tr} s={live} view={view} onChanges={(list) => change((s) => { s.ends[view].changes = list; })} onNext={nextEnd} />}
         </div>
       </div>
       <div className="rg-thumb" hidden={bale}>
-        <button className="btn-ghost" onClick={undo}>{r.undoShort}</button>
-        <button className="btn-ghost" onClick={() => hit({ score: "M" })}>{r.miss}</button>
-        {!live.tuning && <button className="btn-primary rg-rec" onClick={() => setFilming(true)}><span className="dot" />{live.pendingClip ? r.recordAgain : r.record}</button>}
+        <Button variant="outline" className="h-14 flex-1 text-lg" onPress={undo}>{r.undoShort}</Button>
+        <Button variant="outline" className="h-14 flex-1 text-lg" onPress={() => hit({ score: "M" })}>{r.miss}</Button>
+        {!live.tuning && <Button className="h-14 flex-[1.4] gap-2 text-lg" onPress={() => setFilming(true)}><i className="size-3 rounded-full bg-red-500" aria-hidden="true" />{live.pendingClip ? r.recordAgain : r.record}</Button>}
       </div>
       {!bale && !live.tuning && live.equipment?.arrow_count > 0 && nockArrow >= 0 && e.arrows[nockArrow] && (
         <div className="rg-nocks" role="radiogroup" aria-label={r.nock}>
           <span aria-hidden="true">{r.nock}</span>
           {Array.from({ length: live.equipment.arrow_count }, (_, i) => i + 1).map((n) => (
-            <button key={n} type="button" role="radio" aria-checked={e.arrows[nockArrow].no === n} className={`chip ${e.arrows[nockArrow].no === n ? "active" : ""}`} onClick={() => change((s) => { s.ends[view].arrows[nockArrow].no = n; })}>{n}</button>
+            <Chip key={n} isSelected={e.arrows[nockArrow].no === n} onChange={() => change((s) => { s.ends[view].arrows[nockArrow].no = n; })} className="min-w-11 justify-center px-0">{n}</Chip>
           ))}
         </div>
       )}
@@ -380,9 +379,11 @@ export default function Range({ tr, lang, selectedId }) {
           <div className="rg-sheet" role="dialog" aria-modal="true" aria-label={r.warmQ} onClick={(ev) => ev.stopPropagation()}>
             <Grip onClose={() => setAskWarm(false)} />
             <h3>{r.warmQ}</h3>
-            <button type="button" className="btn-primary rg-wide" autoFocus onClick={() => warm("face")}>{r.onFace}</button>
-            <button type="button" className="btn-ghost rg-wide" onClick={() => warm("bale")}>{r.onBale}</button>
-            <button type="button" className="btn-ghost rg-wide" onClick={() => setAskWarm(false)}>{r.cancel}</button>
+            <div className="flex flex-col gap-3">
+              <Button autoFocus className="h-12" onPress={() => warm("face")}>{r.onFace}</Button>
+              <Button variant="outline" className="h-12" onPress={() => warm("bale")}>{r.onBale}</Button>
+              <Button variant="outline" className="h-12" onPress={() => setAskWarm(false)}>{r.cancel}</Button>
+            </div>
           </div>
         </div>, document.body)}
       <div className="rg-folds">
@@ -395,30 +396,30 @@ export default function Range({ tr, lang, selectedId }) {
               {k === "pattern" && <Dispersion s={here} tr={tr} />}
               {k === "details" && (<>
             <h3>{!shown ? r.lastArrow : pick != null ? fill(r.pickedArrow, { n: shown.arrow }) : `${r.lastArrow} (A${shown.arrow})`}</h3>
-            <div className="form">
-              <div><label>{r.feel}</label><Scale n={5} value={shown?.feel ?? null} onChange={(v) => shown && change((s) => { s.ends[view].arrows[shownIndex].feel = v; })} /></div>
-              <label>{r.arrowNote}<input value={shown?.notes ?? ""} disabled={!shown} placeholder={r.arrowNotePh} onChange={(ev) => change((s) => { s.ends[view].arrows[shownIndex].notes = ev.target.value; })} /></label>
+            <div className="flex flex-col gap-4">
+              <Group label={r.feel}><Scale n={5} value={shown?.feel ?? null} onChange={(v) => shown && change((s) => { s.ends[view].arrows[shownIndex].feel = v; })} /></Group>
+              <Field label={r.arrowNote}><Input value={shown?.notes ?? ""} disabled={!shown} placeholder={r.arrowNotePh} onChange={(ev) => change((s) => { s.ends[view].arrows[shownIndex].notes = ev.target.value; })} /></Field>
             </div>
             <h3 className="rg-endhead">{r.thisEnd}</h3>
-            <div className="form">
-              <div><label>{r.endFocus}</label><Scale n={5} value={e.focus} onChange={(v) => change((s) => { s.ends[view].focus = v; })} /></div>
-              <div><label>{r.routine}</label><Choice values={ROUTINES} labels={r.routines} value={e.routine || ""} onChange={(v) => change((s) => { s.ends[view].routine = v || null; })} /></div>
-              <label>{r.endNote}<input value={e.notes} onChange={(ev) => change((s) => { s.ends[view].notes = ev.target.value; })} /></label>
+            <div className="flex flex-col gap-4">
+              <Group label={r.endFocus}><Scale n={5} value={e.focus} onChange={(v) => change((s) => { s.ends[view].focus = v; })} /></Group>
+              <Group label={r.routine}><Choice values={ROUTINES} labels={r.routines} value={e.routine || ""} onChange={(v) => change((s) => { s.ends[view].routine = v || null; })} /></Group>
+              <Field label={r.endNote}><Input value={e.notes} onChange={(ev) => change((s) => { s.ends[view].notes = ev.target.value; })} /></Field>
               {!archer && !live.tuning && <EndVideo tr={tr} athlete={athlete} sessionId={live.session_id} end={e.end} />}
             </div>
                       </>)}
               {k === "chat" && <ChatSheet inline lang={lang} tr={tr} me="archer" name={tr.live.fromCoach} chat={chat} presets={tr.live.archerPresets} />}
               {k === "more" && (<>
-              <label>{r.scoreOnly}</label>
-              <div className="rg-pad">{scoreKeys(face, innerTenFor(live, face)).map((k) => <button key={k} className="btn-ghost" onClick={() => { hit({ score: k }); setFolds({ ...folds, more: false }); }}>{k}</button>)}</div>
+              <span className="text-sm font-semibold">{r.scoreOnly}</span>
+              <div className="rg-pad" dir="ltr">{scoreKeys(face, innerTenFor(live, face)).map((k) => <Button key={k} variant="outline" className="h-12 px-0 text-lg" onPress={() => { hit({ score: k }); setFolds({ ...folds, more: false }); }}>{k}</Button>)}</div>
             </>)}
             </div>}
           </section>
         ))}
       </div>
-      <div className="rg-session-actions rg-plot-actions">
-        <button className="btn-primary" onClick={() => setStep("review")}>{r.finish}</button>
-        <button className="btn-ghost danger" onClick={discard}>{r.discard}</button>
+      <div className="rg-session-actions grid-cols-2">
+        <Button className="h-12" onPress={() => setStep("review")}>{r.finish}</Button>
+        <Button variant="destructive" className="h-12" onPress={discard}>{r.discard}</Button>
       </div>
       {filming && <Recorder tr={tr} onDone={clipDone} onClose={() => setFilming(false)} />}
       {note && <div key={note.at} className="rg-toast" role="status">{note.text}</div>}

@@ -4,22 +4,26 @@ import { getAthletes, getPlans } from "./storage";
 import { dayFilled } from "./plan";
 import { isoDay } from "./stats";
 import { RING_FILL, rings, spotsOf, spotAt } from "./range";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Chip, inputCls } from "./components/parts";
 
 export function Scale({ n, value, onChange }) {
   return (
-    <div className="rg-scale">
+    <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(44px, 1fr))" }}>
       {Array.from({ length: n }, (_, i) => i + 1).map((i) => (
-        <button key={i} type="button" className={`chip ${value === i ? "active" : ""}`} aria-pressed={value === i} onClick={() => onChange(value === i ? null : i)}>{i}</button>
+        <Chip key={i} isSelected={value === i} onChange={() => onChange(value === i ? null : i)} className="justify-center rounded-lg px-0 text-base">{i}</Chip>
       ))}
     </div>
   );
 }
 
-export function Choice({ values, labels, names, value, onChange, className = "" }) {
+// stacked: each choice is a small picture over its name (the target faces)
+export function Choice({ values, labels, names, value, onChange, stacked = false }) {
   return (
-    <div className={`rg-chips ${className}`}>
+    <div className="flex flex-wrap gap-2">
       {values.map((v, i) => (
-        <button key={v} type="button" className={`chip ${value === v ? "active" : ""}`} aria-pressed={value === v} aria-label={names?.[i]} onClick={() => onChange(value === v ? "" : v)}>{labels[i]}</button>
+        <Chip key={v} isSelected={value === v} onChange={() => onChange(value === v ? "" : v)} aria-label={names?.[i]}
+          className={stacked ? "h-auto min-w-20 flex-1 flex-col justify-center gap-1 rounded-lg px-2 py-2 [&_svg]:size-9 [&_small]:text-xs" : "flex-1 justify-center rounded-lg"}>{labels[i]}</Chip>
       ))}
     </div>
   );
@@ -41,13 +45,14 @@ export function Who({ label, selectedId, onPick }) {
   const today = new Set(getPlans().filter((p) => p.year === year && dayFilled(p.days?.[iso])).flatMap((p) => p.archers));
   const list = getAthletes().sort((a, b) => Number(today.has(b.id)) - Number(today.has(a.id)) || a.name.localeCompare(b.name));
   return (
-    <div className="rg-who" role="radiogroup" aria-label={label}>
+    <ToggleGroup selectionMode="single" selectedKeys={selectedId ? [selectedId] : []} onSelectionChange={(k) => { const id = [...k][0]; if (id) onPick(id); }} aria-label={label} spacing={2} className="max-w-full flex-wrap">
       {list.map((a) => (
-        <button key={a.id} type="button" role="radio" aria-checked={a.id === selectedId} className={a.id === selectedId ? "on" : ""} onClick={() => onPick(a.id)}>
-          <i aria-hidden="true">{a.name.split(/\s+/).map((w) => [...w][0]).slice(0, 2).join("").toUpperCase()}</i><span>{a.name.split(/\s+/)[0]}</span>
-        </button>
+        <ToggleGroupItem key={a.id} id={a.id} className="h-auto w-20 flex-col gap-1 bg-transparent py-2 text-xs font-semibold data-selected:bg-transparent">
+          <i aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-muted text-base font-bold not-italic group-data-selected/toggle:bg-black group-data-selected/toggle:text-white group-data-selected/toggle:ring-2 group-data-selected/toggle:ring-primary group-data-selected/toggle:ring-offset-2">{a.name.split(/\s+/).map((w) => [...w][0]).slice(0, 2).join("").toUpperCase()}</i>
+          <span className="max-w-full truncate">{a.name.split(/\s+/)[0]}</span>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 
@@ -55,12 +60,10 @@ export function Who({ label, selectedId, onPick }) {
 export function Pick({ values, value, onChange, max, other }) {
   const [typing, setTyping] = useState(() => !values.includes(value));
   return (
-    <div className="rg-chips">
-      {values.map((v) => (
-        <button key={v} type="button" className={`chip ${!typing && value === v ? "active" : ""}`} aria-pressed={!typing && value === v} onClick={() => { setTyping(false); onChange(v); }}>{v}</button>
-      ))}
-      <button type="button" className={`chip ${typing ? "active" : ""}`} aria-pressed={typing} onClick={() => setTyping(true)}>{other}</button>
-      {typing && <input className="rg-other" type="number" inputMode="numeric" min={1} max={max} step={1} value={value} aria-label={other}
+    <div className="flex flex-wrap gap-2">
+      {values.map((v) => <Chip key={v} isSelected={!typing && value === v} onChange={() => { setTyping(false); onChange(v); }} className="flex-1 justify-center rounded-lg">{v}</Chip>)}
+      <Chip isSelected={typing} onChange={() => setTyping(true)} className="flex-1 justify-center rounded-lg">{other}</Chip>
+      {typing && <input className={`${inputCls} w-24`} type="number" inputMode="numeric" min={1} max={max} step={1} value={value} aria-label={other}
         autoFocus onChange={(e) => onChange(e.target.value)} onBlur={() => onChange(String(Math.min(max, Math.max(1, Math.round(+value) || 1))))} />}
     </div>
   );

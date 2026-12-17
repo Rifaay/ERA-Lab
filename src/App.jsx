@@ -175,12 +175,12 @@ export default function App({ tr, lang, setLang, open }) {
             )}
             {hub && (
               <>
-                {!wide && <div className="backbar"><button className="btn-ghost small" onClick={() => go("roster")}><Icon name="prev" size={16} />{tr.shell.backTo.roster}</button></div>}
+                {!wide && <div className="backbar"><Button variant="ghost" className="h-11 px-2" onPress={() => go("roster")}><Icon name="prev" size={16} />{tr.shell.backTo.roster}</Button></div>}
                 {!split && hubNav}
               </>
             )}
             {up && (
-              <div className="backbar"><button className="btn-ghost small" onClick={() => go(up)}><Icon name="prev" size={16} />{tr.shell.backTo[up]}</button></div>
+              <div className="backbar"><Button variant="ghost" className="h-11 px-2" onPress={() => go(up)}><Icon name="prev" size={16} />{tr.shell.backTo[up]}</Button></div>
             )}
             <Fragment key={dataTick}>
             {pickFirst && (
