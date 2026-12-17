@@ -26,7 +26,7 @@ export default function Roster({ tr, tick, live = [], onOpen, onNew, activeId = 
   return (
     <div className="screen">
       <Box>
-        <div className="flex gap-2">
+        <div className="flex gap-3">
           <div className="picker-search">
             <Icon name="search" size={18} />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={r.search} aria-label={r.search} />

@@ -15,7 +15,7 @@ export function WeekEditor({ w, plan, year, lang, pl, shot, comps, ramadan, goal
   const num = (v, on, extra) => <Input type="number" inputMode="decimal" min="0" value={v} onChange={(e) => on(e.target.value)} {...extra} />;
   return (
     <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-background p-4" role="region" aria-label={`${pl.wk}${w}`}>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-center justify-between gap-3">
         <h3 className="mb-0 text-lg">{pl.wk}{w} · {new Date(y, mo - 1, d).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" })}</h3>
         <span className="flex items-center gap-1"><Help text={pl.help.week} /><Button variant="outline" className="size-11" onPress={onClose} aria-label={pl.close}><Icon name="x" size={16} /></Button></span>
       </div>
@@ -26,17 +26,17 @@ export function WeekEditor({ w, plan, year, lang, pl, shot, comps, ramadan, goal
           {PHASES.map((p) => <option key={p} value={p}>{pl.phases[p]}</option>)}
         </Select>
       </Field>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-3">
         <Field label={pl.arrows}><Input type="number" inputMode="numeric" min="0" step="10" value={t.arrows ?? ""} onChange={(e) => set({ arrows: e.target.value === "" ? "" : +e.target.value })} /></Field>
         <Field label={pl.shot}><Input value={shot[w] ?? "–"} readOnly tabIndex={-1} /></Field>
       </div>
-      <fieldset className="flex flex-col gap-2 border-0 p-0">
+      <fieldset className="flex flex-col gap-3 border-0 p-0">
         <legend className="mb-1 text-sm font-semibold">{pl.mix} <small className={mixSum === 100 ? "" : "text-destructive"}>{mixSum}%</small></legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {MIX.map((m) => <Field key={m} label={pl.mixKinds[m]}>{num(t.mix?.[m] ?? 0, (v) => set({ mix: { ...t.mix, [m]: +v } }), { max: 100 })}</Field>)}
         </div>
       </fieldset>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-3">
         <Field label={pl.physical}>{num(t.physical ?? 0, (v) => set({ physical: +v }), { max: 14, inputMode: "numeric" })}</Field>
         <Field label={pl.mental}>{num(t.mental ?? 0, (v) => set({ mental: +v }), { max: 14, inputMode: "numeric" })}</Field>
         <Field label={pl.drawWeight}>{num(t.drawWeight ?? "", (v) => set({ drawWeight: v === "" ? "" : +v }), { max: 80, step: "0.5" })}</Field>
@@ -60,7 +60,7 @@ export function LoadView({ plan, year, pl, shot, byDay, warns, nowWeek, onDismis
   const W = 640, H = 200, bw = W / 52, y = (v) => H - 20 - (v / max) * (H - 40), ry = (r) => H - 20 - (Math.min(2, r) / 2) * (H - 40);
   const ratios = weeks.map((w) => (w <= nowWeek ? loadRatio(byDay, year, w) : null));
   return <>
-    <Box title={<span className="flex items-center justify-between gap-2">{pl.loadTitle}<Help text={pl.help.load} /></span>}>
+    <Box title={<span className="flex items-center justify-between gap-3">{pl.loadTitle}<Help text={pl.help.load} /></span>}>
       <p className="text-sm text-muted-foreground">{pl.loadIntro}</p>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={pl.loadTitle} dir="ltr">
         {weeks.map((w, i) => {
@@ -76,10 +76,10 @@ export function LoadView({ plan, year, pl, shot, byDay, warns, nowWeek, onDismis
       </svg>
       <p className="text-xs text-muted-foreground">{pl.chartKey}</p>
     </Box>
-    <Box title={<span className="flex items-center justify-between gap-2">{pl.warnTitle}<Help text={pl.help.warnings} /></span>}>
+    <Box title={<span className="flex items-center justify-between gap-3">{pl.warnTitle}<Help text={pl.help.warnings} /></span>}>
       {!warns.length && <p className="text-muted-foreground">{pl.noWarn}</p>}
       {warns.map((x) => (
-        <div key={x.key} className="flex flex-wrap items-center gap-2 border-b border-border pb-2 last:border-b-0">
+        <div key={x.key} className="flex flex-wrap items-center gap-3 border-b border-border pb-2 last:border-b-0">
           <Button variant="outline" className="h-11 px-3" onPress={() => onOpen(x.week)}>{pl.wk}{x.week}</Button>
           <span className="min-w-0 flex-1 basis-40 font-semibold text-destructive">{fill(pl.warn[x.kind], x)}</span>
           <Button variant="outline" className="h-11 px-3" onPress={() => onDismiss(x.key)}>{pl.dismiss}</Button>
@@ -94,16 +94,16 @@ export function RulesView({ rules, pl, set, onReset }) {
   const n = (path, v, step = 1) => <Input type="number" inputMode="decimal" min="0" step={step} value={v} onChange={(e) => set(path, e.target.value === "" ? "" : Math.max(0, +e.target.value))} />;
   const F = (label, node) => <Field label={label}>{node}</Field>;
   return <>
-    <Box title={<span className="flex items-center justify-between gap-2">{pl.rulesTitle}<Help text={pl.help.rules} /></span>}>
+    <Box title={<span className="flex items-center justify-between gap-3">{pl.rulesTitle}<Help text={pl.help.rules} /></span>}>
       <p className="text-sm text-muted-foreground">{pl.rulesIntro}</p>
       {F(pl.peakArrows, n(["peakArrows"], rules.peakArrows, 10))}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {F(pl.len.spp, n(["weeks", "spp"], rules.weeks.spp))}
         {F(pl.len.precomp, n(["weeks", "precomp"], rules.weeks.precomp))}
         {F(pl.len.taper, n(["weeks", "taper"], rules.weeks.taper))}
         {F(pl.len.transition, n(["weeks", "transition"], rules.weeks.transition))}
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {F(pl.deloadEvery, n(["deloadEvery"], rules.deloadEvery))}
         {F(pl.deloadCut, n(["deloadCut"], rules.deloadCut))}
         {F(pl.ramadanCut, n(["ramadanCut"], rules.ramadanCut))}
@@ -125,7 +125,7 @@ export function RulesView({ rules, pl, set, onReset }) {
       </div>
     </Box>
     <Box title={pl.warnRules}>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {F(pl.maxJump, n(["warn", "maxJump"], rules.warn.maxJump))}
         {F(pl.acwrHigh, n(["warn", "acwrHigh"], rules.warn.acwrHigh, 0.1))}
         {F(pl.compShare, n(["warn", "compShare"], rules.warn.compShare))}

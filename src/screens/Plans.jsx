@@ -36,11 +36,11 @@ export default function Plans({ tr, onOpen }) {
   };
 
   if (making) return (
-    <div className="screen"><div className="flex flex-col gap-4 !max-w-[1280px]">
+    <div className="screen"><div className="flex flex-col gap-6 !max-w-[1280px]">
       <Button variant="ghost" className="h-11 self-start px-2" onPress={() => setMaking(false)}><Icon name="prev" size={16} />{p.title}</Button>
       <Box title={p.newTitle}>
         <Field label={p.name}><Input value={form.name} placeholder={fill(p.namePh, { year: form.year })} onChange={(e) => setForm({ ...form, name: e.target.value })} autoFocus /></Field>
-        <fieldset className="flex flex-col gap-2 border-0 p-0">
+        <fieldset className="flex flex-col gap-3 border-0 p-0">
           <legend className="mb-1 text-sm font-semibold">{p.forWho}</legend>
           {Object.keys(LEVELS).map((k) => (
             <label key={k} className="flex min-h-11 cursor-pointer flex-col rounded-lg border border-border p-3 text-foreground has-checked:border-black has-checked:bg-accent has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
@@ -63,7 +63,7 @@ export default function Plans({ tr, onOpen }) {
   );
 
   return (
-    <div className="screen"><div className="flex flex-col gap-4 !max-w-[1280px]">
+    <div className="screen"><div className="flex flex-col gap-6 !max-w-[1280px]">
       <div className="flex items-center justify-between gap-3">
         <h2 className="mb-0">{p.title}</h2>
         <Button className="h-11 px-4" onPress={() => setMaking(true)}><Icon name="plus" size={18} />{p.new}</Button>
@@ -83,7 +83,7 @@ export default function Plans({ tr, onOpen }) {
               </li>))}</ul></div>
         </Box>
       )}
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((x) => {
           const k = x.year === year ? x.weeks?.[week] : null;
           const next = compsIn(x.comps, x.year).filter((c) => c.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];

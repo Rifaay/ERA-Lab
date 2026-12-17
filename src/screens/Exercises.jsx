@@ -21,7 +21,7 @@ function ExForm({ athleteId, existing, tr, onSaved, onCancel }) {
 
   return (
     <Box title={existing ? e.edit : e.add}>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label={e.name}><Input value={form.name} onChange={(x) => set("name", x.target.value)} autoFocus /></Field>
         <Field label={e.category}>
           <Select value={form.category} onChange={(x) => set("category", x.target.value)}>
@@ -29,7 +29,7 @@ function ExForm({ athleteId, existing, tr, onSaved, onCancel }) {
           </Select>
         </Field>
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-3">
         <Field label={e.sets}><Input type="number" inputMode="numeric" value={form.sets} onChange={(x) => set("sets", x.target.value)} min="0" /></Field>
         <Field label={e.reps}><Input value={form.reps} onChange={(x) => set("reps", x.target.value)} /></Field>
         <Field label={e.frequency}><Input value={form.frequency} onChange={(x) => set("frequency", x.target.value)} placeholder={e.freqNote} /></Field>
@@ -44,7 +44,7 @@ function ExForm({ athleteId, existing, tr, onSaved, onCancel }) {
       )}
       <Field label={e.videoUrl}><Input type="url" value={form.videoUrl} onChange={(x) => set("videoUrl", x.target.value)} placeholder="https://…" /></Field>
       <Field label={e.notes}><Textarea rows={2} value={form.notes} onChange={(x) => set("notes", x.target.value)} /></Field>
-      <div className="flex gap-2">
+      <div className="flex gap-3">
         <Button className="h-11 flex-1" onPress={handleSave} isDisabled={!form.name.trim()}>{e.save}</Button>
         <Button variant="outline" className="size-11" onPress={onCancel} aria-label={e.cancel}><Icon name="x" size={16} /></Button>
       </div>
@@ -72,7 +72,7 @@ export default function Exercises({ tr }) {
   const goals = getGoals();
 
   return (
-    <div className="screen"><div className="flex flex-col gap-4 !max-w-[1280px]">
+    <div className="screen"><div className="flex flex-col gap-6 !max-w-[1280px]">
       <div className="flex items-center justify-between gap-3">
         <h2 className="mb-0">{e.title}</h2>
         <Button className="h-11 px-4" onPress={() => setEditing({})}>{e.add}</Button>
@@ -89,13 +89,13 @@ export default function Exercises({ tr }) {
 
       {filtered.length === 0 && !editing && <p className="text-muted-foreground">{e.noExercises}</p>}
 
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {filtered.map((ex) => {
           const catColor = e.catColors[ex.category] || "#72728A";
           const linkedGoal = goals.find((g) => g.id === ex.goalLink);
           return (
             <Box key={ex.id}>
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start justify-between gap-3">
                 <span className="flex min-w-0 flex-col">
                   <b className="text-lg">{ex.name}</b>
                   <span className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">

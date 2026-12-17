@@ -14,7 +14,7 @@ export function DayEditor({ iso, plan, lang, pl, exercises, comps, onChange, onW
   const [y, mo, da] = iso.split("-").map(Number);
   return (
     <div role="region" aria-label={iso}>
-      <Box title={<span className="flex items-center justify-between gap-2">{new Date(y, mo - 1, da).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { weekday: "long", day: "numeric", month: "long" })}
+      <Box title={<span className="flex items-center justify-between gap-3">{new Date(y, mo - 1, da).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { weekday: "long", day: "numeric", month: "long" })}
         <Button variant="outline" className="size-11" onPress={onClose} aria-label={pl.close}><Icon name="x" size={16} /></Button></span>}>
         {comps.map((x) => <p key={x.id}><b className="me-1 rounded-full bg-black px-2 text-white">{x.priority}</b>{x.name}</p>)}
         <Button variant="ghost" className="h-11 self-start px-2 text-primary" onPress={() => onWeek(w)}>

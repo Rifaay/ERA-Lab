@@ -25,7 +25,7 @@ function Stand({ to, label, fact, sub, warn, fig, onGo }) {
           <span className="text-xs font-normal text-muted-foreground">{label}</span>
           {sub && <span className={`text-xs ${warn ? "font-semibold text-destructive" : "font-normal text-muted-foreground"}`}>{sub}</span>}
         </span>
-        <span className="flex items-center gap-2">{fig !== "" && fig != null && <Figure data-latin className="text-2xl">{fig}</Figure>}<Icon name="next" size={18} /></span>
+        <span className="flex items-center gap-3">{fig !== "" && fig != null && <Figure data-latin className="text-2xl">{fig}</Figure>}<Icon name="next" size={18} /></span>
       </RowButton>
     </li>
   );
@@ -79,7 +79,7 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
 
   return (
     <div className="screen">
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0"><h2 className="mb-0 text-3xl">{athlete.name}</h2><p className="text-xs">{meta}</p></div>
           <Button variant="outline" className="h-11 px-3" onPress={() => onGo("profile")}><Icon name="edit" size={18} />{a.edit}</Button>
@@ -87,7 +87,7 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
 
         {lastRange && <Button className="h-12 w-full text-base font-bold" onPress={() => setViewing(lastRange)}><Icon name="target" size={20} />{tr.range.ov.openLast}</Button>}
 
-        <div className="grid grid-cols-2 gap-2 min-[900px]:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-4">
           {tiles.map((x) => (
             <Button key={x.to} variant="ghost" onPress={() => onGo(x.to)}
               className={`h-auto min-w-0 flex-col items-start justify-between gap-1 whitespace-normal rounded-lg p-3 text-start ${x.dark ? "bg-black text-white hover:bg-black hover:text-white" : "bg-muted"}`}>
@@ -98,7 +98,7 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
           ))}
         </div>
 
-        <div className="grid gap-4 min-[1200px]:grid-cols-2 min-[1200px]:items-start">
+        <div className="grid gap-6 min-[1200px]:grid-cols-2 min-[1200px]:items-start">
           <Box title={a.stand}>
             <ul className="list-none">
               <Stand onGo={onGo} to="planner" label={a.plan}
@@ -115,7 +115,7 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
             <Button variant="outline" className="h-11 w-full" onPress={() => onGo("range")}><Icon name="target" size={20} />{a.start}</Button>
           </Box>
 
-          <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-6">
             {trend.length > 1 && (
               <Box title={distance ? `${a.trend} (${distance} ${tr.common.m})` : a.trend}>
                 <TrendChart title={a.trend} data={trend} describe={(d) => `${d.day}: ${d.avg}`} />

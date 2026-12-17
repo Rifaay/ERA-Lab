@@ -69,8 +69,8 @@ export function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ra
     const b = blockAt[w];
     if (w === 1 || monthOf(w) !== monthOf(w - 1)) rows.push(<h3 key={"m" + w} className="mt-3 mb-0 text-lg">{new Date(year, monthOf(w), 1).toLocaleDateString(loc, { month: "long", year: "numeric" })}</h3>);
     if (b.from === w && b.k) rows.push(
-      <div key={"b" + w} className="flex flex-col gap-2 rounded-lg border-s-4 bg-muted p-3" style={{ borderColor: COLORS[b.k] }}>
-        <span className="flex flex-wrap items-baseline gap-2"><b>{pl.phases[b.k]}</b><small className="text-muted-foreground">{fill(c.blockLen, { n: b.to - b.from + 1, from: date(weekStart(year, b.from)), to: date(weekEnd(year, b.to)) })}</small></span>
+      <div key={"b" + w} className="flex flex-col gap-3 rounded-lg border-s-4 bg-muted p-3" style={{ borderColor: COLORS[b.k] }}>
+        <span className="flex flex-wrap items-baseline gap-3"><b>{pl.phases[b.k]}</b><small className="text-muted-foreground">{fill(c.blockLen, { n: b.to - b.from + 1, from: date(weekStart(year, b.from)), to: date(weekEnd(year, b.to)) })}</small></span>
         <Input value={plan.meso?.[b.from] || ""} placeholder={c.mesoPh} aria-label={c.mesoGoal} onChange={(e) => setMeso(b.from, e.target.value)} />
       </div>
     );
@@ -98,7 +98,7 @@ export function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ra
     );
   }
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <Box title={c.macro}>
         <Textarea rows={2} value={plan.macro || ""} placeholder={c.macroPh} aria-label={c.macro} onChange={(e) => onPlan({ ...plan, macro: e.target.value })} />
         <span className="flex h-3 gap-px" dir="ltr" aria-hidden="true">{Array.from({ length: 52 }, (_, i) => <i key={i} className="flex-1 rounded-[1px] bg-muted" style={weeks[i + 1] ? { background: COLORS[weeks[i + 1]] } : undefined} />)}</span>
@@ -114,7 +114,7 @@ export function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ra
           <Button className="h-11 self-start px-6" onPress={() => { setPaint(null); setAnchor(null); }}>{c.done}</Button>
         </> : <Button variant="outline" className="h-11 self-start px-4" onPress={() => setPaint(PHASES[0])}>{c.paint}</Button>}
       </Box>
-      <div className="flex flex-col gap-2">{rows}</div>
+      <div className="flex flex-col gap-3">{rows}</div>
       {day && <Sheet dock label={day} closeLabel={pl.flow.closeDay} lang={lang} onClosed={() => setDay(null)}>
         <DayEditor key={day} iso={day} plan={plan} lang={lang} pl={pl} exercises={exercises} comps={comps.filter((x) => x.date === day)}
           onChange={(patch) => onDay(day, patch)} onWeek={closeSheet} onClose={closeSheet} />
@@ -139,9 +139,9 @@ export function WeekDays({ w, plan, year, lang, pl, comps, exercises, shot, rama
     onDays(next); setMsg(fill(f.repeated, { n }));
   };
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <Box>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <Button variant="outline" className="size-11" onPress={() => onWeek(w - 1)} isDisabled={w <= 1} aria-label={f.prevWeek}><Icon name="prev" size={18} /></Button>
           <div className="min-w-0 flex-1 text-center">
             <h3 className="mb-0 text-lg">{fill(f.weekTitle, { w, from: short(lang, days[0]), to: short(lang, days.at(-1)) })}</h3>
@@ -173,7 +173,7 @@ export function WeekDays({ w, plan, year, lang, pl, comps, exercises, shot, rama
             );
           })}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-3">
           <Button variant="outline" className="h-11 px-4" onPress={repeat} isDisabled={w <= 1}>{f.repeat}</Button>
           <Button variant="outline" className="h-11 px-4" onPress={() => setTargets(!targets)} aria-expanded={targets}>{targets ? f.hideTargets : f.targets}</Button>
           <Button className="h-11 px-4" onPress={onSend}>{f.sendWeek}</Button>

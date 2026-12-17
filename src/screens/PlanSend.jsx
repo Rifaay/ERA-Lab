@@ -30,9 +30,9 @@ export function SendView({ plan, year, pl, lang, goals, exercises, shot, ramadan
     }
     setBusy(false);
   };
-  return (<div className="grid items-start gap-4 lg:grid-cols-2">
+  return (<div className="grid items-start gap-6 lg:grid-cols-2">
     <Followers {...{ plan, pl, lang, exercises, onSent, onArchers }} />
-    <Box title={<span className="flex items-center justify-between gap-2">{pl.sendTitle}<Help text={pl.help.send} /></span>}>
+    <Box title={<span className="flex items-center justify-between gap-3">{pl.sendTitle}<Help text={pl.help.send} /></span>}>
       <p className="text-sm text-muted-foreground">{pl.sendIntro}</p>
       <Field label={pl.fromLabel}>
         <Select value={opt.from} onChange={(e) => setOpt({ ...opt, from: e.target.value })}>

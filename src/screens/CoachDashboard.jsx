@@ -150,7 +150,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
 
   return (
     <div className="screen">
-      <div className="flex !max-w-[1280px] flex-col gap-4">
+      <div className="flex !max-w-[1280px] flex-col gap-6">
         <div className="rounded-xl bg-black p-4 text-white">
           <h2 className="mb-0 text-3xl">{need.length === 0 ? h.needNone : need.length === 1 ? h.needOne : fill(h.needMany, { n: need.length })}</h2>
           <p className="max-w-none text-xs text-white/80">{today} · {total === 1 ? h.rosterOne : fill(h.rosterMany, { n: total })}</p>
@@ -166,7 +166,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
           </button>
         )}
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-3">
           {[[t.kShot, weeks.at(-1).n], [t.kActive, fill(t.kOf, { n: rows.filter((f) => f.week > 0).length, total })],
             [t.kReady, scores.length ? Math.round(scores.reduce((x, y) => x + y, 0) / scores.length) : "–"]].map(([label, value]) => (
             <div key={label} className="flex min-w-0 flex-col justify-between gap-1 rounded-lg bg-muted p-3">
@@ -176,7 +176,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
           ))}
         </div>
 
-        <div className="grid gap-4 min-[900px]:grid-cols-2 min-[900px]:items-start">
+        <div className="grid gap-6 min-[900px]:grid-cols-2 min-[900px]:items-start">
           <Box title={t.team}>
             <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[tab]} onSelectionChange={(keys) => setTab([...keys][0])} aria-label={t.sort} spacing={1} className="w-full rounded-xl bg-muted p-1">
               {Object.entries(tabs).map(([k, [label]]) => <ToggleGroupItem key={k} id={k} className="h-11 flex-1 px-2 font-semibold data-selected:!bg-black data-selected:!text-white">{label}</ToggleGroupItem>)}
@@ -185,7 +185,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
             {list.length ? <ul className="list-none">{list}</ul> : <p>{h.needNone}</p>}
           </Box>
 
-          <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-6">
             <Box title={t.planned}>
               {planned.map(({ p, d, who }) => (
                 <RowButton key={p.id} onPress={() => onPlan(p.id)}>

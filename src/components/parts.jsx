@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 // Building blocks of the redesigned screens.
 export function Box({ title, children }) {
   return (
-    <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-background p-4">
+    <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-background p-5">
       {title && <h3 className="mb-0 text-lg">{title}</h3>}
       {children}
     </section>
