@@ -13,7 +13,7 @@ export const addDays = (iso, n) => { const d = parse(iso); d.setDate(d.getDate()
 const mean = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null);
 const median = (xs) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const sd = (xs) => { const m = mean(xs); return xs.length > 1 ? Math.sqrt(xs.reduce((s, x) => s + (x - m) ** 2, 0) / (xs.length - 1)) : null; };
-const corr = (xs, ys) => {
+export const corr = (xs, ys) => {
   const mx = mean(xs), my = mean(ys);
   let a = 0, b = 0, c = 0;
   xs.forEach((x, i) => { a += (x - mx) * (ys[i] - my); b += (x - mx) ** 2; c += (ys[i] - my) ** 2; });
