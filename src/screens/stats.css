@@ -1,13 +1,6 @@
 @layer legacy {
 /* Statistics (Report stage). The signature: the archer's own group drawn as a ring on a plain face, on black. */
-.st .st-top { margin-bottom: 16px; }
-.st-kinds { display: inline-flex; margin-bottom: 12px; } /* looks: the shared segmented control in index.css */
-.st-kinds button { padding: 0 16px; }
-.st-period { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
-.st-period h2 { margin: 0; font-size: clamp(28px, 7vw, 40px); }
-.st-period p { color: var(--g500); font-size: 14px; }
-.st-period .icon-btn { width: var(--tap); height: var(--tap); display: grid; place-items: center; border: 1.5px solid var(--g300); border-radius: var(--r-md); background: var(--white); color: var(--black); cursor: pointer; }
-.st-period .icon-btn:disabled { opacity: .35; cursor: default; }
+.st .st-top { margin-bottom: 16px; } /* looks: the shared segmented control in index.css */
 .st-empty { padding: 32px 0; }
 
 .st-hero { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; background: var(--black); color: var(--white); border-radius: var(--r-lg); padding: 20px; margin-bottom: 24px; }
@@ -52,9 +45,6 @@
 .st-find { list-style: none; counter-reset: f; }
 .st-find li { counter-increment: f; position: relative; padding-block: 10px; padding-inline: 40px 0; border-top: 1px solid var(--g200); line-height: 1.45; }
 .st-find li::before { content: counter(f); position: absolute; inset-inline-start: 0; top: 9px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--black); color: var(--yellow); font: 700 14px var(--font-head); }
-
-.st-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
-.st-chips .chip { flex: none; }
 .st-map { max-width: 440px; margin: 0 auto; touch-action: manipulation; }
 .st-map svg { display: block; width: 100%; height: auto; }
 .st-arrow { cursor: pointer; }
