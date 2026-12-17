@@ -105,3 +105,17 @@ Live: checked on the project on 2026-12-16 (`migrations/0014_limits_and_push.sql
 
 ## Waiting claims (migration 0021)
 Run on 2026-12-16 on the live project (`migrations/0021_invite_waiting_claim.sql`). Without it a coach account could read an archer's email and link them without their consent.
+
+## Plan With AI (Edge Function `plan-ai`)
+
+Drafts a season plan from a coach's plain-language request, grounded in `functions/plan-ai/sources.js` (the only sources it
+may cite; unread ones are listed but never offered). Needs migration `0022_ai_usage.sql` and an Anthropic key, which only
+the owner creates and stores (nobody else should ever see it):
+
+```
+npx supabase secrets set ANTHROPIC_API_KEY=<your key>
+npx supabase functions deploy plan-ai
+```
+
+Deploy with the default JWT check (unlike `notify`). The function accepts only a coach who has done both sign-in steps.
+Every good answer adds one to that coach's row in `ai_usage`; no limit is enforced yet.
