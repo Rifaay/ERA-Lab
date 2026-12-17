@@ -24,7 +24,8 @@ export function overview(s) {
   const g = c.mixed ? null : groupOf(all);
   const date = isoDay(new Date(s.start_ms));
   const entry = { id: "this", athleteId: "this", date, arrows: String(c.arrows), score: String(c.total), range: { ...s, match: undefined } };
-  const found = all.length ? findings(periodStats({ kind: "all", from: date, to: date }, { sessions: [entry], athleteId: "this" })) : [];
+  // No start time means no date to place the session in: periodStats would loop on "NaN-NaN-NaN" forever.
+  const found = all.length && Number.isFinite(s.start_ms) ? findings(periodStats({ kind: "all", from: date, to: date }, { sessions: [entry], athleteId: "this" })) : [];
   return {
     ...c, date, bestRun,
     hitRate: all.length ? (all.length - c.misses) / all.length : null,
