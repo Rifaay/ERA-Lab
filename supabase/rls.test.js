@@ -35,7 +35,7 @@ for (const m of readdirSync(new URL("./migrations/", import.meta.url)).filter((f
   await db.exec(readFileSync(new URL(`./migrations/${m}`, import.meta.url), "utf8").replace(/^create extension .*$/gm, ""));
 
 // Every test starts from an empty table with both coaches present, even if an earlier one failed midway.
-test.beforeEach(() => db.exec(`delete from link_requests; delete from rate_log; update profiles set username = null; delete from claim_attempts; delete from net.calls; delete from push_subs; delete from shared_plans; delete from archer_sessions; delete from invites; delete from records; insert into auth.users values ('${A}', null), ('${B}', '{"role":"coach"}'), ('${R}', '{"role":"archer"}'), ('${R2}', '{"role":"archer"}') on conflict do nothing`));
+test.beforeEach(() => db.exec(`delete from ai_usage; delete from link_requests; delete from rate_log; update profiles set username = null; delete from claim_attempts; delete from net.calls; delete from push_subs; delete from shared_plans; delete from archer_sessions; delete from invites; delete from records; insert into auth.users values ('${A}', null), ('${B}', '{"role":"coach"}'), ('${R}', '{"role":"archer"}'), ('${R2}', '{"role":"archer"}') on conflict do nothing`));
 
 // Each call runs as the given visitor and is rolled back, so tests can't leak into each other.
 const as = async (who, sql, params, aal = "aal2") => {
@@ -532,4 +532,34 @@ test("only the archer and their linked coach may join the archer's chat channel"
 // ── A waiting claim is made only by the person it names (migration 0021) ──
 test("a coach can't write a waiting claim in someone else's name", async () => {
   await assert.rejects(as(A, "insert into invites (code, athlete_id, name, pending_by) values ('ABCDEFGH', 'a1', 'Sam', $1)", [R]), /row-level security/);
+});
+
+// ── AI planning usage (migration 0022): counts only, written by the Edge Function alone ──
+const addUsage = async (coach, inTok = 100, outTok = 50) => {
+  try {
+    await db.exec("begin; set local role service_role");
+    return (await db.query("select ai_usage_add($1, $2, $3) as n", [coach, inTok, outTok])).rows[0].n;
+  } finally { await db.exec("rollback"); }
+};
+test("the usage counter adds up per coach, and only the service role can call it", async () => {
+  await db.exec("begin; set local role service_role");
+  const n = [];
+  for (let i = 0; i < 3; i++) n.push((await db.query("select ai_usage_add($1, 100, 50) as n", [A])).rows[0].n);
+  const other = (await db.query("select ai_usage_add($1, 10, 5) as n", [B])).rows[0].n;
+  await db.exec("commit");
+  assert.deepEqual(n, [1, 2, 3]);
+  assert.equal(other, 1);
+  assert.equal((await as(A, "select calls, input_tokens, output_tokens from ai_usage")).rows[0].calls, 3);
+  assert.equal((await as(B, "select * from ai_usage")).rows.length, 1); // each coach sees only their own row
+  await assert.rejects(as(A, "select ai_usage_add($1, 1, 1)", [A]), /permission denied/);
+  await assert.rejects(as(null, "select * from ai_usage"), /permission denied/);
+  assert.equal(typeof (await addUsage(A)), "number");
+});
+test("a coach can't write or reset their own usage, and an archer can't read any", async () => {
+  await db.exec("begin; set local role service_role"); await db.query("select ai_usage_add($1, 1, 1)", [A]); await db.exec("commit");
+  await assert.rejects(as(A, "update ai_usage set calls = 0"), /permission denied/);
+  await assert.rejects(as(A, "insert into ai_usage (coach_id, month) values ($1, '2026-01-01')", [A]), /permission denied/);
+  await assert.rejects(as(A, "delete from ai_usage"), /permission denied/);
+  assert.equal((await as(R, "select * from ai_usage")).rows.length, 0);
+  assert.equal((await as(A, "select * from ai_usage", [], "aal1")).rows.length, 0); // second step not done
 });
