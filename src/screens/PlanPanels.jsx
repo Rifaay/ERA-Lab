@@ -3,6 +3,8 @@ import { fill } from "../fill.js";
 import { PHASES, COLORS, MIX, DEFAULT_RULES, weekStart, loadRatio } from "../plan";
 import Help from "../Help";
 import Icon from "../icons";
+import { Button } from "@/components/ui/button";
+import { Box, Field, Input, Select, Textarea, Tick } from "../components/parts";
 
 export function WeekEditor({ w, plan, year, lang, pl, shot, comps, ramadan, goals, exercises, edited, onChange, onAuto, onRamadan, onClose }) {
   const k = plan.weeks?.[w] || "", t = plan.targets?.[w] || { arrows: "", mix: { tech: 0, dist: 0, score: 0, sim: 0 }, physical: 0, mental: 0 };
@@ -10,44 +12,45 @@ export function WeekEditor({ w, plan, year, lang, pl, shot, comps, ramadan, goal
   const toggle = (field, id) => { const list = t[field] || []; set({ [field]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] }); };
   const mixSum = MIX.reduce((s, m) => s + (+t.mix?.[m] || 0), 0);
   const [y, mo, d] = weekStart(year, w).split("-").map(Number);
+  const num = (v, on, extra) => <Input type="number" inputMode="decimal" min="0" value={v} onChange={(e) => on(e.target.value)} {...extra} />;
   return (
-    <div className="card pz-week" role="region" aria-label={`${pl.wk}${w}`}>
-      <div className="card-header">
-        <div className="card-title">{pl.wk}{w} · {new Date(y, mo - 1, d).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" })}</div>
-        <span><Help text={pl.help.week} /><button className="del-btn" onClick={onClose} aria-label={pl.close}><Icon name="x" size={16} /></button></span>
+    <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-border bg-background p-4" role="region" aria-label={`${pl.wk}${w}`}>
+      <div className="flex items-center justify-between gap-3">
+        <h3 className="mb-0 text-lg">{pl.wk}{w} · {new Date(y, mo - 1, d).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" })}</h3>
+        <span className="flex items-center gap-1"><Help text={pl.help.week} /><Button variant="outline" className="size-11" onPress={onClose} aria-label={pl.close}><Icon name="x" size={16} /></Button></span>
       </div>
-      {comps.filter((x) => x.week === w).map((x) => <p key={x.id}><span className={`wk-comp p${x.priority}`}>{x.priority}</span> {x.name}</p>)}
-      <div className="form">
-        <label>{pl.phase}
-          <select value={k} onChange={(e) => { const weeks = { ...plan.weeks }; if (e.target.value) weeks[w] = e.target.value; else delete weeks[w]; onChange({ weeks }); }}>
-            <option value="">—</option>
-            {PHASES.map((p) => <option key={p} value={p}>{pl.phases[p]}</option>)}
-          </select>
-        </label>
-        <div className="form-row">
-          <label>{pl.arrows}<input type="number" min="0" step="10" value={t.arrows ?? ""} onChange={(e) => set({ arrows: e.target.value === "" ? "" : +e.target.value })} /></label>
-          <label>{pl.shot}<input value={shot[w] ?? "–"} readOnly tabIndex={-1} /></label>
-        </div>
-        <fieldset className="pz-mix">
-          <legend>{pl.mix} <small className={mixSum === 100 ? "" : "warn"}>{mixSum}%</small></legend>
-          {MIX.map((m) => <label key={m}>{pl.mixKinds[m]}<input type="number" min="0" max="100" value={t.mix?.[m] ?? 0} onChange={(e) => set({ mix: { ...t.mix, [m]: +e.target.value } })} /></label>)}
-        </fieldset>
-        <div className="form-row">
-          <label>{pl.physical}<input type="number" min="0" max="14" value={t.physical ?? 0} onChange={(e) => set({ physical: +e.target.value })} /></label>
-          <label>{pl.mental}<input type="number" min="0" max="14" value={t.mental ?? 0} onChange={(e) => set({ mental: +e.target.value })} /></label>
-          <label>{pl.drawWeight}<input type="number" min="0" max="80" step="0.5" value={t.drawWeight ?? ""} onChange={(e) => set({ drawWeight: e.target.value === "" ? "" : +e.target.value })} /></label>
-        </div>
-        <label className="pz-check"><input type="checkbox" checked={ramadan.includes(w)} onChange={(e) => onRamadan(e.target.checked)} />{pl.ramadanWeek}</label>
-        {exercises.length > 0 && <fieldset className="pz-pick"><legend>{pl.exercises}</legend>
-          {exercises.map((x) => <label key={x.id} className="pz-check"><input type="checkbox" checked={(t.exercises || []).includes(x.id)} onChange={() => toggle("exercises", x.id)} />{x.name}</label>)}
-        </fieldset>}
-        {goals.length > 0 && <fieldset className="pz-pick"><legend>{pl.goals}</legend>
-          {goals.map((g) => <label key={g.id} className="pz-check"><input type="checkbox" checked={(t.goals || []).includes(g.id)} onChange={() => toggle("goals", g.id)} />{g.name}</label>)}
-        </fieldset>}
-        <label>{pl.note}<textarea rows={2} value={t.note || ""} onChange={(e) => set({ note: e.target.value })} /></label>
-        {edited.has(w) && <button className="btn-ghost small" style={{ alignSelf: "flex-start" }} onClick={onAuto}>{pl.backToAuto}</button>}
+      {comps.filter((x) => x.week === w).map((x) => <p key={x.id}><b className="me-1 rounded-full bg-black px-2 text-white">{x.priority}</b>{x.name}</p>)}
+      <Field label={pl.phase}>
+        <Select value={k} onChange={(e) => { const weeks = { ...plan.weeks }; if (e.target.value) weeks[w] = e.target.value; else delete weeks[w]; onChange({ weeks }); }}>
+          <option value="">—</option>
+          {PHASES.map((p) => <option key={p} value={p}>{pl.phases[p]}</option>)}
+        </Select>
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={pl.arrows}><Input type="number" inputMode="numeric" min="0" step="10" value={t.arrows ?? ""} onChange={(e) => set({ arrows: e.target.value === "" ? "" : +e.target.value })} /></Field>
+        <Field label={pl.shot}><Input value={shot[w] ?? "–"} readOnly tabIndex={-1} /></Field>
       </div>
-    </div>
+      <fieldset className="flex flex-col gap-3 border-0 p-0">
+        <legend className="mb-1 text-sm font-semibold">{pl.mix} <small className={mixSum === 100 ? "" : "text-destructive"}>{mixSum}%</small></legend>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {MIX.map((m) => <Field key={m} label={pl.mixKinds[m]}>{num(t.mix?.[m] ?? 0, (v) => set({ mix: { ...t.mix, [m]: +v } }), { max: 100 })}</Field>)}
+        </div>
+      </fieldset>
+      <div className="grid grid-cols-3 gap-3">
+        <Field label={pl.physical}>{num(t.physical ?? 0, (v) => set({ physical: +v }), { max: 14, inputMode: "numeric" })}</Field>
+        <Field label={pl.mental}>{num(t.mental ?? 0, (v) => set({ mental: +v }), { max: 14, inputMode: "numeric" })}</Field>
+        <Field label={pl.drawWeight}>{num(t.drawWeight ?? "", (v) => set({ drawWeight: v === "" ? "" : +v }), { max: 80, step: "0.5" })}</Field>
+      </div>
+      <Tick checked={ramadan.includes(w)} onChange={(e) => onRamadan(e.target.checked)}>{pl.ramadanWeek}</Tick>
+      {exercises.length > 0 && <fieldset className="border-0 p-0"><legend className="text-sm font-semibold">{pl.exercises}</legend>
+        {exercises.map((x) => <Tick key={x.id} checked={(t.exercises || []).includes(x.id)} onChange={() => toggle("exercises", x.id)}>{x.name}</Tick>)}
+      </fieldset>}
+      {goals.length > 0 && <fieldset className="border-0 p-0"><legend className="text-sm font-semibold">{pl.goals}</legend>
+        {goals.map((g) => <Tick key={g.id} checked={(t.goals || []).includes(g.id)} onChange={() => toggle("goals", g.id)}>{g.name}</Tick>)}
+      </fieldset>}
+      <Field label={pl.note}><Textarea rows={2} value={t.note || ""} onChange={(e) => set({ note: e.target.value })} /></Field>
+      {edited.has(w) && <Button variant="outline" className="h-11 self-start px-4" onPress={onAuto}>{pl.backToAuto}</Button>}
+    </section>
   );
 }
 
@@ -57,10 +60,9 @@ export function LoadView({ plan, year, pl, shot, byDay, warns, nowWeek, onDismis
   const W = 640, H = 200, bw = W / 52, y = (v) => H - 20 - (v / max) * (H - 40), ry = (r) => H - 20 - (Math.min(2, r) / 2) * (H - 40);
   const ratios = weeks.map((w) => (w <= nowWeek ? loadRatio(byDay, year, w) : null));
   return <>
-    <div className="card">
-      <div className="card-header"><div className="card-title">{pl.loadTitle}</div><Help text={pl.help.load} /></div>
-      <Help text={{ title: pl.help.load.title, body: pl.loadIntro }} />
-      <svg viewBox={`0 0 ${W} ${H}`} className="pz-chart" role="img" aria-label={pl.loadTitle} dir="ltr">
+    <Box title={<span className="flex items-center justify-between gap-3">{pl.loadTitle}<Help text={pl.help.load} /></span>}>
+      <p className="text-sm text-muted-foreground">{pl.loadIntro}</p>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={pl.loadTitle} dir="ltr">
         {weeks.map((w, i) => {
           const p = +plan.targets?.[w]?.arrows || 0, s = shot[w] || 0, k = plan.weeks?.[w];
           return <g key={w}>
@@ -72,68 +74,65 @@ export function LoadView({ plan, year, pl, shot, byDay, warns, nowWeek, onDismis
         <line x1="0" x2={W} y1={ry(1.5)} y2={ry(1.5)} stroke="#e74c3c" strokeDasharray="4 4" strokeWidth="1" />
         <polyline fill="none" stroke="#e74c3c" strokeWidth="2" points={ratios.map((r, i) => (r == null ? null : `${i * bw + bw / 2},${ry(r)}`)).filter(Boolean).join(" ")} />
       </svg>
-      <p className="muted pz-key">{pl.chartKey}</p>
-    </div>
-    <div className="card">
-      <div className="card-header"><div className="card-title">{pl.warnTitle}</div><Help text={pl.help.warnings} /></div>
-      {!warns.length && <p className="muted">{pl.noWarn}</p>}
+      <p className="text-xs text-muted-foreground">{pl.chartKey}</p>
+    </Box>
+    <Box title={<span className="flex items-center justify-between gap-3">{pl.warnTitle}<Help text={pl.help.warnings} /></span>}>
+      {!warns.length && <p className="text-muted-foreground">{pl.noWarn}</p>}
       {warns.map((x) => (
-        <div key={x.key} className="pz-warn">
-          <button className="link-btn" onClick={() => onOpen(x.week)}>{pl.wk}{x.week}</button>
-          <span>{fill(pl.warn[x.kind], x)}</span>
-          <button className="btn-ghost small" onClick={() => onDismiss(x.key)}>{pl.dismiss}</button>
+        <div key={x.key} className="flex flex-wrap items-center gap-3 border-b border-border pb-2 last:border-b-0">
+          <Button variant="outline" className="h-11 px-3" onPress={() => onOpen(x.week)}>{pl.wk}{x.week}</Button>
+          <span className="min-w-0 flex-1 basis-40 font-semibold text-destructive">{fill(pl.warn[x.kind], x)}</span>
+          <Button variant="outline" className="h-11 px-3" onPress={() => onDismiss(x.key)}>{pl.dismiss}</Button>
         </div>
       ))}
-      {(plan.dismissed || []).length > 0 && <button className="link-btn" onClick={onRestore}>{fill(pl.restore, { n: plan.dismissed.length })}</button>}
-    </div>
+      {(plan.dismissed || []).length > 0 && <Button variant="ghost" className="h-11 self-start px-2 text-primary" onPress={onRestore}>{fill(pl.restore, { n: plan.dismissed.length })}</Button>}
+    </Box>
   </>;
 }
 
 export function RulesView({ rules, pl, set, onReset }) {
-  const n = (path, v, step = 1) => <input type="number" min="0" step={step} value={v} onChange={(e) => set(path, e.target.value === "" ? "" : Math.max(0, +e.target.value))} />;
+  const n = (path, v, step = 1) => <Input type="number" inputMode="decimal" min="0" step={step} value={v} onChange={(e) => set(path, e.target.value === "" ? "" : Math.max(0, +e.target.value))} />;
+  const F = (label, node) => <Field label={label}>{node}</Field>;
   return <>
-    <div className="card form">
-      <div className="card-header"><div className="card-title">{pl.rulesTitle}</div><Help text={pl.help.rules} /></div>
-      <Help text={{ title: pl.help.load.title, body: pl.rulesIntro }} />
-      <label>{pl.peakArrows}{n(["peakArrows"], rules.peakArrows, 10)}</label>
-      <div className="form-row">
-        <label>{pl.len.spp}{n(["weeks", "spp"], rules.weeks.spp)}</label>
-        <label>{pl.len.precomp}{n(["weeks", "precomp"], rules.weeks.precomp)}</label>
-        <label>{pl.len.taper}{n(["weeks", "taper"], rules.weeks.taper)}</label>
-        <label>{pl.len.transition}{n(["weeks", "transition"], rules.weeks.transition)}</label>
+    <Box title={<span className="flex items-center justify-between gap-3">{pl.rulesTitle}<Help text={pl.help.rules} /></span>}>
+      <p className="text-sm text-muted-foreground">{pl.rulesIntro}</p>
+      {F(pl.peakArrows, n(["peakArrows"], rules.peakArrows, 10))}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {F(pl.len.spp, n(["weeks", "spp"], rules.weeks.spp))}
+        {F(pl.len.precomp, n(["weeks", "precomp"], rules.weeks.precomp))}
+        {F(pl.len.taper, n(["weeks", "taper"], rules.weeks.taper))}
+        {F(pl.len.transition, n(["weeks", "transition"], rules.weeks.transition))}
       </div>
-      <div className="form-row">
-        <label>{pl.deloadEvery}{n(["deloadEvery"], rules.deloadEvery)}</label>
-        <label>{pl.deloadCut}{n(["deloadCut"], rules.deloadCut)}</label>
-        <label>{pl.ramadanCut}{n(["ramadanCut"], rules.ramadanCut)}</label>
-        <label>{pl.bCut}{n(["bCut"], rules.bCut)}</label>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {F(pl.deloadEvery, n(["deloadEvery"], rules.deloadEvery))}
+        {F(pl.deloadCut, n(["deloadCut"], rules.deloadCut))}
+        {F(pl.ramadanCut, n(["ramadanCut"], rules.ramadanCut))}
+        {F(pl.bCut, n(["bCut"], rules.bCut))}
       </div>
-    </div>
-    <div className="card">
-      <div className="card-title">{pl.byPhase}</div>
-      <div className="pz-table-wrap">
-        <table className="pz-table">
-          <thead><tr><th />{["share", ...MIX, "physical", "mental"].map((h) => <th key={h}>{h === "share" ? pl.share : pl.mixKinds[h] || pl[h]}</th>)}</tr></thead>
+    </Box>
+    <Box title={pl.byPhase}>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] border-collapse text-sm">
+          <thead><tr><th />{["share", ...MIX, "physical", "mental"].map((h) => <th key={h} className="px-1 pb-1 text-start font-semibold">{h === "share" ? pl.share : pl.mixKinds[h] || pl[h]}</th>)}</tr></thead>
           <tbody>{PHASES.map((k) => (
-            <tr key={k}><th style={{ color: COLORS[k] }}>{pl.phases[k]}</th>
-              <td>{n(["share", k], rules.share[k])}</td>
-              {MIX.map((m) => <td key={m}>{n(["mix", k, m], rules.mix[k][m])}</td>)}
-              <td>{n(["physical", k], rules.physical[k])}</td><td>{n(["mental", k], rules.mental[k])}</td>
+            <tr key={k}><th className="pe-2 text-start" style={{ color: COLORS[k] }}>{pl.phases[k]}</th>
+              <td className="p-1">{n(["share", k], rules.share[k])}</td>
+              {MIX.map((m) => <td key={m} className="p-1">{n(["mix", k, m], rules.mix[k][m])}</td>)}
+              <td className="p-1">{n(["physical", k], rules.physical[k])}</td><td className="p-1">{n(["mental", k], rules.mental[k])}</td>
             </tr>
           ))}</tbody>
         </table>
       </div>
-    </div>
-    <div className="card form">
-      <div className="card-title">{pl.warnRules}</div>
-      <div className="form-row">
-        <label>{pl.maxJump}{n(["warn", "maxJump"], rules.warn.maxJump)}</label>
-        <label>{pl.acwrHigh}{n(["warn", "acwrHigh"], rules.warn.acwrHigh, 0.1)}</label>
-        <label>{pl.compShare}{n(["warn", "compShare"], rules.warn.compShare)}</label>
-        <label>{pl.buildRun}{n(["warn", "buildRun"], rules.warn.buildRun)}</label>
+    </Box>
+    <Box title={pl.warnRules}>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {F(pl.maxJump, n(["warn", "maxJump"], rules.warn.maxJump))}
+        {F(pl.acwrHigh, n(["warn", "acwrHigh"], rules.warn.acwrHigh, 0.1))}
+        {F(pl.compShare, n(["warn", "compShare"], rules.warn.compShare))}
+        {F(pl.buildRun, n(["warn", "buildRun"], rules.warn.buildRun))}
       </div>
-      <button className="btn-ghost small" style={{ alignSelf: "flex-start" }} onClick={onReset}>{pl.resetRules}</button>
-      <p className="muted">{fill(pl.defaultsNote, { peak: DEFAULT_RULES.peakArrows })}</p>
-    </div>
+      <Button variant="outline" className="h-11 self-start px-4" onPress={onReset}>{pl.resetRules}</Button>
+      <p className="text-xs text-muted-foreground">{fill(pl.defaultsNote, { peak: DEFAULT_RULES.peakArrows })}</p>
+    </Box>
   </>;
 }

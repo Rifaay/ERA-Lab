@@ -1,3 +1,4 @@
+@layer legacy {
 /* The Labeller: a black screen that gives the picture all the room it can. One tray of tools at a time above a dock
    of five; Phases & notes slide up as a sheet on a phone and sit beside the video on a wide screen. Yellow on black
    for the one main action, as everywhere in ERA Lab. */
@@ -93,3 +94,4 @@ select.lb-b { color: #fff; }
 }
 .lb-pick { flex-basis: 100%; }
 .lb-pick .lb-next { flex: 1; }
+}

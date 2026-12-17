@@ -1,13 +1,5 @@
+@layer legacy {
 /* Archer report. Screen: the controls, then the report as a page preview. Print: only the report, A4, page numbers. */
-.rp-controls { display: grid; gap: 12px; margin-block: 8px 20px; }
-.rp .st-kinds { justify-self: start; flex-wrap: wrap; }
-.rp .st-period h3 { margin: 0; font: 800 clamp(22px, 5vw, 30px) var(--font-head); text-transform: uppercase; }
-.rp-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.rp-sections { border: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.rp-sections legend { width: 100%; font: 700 13px var(--font-head); text-transform: uppercase; letter-spacing: .06em; color: var(--g600); margin-bottom: 6px; }
-.rp-save { width: 100%; }
-.archer-select { display: grid; gap: 4px; margin-bottom: 8px; }
-.archer-select select { max-width: 360px; }
 .rp-paper { background: var(--g100); border-radius: var(--r-lg); padding: clamp(8px, 3vw, 28px); }
 .rp-paper .rd { max-width: 794px; margin: 0 auto; background: #fff; box-shadow: 0 2px 18px rgba(0, 0, 0, .08); border-radius: 4px; padding: clamp(16px, 4vw, 40px); }
 .rd-print-root { display: none; }
@@ -86,7 +78,6 @@
   .rd-tiles { grid-template-columns: repeat(2, 1fr); }
   .rd-two { grid-template-columns: 1fr; }
   .rd-face { margin: 0 auto; }
-  .rp-dates { grid-template-columns: 1fr; }
   .rd-sessions th:nth-child(2), .rd-sessions td:nth-child(2) { display: none; } /* the type column; the printed page keeps it */
   .rd-table { font-size: 12px; }
   .rd-table th, .rd-table td { padding-inline: 4px; }
@@ -125,4 +116,5 @@
   .rd-who .rd-period { font-size: 15px; margin-top: 4px; }
   .rd-tile { padding: 8px 10px; box-shadow: 0 1px 2px rgba(0, 0, 0, .14); }
   .rd-tile b { font-size: 22px; }
+}
 }

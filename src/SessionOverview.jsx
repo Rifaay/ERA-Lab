@@ -16,6 +16,7 @@ import { sheetPdf } from "./scorecardFile";
 import { localize } from "./digits";
 import { useBackLayer, closeSheet } from "./Sheet";
 import Icon from "./icons";
+import { Button } from "@/components/ui/button";
 
 const f1 = (v) => (v == null ? "–" : v.toFixed(1));
 const f2 = (v) => (v == null ? "–" : v.toFixed(2));
@@ -169,10 +170,10 @@ export const makePdf = async (s, tr, lang) => {
   try { await savePdf(s, tr, lang); } catch (e) { console.warn("PDF failed", e); window.alert(tr.range.pdfFailed); }
 };
 
-export function PdfButton({ s, tr, lang, className = "btn-primary" }) {
+export function PdfButton({ s, tr, lang }) {
   const [busy, setBusy] = useState(false);
   const make = async () => { setBusy(true); await makePdf(s, tr, lang); setBusy(false); };
-  return <button type="button" className={className} disabled={busy} onClick={make}><Icon name="download" size={18} />{busy ? tr.range.pdfMaking : tr.range.pdf}</button>;
+  return <Button className="h-11 px-4" isDisabled={busy} onPress={make}><Icon name="download" size={18} />{busy ? tr.range.pdfMaking : tr.range.pdf}</Button>;
 }
 
 // The overview opened over a list: Back (the button or the phone's own) returns to the list.
@@ -181,8 +182,8 @@ export function OverviewScreen({ s, tr, lang, onClosed }) {
   return (
     <div className="screen" key="overview">
       <div className="so-tools">
-        <button type="button" className="btn-ghost small" onClick={closeSheet}><Icon name="prev" size={16} />{tr.range.ov.back}</button>
-        <PdfButton s={s} tr={tr} lang={lang} className="btn-primary small" />
+        <Button variant="ghost" className="h-11 px-2" onPress={closeSheet}><Icon name="prev" size={16} />{tr.range.ov.back}</Button>
+        <PdfButton s={s} tr={tr} lang={lang} />
       </div>
       <SessionOverview s={s} tr={tr} lang={lang} />
     </div>

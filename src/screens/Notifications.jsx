@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useApp } from "../context";
 import { pushSupported, needsHomeScreen, pushState, turnOn, turnOff, setKind, kindsFor } from "../push";
+import { Button } from "@/components/ui/button";
+import { Tick } from "../components/parts";
 
 // Settings → Notifications, for the signed-in account on this phone. Each kind can be switched off on its own.
 export default function Notifications({ tr }) {
@@ -14,21 +16,20 @@ export default function Notifications({ tr }) {
     setState(pushState()); setBusy(false);
   };
 
-  if (!pushSupported()) return <p className="muted">{needsHomeScreen() ? n.homeScreen : n.unsupported}</p>;
+  if (!pushSupported()) return <p className="text-muted-foreground">{needsHomeScreen() ? n.homeScreen : n.unsupported}</p>;
   if (!state) return <>
-    <p className="muted">{n.intro}</p>
-    {Notification.permission === "denied" ? <p className="muted">{n.denied}</p>
-      : <button className="btn-primary small" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={() => run(() => turnOn(lang))}>{n.turnOn}</button>}
-    {err && <p className="error-msg" role="alert">{err}</p>}
+    <p className="text-muted-foreground">{n.intro}</p>
+    {Notification.permission === "denied" ? <p className="text-muted-foreground">{n.denied}</p>
+      : <Button className="h-11 self-start px-5" isDisabled={busy} onPress={() => run(() => turnOn(lang))}>{n.turnOn}</Button>}
+    {err && <p className="font-semibold text-destructive" role="alert">{err}</p>}
   </>;
   return <>
     {kindsFor().map((k) => (
-      <label key={k} className="pz-check">
-        <input type="checkbox" checked={Boolean(state.prefs?.[k])} disabled={busy} onChange={(e) => run(() => setKind(k, e.target.checked, lang))} />
-        <span>{n.kinds[k]}<br /><small className="muted">{n.about[k]}</small></span>
-      </label>
+      <Tick key={k} checked={Boolean(state.prefs?.[k])} disabled={busy} onChange={(e) => run(() => setKind(k, e.target.checked, lang))}>
+        <span>{n.kinds[k]}<br /><small className="text-muted-foreground">{n.about[k]}</small></span>
+      </Tick>
     ))}
-    <button className="btn-ghost small" style={{ alignSelf: "flex-start" }} disabled={busy} onClick={() => run(turnOff)}>{n.turnOff}</button>
-    {err && <p className="error-msg" role="alert">{err}</p>}
+    <Button variant="outline" className="h-11 self-start px-4" isDisabled={busy} onPress={() => run(turnOff)}>{n.turnOff}</Button>
+    {err && <p className="font-semibold text-destructive" role="alert">{err}</p>}
   </>;
 }

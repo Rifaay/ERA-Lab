@@ -6,17 +6,18 @@ import { arrowsOf } from "./stats";
 import { currentGear } from "./gear";
 import { getSessions } from "./storage";
 import { scoreKeys, scoreValue, innerTenFor, faceOf } from "./range";
+import { Button } from "@/components/ui/button";
+import { Box, Chip, Field, Group, Input, Select } from "./components/parts";
 
 const total = (e) => (e?.arrows || []).reduce((t, a) => t + scoreValue(a.score), 0);
 
 function Chips({ label, options, value, onChange }) {
   return (
-    <div>
-      <label>{label}</label>
-      <div className="rg-chips" role="radiogroup" aria-label={label}>
-        {options.map(([k, text]) => <button key={k} type="button" role="radio" aria-checked={value === k} className={`chip ${value === k ? "active" : ""}`} onClick={() => onChange(k)}>{text}</button>)}
+    <Group label={label}>
+      <div className="flex flex-wrap gap-2">
+        {options.map(([k, text]) => <Chip key={k} isSelected={value === k} onChange={() => onChange(k)} className="flex-1 justify-center rounded-lg">{text}</Chip>)}
       </div>
-    </div>
+    </Group>
   );
 }
 
@@ -36,28 +37,26 @@ export const matchChoice = (athlete, setup) => {
 export function MatchSetup({ tr, athlete, setup, set }) {
   const m = tr.match, c = matchChoice(athlete, setup), own = c.pool.length >= ENOUGH;
   return (
-    <div className="card">
-      <div className="form">
+    <Box>
         <Chips label={m.scoring} value={c.format} onChange={(v) => set("mFormat", v)} options={[["set", m.sets], ["total", m.totals]]} />
         <Chips label={m.opponent} value={c.opponent} onChange={(v) => set("mOpp", v)} options={[["cpu", m.cpu], ["person", m.person]]} />
-        {c.opponent === "person" ? <label>{m.name}<input value={c.name} maxLength={80} onChange={(e) => set("mName", e.target.value)} /></label>
+        {c.opponent === "person" ? <Field label={m.name}><Input value={c.name} maxLength={80} onChange={(e) => set("mName", e.target.value)} /></Field>
           : own ? (
-            <div>
+            <div className="flex flex-col gap-2">
               <Chips label={m.setting} value={c.level} onChange={(v) => set("mLevel", v)} options={LEVELS.map((k) => [k, m.levels[k]])} />
-              <p className="muted">{fill(m.fromYours, { n: c.pool.length })}{c.stepped && ` ${fill(m.stepped, { level: m.levels[c.level] })}`}</p>
+              <p className="text-sm text-muted-foreground">{fill(m.fromYours, { n: c.pool.length })}{c.stepped && ` ${fill(m.stepped, { level: m.levels[c.level] })}`}</p>
             </div>
           ) : (
-            <div>
+            <div className="flex flex-col gap-2">
               <Chips label={m.level} value={c.preset} onChange={(v) => set("mPreset", v)} options={Object.keys(PRESETS).map((k) => [k, m.presets[k]])} />
-              <p className="muted">{fill(m.fewArrows, { n: c.pool.length, need: ENOUGH })}</p>
+              <p className="text-sm text-muted-foreground">{fill(m.fewArrows, { n: c.pool.length, need: ENOUGH })}</p>
             </div>
           )}
-        <div className="form-row">
-          <label>{m.round}<select value={c.round} onChange={(e) => set("mRound", e.target.value)}><option value="">–</option>{ROUNDS.map((k) => <option key={k} value={k}>{m.rounds[k] || k}</option>)}</select></label>
-          <label>{m.event}<input value={c.event} maxLength={120} onChange={(e) => set("mEvent", e.target.value)} /></label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={m.round}><Select value={c.round} onChange={(e) => set("mRound", e.target.value)}><option value="">–</option>{ROUNDS.map((k) => <option key={k} value={k}>{m.rounds[k] || k}</option>)}</Select></Field>
+          <Field label={m.event}><Input value={c.event} maxLength={120} onChange={(e) => set("mEvent", e.target.value)} /></Field>
         </div>
-      </div>
-    </div>
+    </Box>
   );
 }
 
@@ -84,24 +83,24 @@ export function MatchBar({ tr, s, onFinish, onShootOff, onSave }) {
       {now === "so" && !soReady && <p className="mt-msg">{m.shootOff}</p>}
       {ready && (
         <form className="mt-next" onSubmit={(e) => { e.preventDefault(); onFinish(theirs); setTheirs(""); }}>
-          {person && <label>{m.theirSet}<input type="number" inputMode="numeric" min="0" max="30" required value={theirs} onChange={(e) => setTheirs(e.target.value)} /></label>}
-          <button className="btn-primary">{person ? m.finishSet : m.reveal}</button>
+          {person && <Field label={m.theirSet}><Input type="number" inputMode="numeric" min="0" max="30" required value={theirs} onChange={(e) => setTheirs(e.target.value)} /></Field>}
+          <Button type="submit" className="h-12">{person ? m.finishSet : m.reveal}</Button>
         </form>
       )}
       {soReady && !ask && (
         <form className="mt-next" onSubmit={(e) => { e.preventDefault(); settle(); }}>
-          {person && <label>{m.theirArrow}<select required value={theirs} onChange={(e) => setTheirs(e.target.value)}><option value="">–</option>{scoreKeys(faceOf(s, end), innerTenFor(s, faceOf(s, end))).map((k) => <option key={k} value={k}>{k}</option>)}</select></label>}
-          <button className="btn-primary">{m.settle}</button>
+          {person && <Field label={m.theirArrow}><Select required value={theirs} onChange={(e) => setTheirs(e.target.value)}><option value="">–</option>{scoreKeys(faceOf(s, end), innerTenFor(s, faceOf(s, end))).map((k) => <option key={k} value={k}>{k}</option>)}</Select></Field>}
+          <Button type="submit" className="h-12">{m.settle}</Button>
         </form>
       )}
       {ask && (
         <div className="mt-next">
           <p>{m.closer}</p>
-          <div className="btn-row"><button type="button" className="btn-primary" onClick={() => settle("me")}>{m.you}</button><button type="button" className="btn-ghost" onClick={() => settle("them")}>{them}</button></div>
+          <div className="flex gap-3"><Button className="h-12 flex-1" onPress={() => settle("me")}>{m.you}</Button><Button variant="outline" className="h-12 flex-1" onPress={() => settle("them")}>{them}</Button></div>
         </div>
       )}
       {(now === "won" || now === "lost") && (
-        <div className="mt-next"><p className="mt-msg">{now === "won" ? m.won : m.lost}</p><button type="button" className="btn-primary" onClick={onSave}>{m.save}</button></div>
+        <div className="mt-next"><p className="mt-msg">{now === "won" ? m.won : m.lost}</p><Button className="h-12" onPress={onSave}>{m.save}</Button></div>
       )}
     </div>
   );

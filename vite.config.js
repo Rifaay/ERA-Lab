@@ -1,6 +1,8 @@
 import { defineConfig, loadEnv } from 'vite'
 import process from 'node:process'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+import { fileURLToPath } from 'node:url'
 
 // Build only: Vite's dev server needs an inline script and a websocket this policy would block.
 // The only address the app may contact is the coach's own Supabase project (when one is configured), so injected
@@ -28,6 +30,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: './', // relative paths: the same build works at a site root, in a sub-folder and from a file
     worker: { format: 'es' }, // the body tracker's worker loads its engines on demand
-    plugins: [react(), csp(supabase && new URL(supabase).origin)],
+    resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
+    plugins: [react(), tailwindcss(), csp(supabase && new URL(supabase).origin)],
   };
 })

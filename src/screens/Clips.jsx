@@ -19,6 +19,9 @@ import QuickTag from "../QuickTag";
 import Icon from "../icons";
 import { getUi, setUi } from "../ui";
 import SwipeRow from "../SwipeRow";
+import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Box, Field, Select } from "../components/parts";
 import { isoDay } from "../stats";
 
 // How long a video file runs, read from the file itself; 0 when the browser cannot tell.
@@ -68,7 +71,8 @@ function Player({ id }) {
     getClip(id).then((c) => { if (alive && c) { u = URL.createObjectURL(c.blob); setUrl(u); } });
     return () => { alive = false; if (u) URL.revokeObjectURL(u); };
   }, [id]);
-  return url ? <video className="clip-video" src={url} controls playsInline preload="metadata" /> : <div className="clip-video" />;
+  const cls = "block aspect-video max-h-[60vh] w-full rounded-lg bg-black";
+  return url ? <video className={cls} src={url} controls playsInline preload="metadata" /> : <div className={cls} />;
 }
 
 // The clips filmed on this phone for one archer: watch, quick-tag, save off the phone, delete.
@@ -207,98 +211,105 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
     if (first) setOpen(first);
   };
 
+  const who = free ? "__free" : athlete ? selectedId : "__all";
+  const pick = (k) => (k === "__all" ? showWhose("") : k === "__free" ? showWhose("", true) : showWhose(k));
+  const pill = "h-11 rounded-full px-4 data-selected:!bg-black data-selected:!text-white";
   return (
-    <div className="screen clips">
-      <h2>{c.title}</h2>
-      <div className="clips-actions">
-        <button className="btn-primary" onClick={() => setAsking(true)}><span className="rec-dot" />{c.record}</button>
-        <button className="btn-ghost" disabled={busy || !athlete} onClick={() => fileRef.current.click()}><Icon name="import" size={18} />{busy ? c.importing : c.import}</button>
+    <div className="screen">
+      <div className="flex flex-col gap-6 !max-w-[1280px]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="mb-0 flex items-center gap-3">{c.title}<Help text={{ title: tr.common.help, body: athlete ? c.importHint : c.pickToImport }} /></h2>
+        <div className="flex flex-wrap gap-3">
+          <Button className="h-11 px-4" onPress={() => setAsking(true)}><i className="size-3 rounded-full bg-red-500" aria-hidden="true" />{c.record}</Button>
+          <Button variant="outline" className="h-11 px-4" isDisabled={busy || !athlete} onPress={() => fileRef.current.click()}><Icon name="import" size={18} />{busy ? c.importing : c.import}</Button>
+        </div>
         <input ref={fileRef} type="file" accept="video/*,.mp4,.mov,.m4v,.webm" multiple hidden onChange={(e) => { const f = [...e.target.files]; e.target.value = ""; if (f.length) importFiles(f); }} />
       </div>
-      <Help text={{ title: tr.common.help, body: athlete ? c.importHint : c.pickToImport }} />
       {asking && <Sheet label={c.whoFilm} closeLabel={c.close} lang={lang} onClosed={() => setAsking(false)}>
-        <h3>{c.whoFilm}</h3>
-        <Who label={c.whoFilm} selectedId="" onPick={(id) => pickFilmed(athletes.find((a) => a.id === id))} />
-        <button type="button" className="btn-ghost rg-wide" onClick={() => pickFilmed(null)}>{c.freeLong}</button>
-        <Help text={{ title: tr.common.help, body: c.freeHint }} />
+        <div className="flex flex-col gap-4">
+          <h3 className="mb-0">{c.whoFilm}</h3>
+          <Who label={c.whoFilm} selectedId="" onPick={(id) => pickFilmed(athletes.find((a) => a.id === id))} />
+          <Button variant="outline" className="h-11" onPress={() => pickFilmed(null)}>{c.freeLong}</Button>
+          <Help text={{ title: tr.common.help, body: c.freeHint }} />
+        </div>
       </Sheet>}
       {filming && <Recorder tr={tr} onDone={filmed} onClose={() => setFilming(null)} />}
       {(withClips.length > 0 || hasFree) && (
-        <div className="clips-who" role="tablist" aria-label={c.whose}>
-          <button role="tab" aria-selected={!athlete && !free} className={!athlete && !free ? "on" : ""} onClick={() => showWhose("")}>{c.everyone}</button>
-          {withClips.map((a) => <button key={a.id} role="tab" aria-selected={a.id === selectedId} className={a.id === selectedId ? "on" : ""} onClick={() => showWhose(a.id)}>{a.name.split(/\s+/)[0]}</button>)}
-          {hasFree && <button role="tab" aria-selected={free} className={free ? "on" : ""} onClick={() => showWhose("", true)}>{c.free}</button>}
-        </div>
+        <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[who]} onSelectionChange={(k) => pick([...k][0])} aria-label={c.whose} variant="outline" className="flex-wrap">
+          <ToggleGroupItem id="__all" className={pill}>{c.everyone}</ToggleGroupItem>
+          {withClips.map((a) => <ToggleGroupItem key={a.id} id={a.id} className={pill}>{a.name.split(/\s+/)[0]}</ToggleGroupItem>)}
+          {hasFree && <ToggleGroupItem id="__free" className={pill}>{c.free}</ToggleGroupItem>}
+        </ToggleGroup>
       )}
 
       {atRisk.length > 0 && (
-        <div className="clips-risk" role="status">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4" role="status">
           <Icon name="download" size={20} />
-          <span><b>{fill(atRisk.length === 1 ? c.riskOne : c.risk, { n: atRisk.length })}</b>{c.riskHint}</span>
-          <button className="btn-primary small" disabled={busy} onClick={saveAll}>{c.saveAll}</button>
+          <span className="min-w-0 flex-1 basis-48"><b className="block">{fill(atRisk.length === 1 ? c.riskOne : c.risk, { n: atRisk.length })}</b>{c.riskHint}</span>
+          <Button className="h-11 px-4" isDisabled={busy} onPress={saveAll}>{c.saveAll}</Button>
         </div>
       )}
 
-      {clips == null ? <p className="muted">{c.loading}</p> : !mine.length ? (
-        <div className="card"><p>{c.none}</p><button className="btn-primary" style={{ marginTop: 12 }} onClick={() => onGo("range")}><Icon name="target" size={20} />{c.toRange}</button></div>
+      {clips == null ? <p className="text-muted-foreground">{c.loading}</p> : !mine.length ? (
+        <Box><p>{c.none}</p><Button className="h-12 self-start px-5" onPress={() => onGo("range")}><Icon name="target" size={20} />{c.toRange}</Button></Box>
       ) : (
         <>
-        <div className="clips-head">
-          <h3>{fill(c.toReview, { n: todo })}</h3>
-          <div className="seg clips-filter" role="tablist">
-            {["all", "todo", "done"].map((k) => <button key={k} role="tab" aria-selected={show === k} className={show === k ? "active" : ""} onClick={() => setShow(k)}>{c.filter[k]}</button>)}
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="mb-0 flex items-center gap-3">{fill(c.toReview, { n: todo })}<Help text={{ title: tr.common.help, body: c.swipe }} /></h3>
+          <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[show]} onSelectionChange={(k) => setShow([...k][0])} aria-label={c.toReview} spacing={1} className="rounded-xl bg-muted p-1.5">
+            {["all", "todo", "done"].map((k) => <ToggleGroupItem key={k} id={k} className="h-11 px-4 font-semibold data-selected:!bg-black data-selected:!text-white">{c.filter[k]}</ToggleGroupItem>)}
+          </ToggleGroup>
         </div>
-        <ul className="clip-list">
+        <ul className="flex list-none flex-col gap-4">
           {shown.map((x) => {
             const rv = reviews[x.id], tagged = rv && (rv.verdict || rv.faults.length);
             return (
-              <li key={x.id} className={open === x.id ? "open" : ""}>
+              <li key={x.id} className="overflow-hidden rounded-xl border border-border bg-background">
                 <SwipeRow label={c.delete} onDelete={() => remove(x)}>
-                <button className="clip-row" onClick={() => setOpen(open === x.id ? null : x.id)} aria-expanded={open === x.id}>
-                  <span className="clip-thumb" aria-hidden="true"><Icon name="play" size={18} /><small>{Math.floor(x.durationS / 60)}:{String(Math.round(x.durationS % 60)).padStart(2, "0")}</small></span>
-                  <span className="clip-what">
-                    <b>{rv?.shot?.whole ? fill(c.wholeEnd, rv.shot) : rv?.shot ? fill(c.endArrow, { end: rv.shot.end, n: rv.shot.arrow }) : c.noArrow}</b>
-                    <small>{!athlete && `${x.free ? c.free : athletes.find((a) => a.id === x.athleteId)?.name || ""} · `}{when(x.recordedAt)} · {mb(x.size)} MB{!x.savedOut && ` · ${c.onlyHere}`}</small>
-                    {tagged ? <small className="clip-tags">{rv.verdict === "good" ? c.good : rv.faults.map((f) => tr.quick.faults[FAULTS.indexOf(f)] || f).join(", ") || c.fault}</small> : <small className="clip-tags none">{c.untagged}</small>}
+                <Button variant="ghost" className="h-auto min-h-20 w-full justify-start gap-4 whitespace-normal rounded-none bg-background p-4 text-start" onPress={() => setOpen(open === x.id ? null : x.id)} aria-expanded={open === x.id}>
+                  <span className="grid h-12 w-16 flex-none place-items-center content-center rounded-lg bg-black text-white" aria-hidden="true"><Icon name="play" size={18} /><small className="text-xs font-bold tabular-nums">{Math.floor(x.durationS / 60)}:{String(Math.round(x.durationS % 60)).padStart(2, "0")}</small></span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <b className="text-base">{rv?.shot?.whole ? fill(c.wholeEnd, rv.shot) : rv?.shot ? fill(c.endArrow, { end: rv.shot.end, n: rv.shot.arrow }) : c.noArrow}</b>
+                    <small className="text-muted-foreground">{!athlete && `${x.free ? c.free : athletes.find((a) => a.id === x.athleteId)?.name || ""} · `}{when(x.recordedAt)} · {mb(x.size)} MB{!x.savedOut && ` · ${c.onlyHere}`}</small>
+                    {tagged ? <small className="font-semibold">{rv.verdict === "good" ? c.good : rv.faults.map((f) => tr.quick.faults[FAULTS.indexOf(f)] || f).join(", ") || c.fault}</small> : <small className="text-muted-foreground">{c.untagged}</small>}
                   </span>
-                  {rv?.shot?.score != null && <span className={`clip-badge ${rv?.verdict || "none"}`}>{rv.shot.score}</span>}
-                </button>
+                  {rv?.shot?.score != null && <span className={`grid size-11 flex-none place-items-center rounded-full border-2 font-[family-name:var(--font-head)] text-lg font-extrabold ${rv?.verdict === "good" ? "border-green-700 text-green-700" : rv?.verdict === "fault" ? "border-destructive text-destructive" : "border-border"}`}>{rv.shot.score}</span>}
+                </Button>
                 </SwipeRow>
                 {open === x.id && (
-                  <div className="clip-body">
+                  <div className="flex flex-col gap-4 border-t border-border p-4">
                     <Player id={x.id} />
                     {rv && !rv.shot && x.suggest && (
-                      <div className="clip-suggest" role="status">
-                        <span><b>{fill(c.suggested, { end: x.suggest.end, n: x.suggest.arrow, score: x.suggest.score })}</b>{x.suggest.how === "end" ? c.suggestEnd : c.suggestArrow}</span>
-                        <button className="btn-primary small" onClick={() => link(x.id, x.suggest)}><Icon name="check" size={16} />{c.confirm}</button>
+                      <div className="flex flex-wrap items-center gap-3 rounded-lg bg-accent p-4" role="status">
+                        <span className="min-w-0 flex-1 basis-48"><b>{fill(c.suggested, { end: x.suggest.end, n: x.suggest.arrow, score: x.suggest.score })}</b> {x.suggest.how === "end" ? c.suggestEnd : c.suggestArrow}</span>
+                        <Button className="h-11 px-4" onPress={() => link(x.id, x.suggest)}><Icon name="check" size={16} />{c.confirm}</Button>
                       </div>
                     )}
                     {x.free && (
-                      <label className="clip-link">{c.giveTo}
-                        <select value="" onChange={(e) => assign(x, e.target.value)}>
+                      <Field label={c.giveTo}>
+                        <Select value="" onChange={(e) => assign(x, e.target.value)}>
                           <option value="">{c.free}</option>
                           {athletes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
-                        </select>
-                      </label>
+                        </Select>
+                      </Field>
                     )}
                     {rv && !x.free && (() => {
                       const choices = choicesFor(x);
                       return (
-                        <label className="clip-link">{c.linkTo}
-                          <select value={rv.shot ? keyOf(rv.shot) : ""} onChange={(e) => link(x.id, choices.find((a) => keyOf(a) === e.target.value) || null)}>
+                        <Field label={c.linkTo}>
+                          <Select value={rv.shot ? keyOf(rv.shot) : ""} onChange={(e) => link(x.id, choices.find((a) => keyOf(a) === e.target.value) || null)}>
                             <option value="">{c.noArrow}</option>
                             {rv.shot && !choices.some((a) => keyOf(a) === keyOf(rv.shot)) && <option value={keyOf(rv.shot)}>{rv.shot.whole ? fill(c.wholeEnd, rv.shot) : fill(c.endArrow, { end: rv.shot.end, n: rv.shot.arrow })}</option>}
                             {choices.map((a) => <option key={keyOf(a)} value={keyOf(a)}>{a.date} · {fill(c.endArrow, { end: a.end, n: a.arrow })} ({a.score})</option>)}
-                          </select>
-                        </label>
+                          </Select>
+                        </Field>
                       );
                     })()}
                     {rv && <QuickTag key={`${x.id}-${rv.shot ? keyOf(rv.shot) : ""}`} id={x.id} tr={tr} />}
-                    <div className="btn-row">
-                      <button className="btn-primary" onClick={() => { setUi({ labClip: x.id }); onGo("review"); }}><Icon name="clip" size={18} />{c.analyse}</button>
-                      <button className="btn-ghost" onClick={() => save(x)}><Icon name="download" size={18} />{x.savedOut ? c.saveAgain : c.saveOut}</button>
-                      <button className="btn-ghost danger" onClick={() => remove(x)}>{c.delete}</button>
+                    <div className="flex flex-wrap gap-3">
+                      <Button className="h-11 px-4" onPress={() => { setUi({ labClip: x.id }); onGo("review"); }}><Icon name="clip" size={18} />{c.analyse}</Button>
+                      <Button variant="outline" className="h-11 px-4" onPress={() => save(x)}><Icon name="download" size={18} />{x.savedOut ? c.saveAgain : c.saveOut}</Button>
+                      <Button variant="destructive" className="h-11 px-4" onPress={() => remove(x)}>{c.delete}</Button>
                     </div>
                   </div>
                 )}
@@ -306,26 +317,24 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
             );
           })}
         </ul>
-        {!shown.length && <p className="muted">{c.noneHere}</p>}
-        <Help text={{ title: tr.common.help, body: c.swipe }} />
+        {!shown.length && <p className="text-muted-foreground">{c.noneHere}</p>}
         </>
       )}
 
       {athlete && resultSessions.length > 0 && (
-        <section className="card clips-result">
-          <h3>{c.resultTitle}</h3>
+        <Box title={c.resultTitle}>
           <Help text={{ title: tr.common.help, body: c.resultHint }} />
-          <label>{c.resultSession}
-            <select value={resultSid || resultSessions[0].id} onChange={(e) => setResultSid(e.target.value)}>
+          <Field label={c.resultSession}>
+            <Select value={resultSid || resultSessions[0].id} onChange={(e) => setResultSid(e.target.value)}>
               {resultSessions.map((x) => <option key={x.id} value={x.id}>{x.date} · {fill(c.resultClips, { n: tagged.filter((r) => r.shot.session_id === x.range.session_id).length })}</option>)}
-            </select>
-          </label>
-          <button className="btn-primary" disabled={busy} onClick={makeResult}><Icon name="download" size={18} />{busy ? c.resultMaking : c.resultMake}</button>
-        </section>
+            </Select>
+          </Field>
+          <Button className="h-11 self-start px-4" isDisabled={busy} onPress={makeResult}><Icon name="download" size={18} />{busy ? c.resultMaking : c.resultMake}</Button>
+        </Box>
       )}
 
-      {space?.quota > 0 && <Help text={{ title: tr.common.help, body: fill(c.space, { used: mb(space.usage), free: mb(space.quota - space.usage) }) }} />}
-      <p className="st-note">{c.privacy}</p>
+      <p className="flex items-start gap-3 text-xs text-muted-foreground"><span className="flex-1">{c.privacy}</span>{space?.quota > 0 && <Help text={{ title: tr.common.help, body: fill(c.space, { used: mb(space.usage), free: mb(space.quota - space.usage) }) }} />}</p>
+      </div>
     </div>
   );
 }

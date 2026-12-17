@@ -8,6 +8,9 @@ import { configured, signedIn, forgetBase } from "../sync";
 import { getErrors, clearErrors, downloadErrors } from "../errors";
 import { getSettings, saveSettings, exportBackup, importBackup, storageUsageKB, clearAllData, mergeEdit } from "../storage";
 import { leaveDevice, logOut } from "../push";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { Box, Badge, Field, Input, RowButton } from "../components/parts";
 
 export default function Settings({ tr, onDataCleared, onGo }) {
   const s = tr.settings;
@@ -62,117 +65,96 @@ export default function Settings({ tr, onDataCleared, onGo }) {
 
   return (
     <div className="screen">
-      {open && <button className="btn-ghost small pz-back" onClick={() => setOpen(null)}><Icon name="prev" size={16} />{s.title}</button>}
-      <h2>{open ? s[open] : s.title}</h2>
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+      {open && <Button variant="ghost" className="h-11 self-start px-2" onPress={() => setOpen(null)}><Icon name="prev" size={16} />{s.title}</Button>}
+      <h2 className="mb-0">{open ? s[open] : s.title}</h2>
 
       {!open && <>
-      <div className="card coach-head">
-        <span className="coach-avatar" aria-hidden="true">{initials || "?"}</span>
-        <div>
-          <div className="coach-name">{settings.coachName || s.noName}</div>
-          {settings.club && <div className="muted">{settings.club}</div>}
-          <div className="coach-chips">
-            <span className={`badge ${hasPin() ? "teal" : "amber"}`}>{hasPin() ? s.lockOn : s.lockOff}</span>
-            {configured && <span className={`badge ${signedIn() ? "teal" : "gray"}`}>{signedIn() ? s.cloudOn : s.cloudOff}</span>}
+      <Box>
+        <div className="flex items-center gap-4">
+          <span className="grid size-14 flex-none place-items-center rounded-full bg-black text-xl font-bold text-[#ffff00]" aria-hidden="true">{initials || "?"}</span>
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <b className="text-lg">{settings.coachName || s.noName}</b>
+            {settings.club && <span className="text-muted-foreground">{settings.club}</span>}
+            <div className="flex flex-wrap gap-2">
+              <Badge tone={hasPin() ? "teal" : "amber"}>{hasPin() ? s.lockOn : s.lockOff}</Badge>
+              {configured && <Badge tone={signedIn() ? "teal" : "gray"}>{signedIn() ? s.cloudOn : s.cloudOff}</Badge>}
+            </div>
           </div>
-          {signedIn() && (
-            <button className="btn-ghost danger profile-logout" type="button" onClick={handleLogout}>{s.logout}</button>
-          )}
         </div>
-      </div>
-      <div className="list settings-list">
+        {signedIn() && <Button variant="destructive" className="h-11 self-start px-4" onPress={handleLogout}>{s.logout}</Button>}
+      </Box>
+      <Box>
+        <ul className="list-none">
         {[["profile", settings.coachName ? [settings.coachName, settings.club].filter(Boolean).join(" · ") : s.noName],
           ["security", [hasPin() ? s.lockOn : s.lockOff, configured && (signedIn() ? s.cloudOn : s.cloudOff)].filter(Boolean).join(" · ")],
           ["backup", backupDays == null ? s.noBackupShort : s.lastBackup.replace("{days}", backupDays)],
           ["errors", errorCount ? s.errorsSome.replace("{n}", errorCount) : s.errorsNone],
           ["legal", s.legalOpen], ["storage", `${usageKB} ${s.kb} ${s.storageUsed}`], ["danger", s.dangerSub]].map(([k, line]) => (
-          <button key={k} className="row" onClick={() => (k === "legal" ? onGo("legal") : setOpen(k))}>
-            <span><span className="row-name" style={{ display: "block" }}>{s[k]}</span><span className="row-line">{line}</span></span>
-            <Icon name="next" size={18} />
-          </button>
+          <li key={k} className="border-b border-border last:border-b-0">
+            <RowButton className="min-h-16" onPress={() => (k === "legal" ? onGo("legal") : setOpen(k))}>
+              <span className="flex min-w-0 flex-col"><b>{s[k]}</b><span className="text-sm text-muted-foreground">{line}</span></span>
+              <Icon name="next" size={18} />
+            </RowButton>
+          </li>
         ))}
-      </div>
+        </ul>
+      </Box>
       </>}
 
-      {open === "profile" && <div className="card settings-section">
-        <div className="form">
-          <label>{s.coachName}
-            <input value={settings.coachName || ""} autoComplete="name" onChange={(e) => set("coachName", e.target.value)} />
-          </label>
-          <label>{s.club}
-            <input value={settings.club || ""} autoComplete="organization" onChange={(e) => set("club", e.target.value)} />
-          </label>
-          <button className="btn-primary small" style={{ alignSelf: "flex-start" }} onClick={handleSave}>{s.save}</button>
-          {saved && <p className="success-msg">{s.saved}</p>}
-        </div>
-      </div>}
+      {open === "profile" && <Box>
+        <Field label={s.coachName}><Input value={settings.coachName || ""} autoComplete="name" onChange={(e) => set("coachName", e.target.value)} /></Field>
+        <Field label={s.club}><Input value={settings.club || ""} autoComplete="organization" onChange={(e) => set("club", e.target.value)} /></Field>
+        <Button className="h-11 self-start px-6" onPress={handleSave}>{s.save}</Button>
+        {saved && <p className="font-semibold text-primary" role="status">{s.saved}</p>}
+      </Box>}
 
-      {open === "security" && <div className="card settings-section">
-        <h3 className="settings-sub">{tr.lock.title}</h3>
-        <LockSettings tr={tr} onChange={changed} />
+      {open === "security" && <>
+        <Box title={tr.lock.title}><LockSettings tr={tr} onChange={changed} /></Box>
         {configured && <>
-          <h3 className="settings-sub">{tr.sync.title}</h3>
-          <Account tr={tr} as="coach" onChange={changed} />
-          {signedIn() && <><h3 className="settings-sub">{tr.push.title}</h3><Notifications tr={tr} /></>}
+          <Box title={tr.sync.title}><Account tr={tr} as="coach" onChange={changed} /></Box>
+          {signedIn() && <Box title={tr.push.title}><Notifications tr={tr} /></Box>}
         </>}
-      </div>}
+      </>}
 
-      {open === "backup" && <div className="card settings-section">
-        <div className="btn-row">
-          <button className="btn-ghost" onClick={() => { exportBackup(); setBackupDays(daysSinceBackup()); }}>{s.backupBtn}</button>
-          <label className="btn-ghost" style={{ cursor: "pointer" }}>
+      {open === "backup" && <Box>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="outline" className="h-11 px-4" onPress={() => { exportBackup(); setBackupDays(daysSinceBackup()); }}>{s.backupBtn}</Button>
+          <label className="inline-flex h-11 cursor-pointer items-center rounded-lg border border-border px-4 text-[15px] font-medium">
             {s.restoreBtn}
-            <input type="file" accept=".json" style={{ display: "none" }} onChange={handleRestore} />
+            <input type="file" accept=".json" className="hidden" onChange={handleRestore} />
           </label>
         </div>
-        {restoreMsg && <p className="success-msg" style={{ marginTop: 6 }}>{restoreMsg}</p>}
-        <p className="muted" style={{ marginTop: 8 }}>{s.backupNote}</p>
-        <p className={backupDays == null || backupDays > 7 ? "error-msg" : "muted"} style={{ marginTop: 8 }}>
+        {restoreMsg && <p className="font-semibold text-primary" role="status">{restoreMsg}</p>}
+        <p className="text-muted-foreground">{s.backupNote}</p>
+        <p className={backupDays == null || backupDays > 7 ? "font-semibold text-destructive" : "text-muted-foreground"}>
           {backupDays == null ? s.noBackup : s.lastBackup.replace("{days}", backupDays)}
         </p>
-      </div>}
+      </Box>}
 
       {/* Problems: the device's own error log, no outside service */}
-      {open === "errors" && <div className="card settings-section">
-        <p className="muted" style={{ marginBottom: 10 }}>{errorCount ? s.errorsSome.replace("{n}", errorCount) : s.errorsNone}</p>
-        {errorCount > 0 && <div className="btn-row">
-          <button className="btn-ghost small" onClick={downloadErrors}>{s.errorsDownload}</button>
-          <button className="btn-ghost small" onClick={() => { clearErrors(); setErrorCount(0); }}>{s.errorsClear}</button>
+      {open === "errors" && <Box>
+        <p className="text-muted-foreground">{errorCount ? s.errorsSome.replace("{n}", errorCount) : s.errorsNone}</p>
+        {errorCount > 0 && <div className="flex flex-wrap gap-3">
+          <Button variant="outline" className="h-11 px-4" onPress={downloadErrors}>{s.errorsDownload}</Button>
+          <Button variant="outline" className="h-11 px-4" onPress={() => { clearErrors(); setErrorCount(0); }}>{s.errorsClear}</Button>
         </div>}
-      </div>}
+      </Box>}
 
-      {open === "storage" && <div className="card settings-section">
-        <div className="storage-bar-wrap">
-          <div className="storage-info">
-            <span>{usageKB} {s.kb} {s.storageUsed}</span>
-            <span>{s.storageOf.replace("{pct}", pct)}</span>
-          </div>
-          <div className="progress-track">
-            <div className="progress-fill" style={{ transform: `scaleX(${Math.min(100, pct) / 100})`, background: pct > 80 ? "var(--r)" : "var(--p)" }} />
-          </div>
-        </div>
-      </div>}
+      {open === "storage" && <Box>
+        <div className="flex flex-wrap justify-between gap-2"><span>{usageKB} {s.kb} {s.storageUsed}</span><span className="text-muted-foreground">{s.storageOf.replace("{pct}", pct)}</span></div>
+        <Progress aria-label={s.storageUsed} value={pct} />
+      </Box>}
 
-      {open === "danger" && <div className="card settings-section" style={{ borderColor: "var(--rl)" }}>
-        <p className="muted" style={{ marginBottom: 10 }}>{s.confirmClear}</p>
-        <div className="form-row" style={{ alignItems: "flex-end" }}>
-          <label style={{ flex: 2 }}>
-            <input
-              value={confirmText}
-              onChange={(e) => setConfirmText(e.target.value)}
-              placeholder={s.confirmWord}
-              style={{ borderColor: "var(--rl)" }}
-            />
-          </label>
-          <button
-            className="btn-primary danger"
-            style={{ marginBottom: 0, height: 36 }}
-            disabled={confirmText !== s.confirmWord}
-            onClick={handleClearAll}
-          >{s.clearAll}</button>
+      {open === "danger" && <Box className="!border-destructive">
+        <p className="text-muted-foreground">{s.confirmClear}</p>
+        <div className="flex flex-wrap items-end gap-3">
+          <Input className="min-w-0 flex-1 !border-destructive" aria-label={s.confirmWord} value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder={s.confirmWord} />
+          <Button variant="destructive" className="h-11 px-5" isDisabled={confirmText !== s.confirmWord} onPress={handleClearAll}>{s.clearAll}</Button>
         </div>
-        {configured && <p className="muted" style={{ marginTop: 10 }}>{s.deleteAccountWhere}</p>}
-      </div>}
+        {configured && <p className="text-muted-foreground">{s.deleteAccountWhere}</p>}
+      </Box>}
+      </div>
     </div>
   );
 }

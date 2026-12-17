@@ -1,5 +1,6 @@
 import { StrictMode, Component } from 'react'
 import { createRoot } from 'react-dom/client'
+import './ui.css' // first: it sets the order of the style layers
 import './index.css'
 import { LockGate } from './DeviceLock'
 import Root from './Root.jsx'
@@ -27,6 +28,9 @@ class ErrorBoundary extends Component {
 
 window.addEventListener('error', (e) => recordError(e, 'page'))
 window.addEventListener('unhandledrejection', (e) => recordError(e, 'promise'))
+
+// iOS shows a button's pressed state on touch-down only when something listens for touches.
+document.addEventListener('touchstart', () => {}, { passive: true })
 
 // Asks the browser not to evict athlete data when disk space runs low.
 navigator.storage?.persist?.()

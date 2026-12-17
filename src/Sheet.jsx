@@ -1,6 +1,7 @@
 // A panel that rises from the bottom (from the side on a computer), above everything on the page.
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import Grip from "./Grip";
 
 // The phone's Back gesture closes what is on top (a sheet, then an inner view), not the whole screen.
 // eslint-disable-next-line react-refresh/only-export-components
@@ -35,6 +36,6 @@ export default function Sheet({ label, closeLabel, lang, onClosed, dock, childre
     <button type="button" className="pz-scrim" aria-label={closeLabel}
       onPointerDown={() => { typing.current = Boolean(document.activeElement?.matches("input, textarea, select")); }}
       onClick={() => { if (!typing.current) return closeSheet(); typing.current = false; document.activeElement?.blur(); }} />
-    <div className="pz-sheet"><span className="pz-grip" aria-hidden="true" />{children}</div>
+    <div className="pz-sheet"><Grip onClose={closeSheet} />{children}</div>
   </div>, document.body);
 }

@@ -7,6 +7,8 @@ import { digits } from "../lock";
 import { turnOff } from "../push";
 import { setUi } from "../ui";
 import { UsernameLine } from "../PeopleViews";
+import { Button } from "@/components/ui/button";
+import { Field, Input } from "../components/parts";
 
 // The sign-in form. Inside the coach's or the archer's app it is fixed to that role (`as`). On the welcome page `as` is
 // left out: signing in needs no role (the account knows it), and creating an account asks coach or archer.
@@ -84,60 +86,60 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
     setApp(null); setBackup(null); setCode(""); setPw(""); setChanging(false); refresh();
   };
   const msgs = <>
-    {msg && <p className="success-msg" role="status">{msg}</p>}
-    {err && <p className="error-msg" role="alert">{err}</p>}
+    {msg && <p className="font-semibold text-primary" role="status">{msg}</p>}
+    {err && <p className="font-semibold text-destructive" role="alert">{err}</p>}
   </>;
   const pwField = (label, auto) => (
-    <label>{label}
-      <span className="pw-wrap">
-        <input type={showPw ? "text" : "password"} autoComplete={auto} value={pw} onChange={(e) => setPw(e.target.value)} />
-        <button type="button" className="pw-show" onClick={() => setShowPw(!showPw)} aria-pressed={showPw}>{showPw ? s.hide : s.show}</button>
+    <Field label={label}>
+      <span className="flex gap-2">
+        <Input className="min-w-0 flex-1" type={showPw ? "text" : "password"} autoComplete={auto} value={pw} onChange={(e) => setPw(e.target.value)} />
+        <Button type="button" variant="outline" className="h-11 px-3" onPress={() => setShowPw(!showPw)}>{showPw ? s.hide : s.show}</Button>
       </span>
-    </label>
+    </Field>
   );
   const resend = () => run(async () => {
     await (mode === "signup" ? resendSignup(email.trim().toLowerCase()) : sendReset(email.trim().toLowerCase()));
     setMsg(s.resent); setWait(60); // Supabase sends one email a minute to the same address
   });
   const codeField = (
-    <label>{s.code}
-      <input inputMode="numeric" autoComplete="one-time-code" dir="ltr" value={code} onChange={(e) => setCode(digits(e.target.value, 6))} />
-    </label>
+    <Field label={s.code}>
+      <Input inputMode="numeric" autoComplete="one-time-code" dir="ltr" value={code} onChange={(e) => setCode(digits(e.target.value, 6))} />
+    </Field>
   );
   const qr = (x) => (
-    <div className="acct-qr">
+    <div className="flex flex-col items-center gap-2">
       <img src={x.qr} alt="" width="180" height="180" />
-      <p className="muted">{s.secret} <code dir="ltr">{x.secret}</code></p>
+      <p className="text-sm text-muted-foreground">{s.secret} <code dir="ltr">{x.secret}</code></p>
     </div>
   );
   // Where the coach is in signing in. Archers have one step, so they get no stepper.
   const steps = coach && stage !== "in" && (as || account() || mode === "up" || mode === "signup") && (
-    <ol className="acct-steps" aria-label={s.stepsLabel}>
+    <ol className="grid list-none grid-cols-2 gap-2" aria-label={s.stepsLabel}>
       {[s.stepAccount, s.stepApp].map((label, i) => {
         const at = stage === "out" ? 0 : 1;
-        return <li key={label} className={i < at ? "done" : i === at ? "now" : ""} aria-current={i === at ? "step" : undefined}><b>{i < at ? "✓" : i + 1}</b>{label}</li>;
+        return <li key={label} className={`flex items-center justify-center gap-2 rounded-lg px-2 py-3 text-sm font-semibold ${i < at ? "bg-muted" : i === at ? "bg-black text-white" : "border border-border text-muted-foreground"}`} aria-current={i === at ? "step" : undefined}><b>{i < at ? "✓" : i + 1}</b>{label}</li>;
       })}
     </ol>
   );
 
   const emailed = mode === "signup" || mode === "recovery";
   if (stage === "out" && emailed) return (
-    <div className="acct">
+    <div className="flex flex-col gap-4">
       {steps}
-      <p className="acct-step">{s.checkEmail}</p>
-      <p className="muted">{(mode === "signup" ? s.confirmSent : s.resetSent)} <b dir="ltr">{email.trim().toLowerCase()}</b></p>
-      <form className="form" onSubmit={(e) => {
+      <p className="text-lg font-bold">{s.checkEmail}</p>
+      <p className="text-sm text-muted-foreground">{(mode === "signup" ? s.confirmSent : s.resetSent)} <b dir="ltr">{email.trim().toLowerCase()}</b></p>
+      <form className="flex flex-col gap-4" onSubmit={(e) => {
         e.preventDefault();
         run(async () => { await verifyEmailCode(email.trim().toLowerCase(), code, mode).catch((e) => { setMiss((n) => n + 1); throw e; }); setCode(""); if (mode === "signup") await sameRole(); refresh(); });
       }}>
-        <label>{s.emailCode}
-          <span key={miss} className={miss ? "shake" : undefined}><input className="code-input" inputMode="numeric" autoComplete="one-time-code" dir="ltr" autoFocus value={code} onChange={(e) => setCode(digits(e.target.value, 8))} /></span>
-        </label>
-        <button className="btn-primary wide-btn" disabled={busy || code.length < 6}>{s.useCode}</button>
-        <p className="muted">{s.noEmail}</p>
-        <div className="btn-row">
-          <button type="button" className="btn-ghost small" disabled={busy || wait > 0} onClick={resend}>{wait > 0 ? s.resendIn.replace("{n}", wait) : s.resend}</button>
-          <button type="button" className="btn-ghost small" onClick={() => { setMode(mode === "signup" ? "up" : "reset"); setCode(""); setErr(""); setMsg(""); }}>{s.changeEmail}</button>
+        <Field label={s.emailCode}>
+          <span key={miss} className={miss ? "shake" : undefined}><Input className="text-center text-2xl tracking-widest" inputMode="numeric" autoComplete="one-time-code" dir="ltr" autoFocus value={code} onChange={(e) => setCode(digits(e.target.value, 8))} /></span>
+        </Field>
+        <Button type="submit" className="h-12 w-full text-base font-bold" isDisabled={busy || code.length < 6}>{s.useCode}</Button>
+        <p className="text-sm text-muted-foreground">{s.noEmail}</p>
+        <div className="flex flex-wrap gap-3">
+          <Button type="button" variant="outline" className="h-11 px-4" isDisabled={busy || wait > 0} onPress={resend}>{wait > 0 ? s.resendIn.replace("{n}", wait) : s.resend}</Button>
+          <Button type="button" variant="outline" className="h-11 px-4" onPress={() => { setMode(mode === "signup" ? "up" : "reset"); setCode(""); setErr(""); setMsg(""); }}>{s.changeEmail}</Button>
         </div>
         {msgs}
       </form>
@@ -145,28 +147,28 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
   );
 
   if (stage === "out") return (
-    <div className="acct">
+    <div className="flex flex-col gap-4">
       {steps}
       {mode !== "reset" && (
-        <div className="seg" role="tablist">
+        <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1.5" role="group">
           {[["in", s.signIn], ["up", s.signUp]].map(([k, label]) => (
-            <button key={k} type="button" role="tab" aria-selected={mode === k} className={mode === k ? "active" : ""} onClick={() => { setMode(k); setErr(""); setMsg(""); }}>{label}</button>
+            <Button key={k} variant="ghost" className={`h-11 font-semibold ${mode === k ? "!bg-black !text-white" : ""}`} aria-pressed={mode === k} onPress={() => { setMode(k); setErr(""); setMsg(""); }}>{label}</Button>
           ))}
         </div>
       )}
       {mode === "up" && !as && !invited && (
-        <fieldset className="role-pick">
-          <legend>{s.iam}</legend>
+        <fieldset className="flex flex-col gap-2 border-0 p-0">
+          <legend className="mb-1 text-[15px] font-semibold">{s.iam}</legend>
           {[["coach", s.roleCoach, s.roleCoachSub], ["archer", s.roleArcher, s.roleArcherSub]].map(([k, label, sub]) => (
-            <label key={k} className={pick === k ? "on" : ""}>
-              <input type="radio" name="role" value={k} checked={pick === k} onChange={() => setPick(k)} />
-              <b>{label}</b><small>{sub}</small>
+            <label key={k} className="flex min-h-11 cursor-pointer flex-col rounded-lg border border-border p-3 text-foreground has-checked:border-black has-checked:bg-accent has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+              <input type="radio" name="role" value={k} className="sr-only" checked={pick === k} onChange={() => setPick(k)} />
+              <b>{label}</b><small className="text-muted-foreground">{sub}</small>
             </label>
           ))}
         </fieldset>
       )}
-      <p className="muted">{mode === "reset" ? s.resetIntro : mode === "up" ? (coach ? s.upIntroCoach : s.upIntroArcher) : !as ? s.introAny : (coach ? s.intro : s.introArcher)}</p>
-      <form className="form" onSubmit={(e) => {
+      <p className="text-sm text-muted-foreground">{mode === "reset" ? s.resetIntro : mode === "up" ? (coach ? s.upIntroCoach : s.upIntroArcher) : !as ? s.introAny : (coach ? s.intro : s.introArcher)}</p>
+      <form className="flex flex-col gap-4" onSubmit={(e) => {
         e.preventDefault();
         const em = email.trim().toLowerCase();
         if (mode === "reset") return run(async () => { await sendReset(em); setMode("recovery"); setWait(60); });
@@ -189,96 +191,96 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
           setPw(""); await sameRole(); refresh();
         });
       }}>
-        <label>{s.email}
-          <input type="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck="false" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </label>
+        <Field label={s.email}>
+          <Input type="email" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck="false" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        </Field>
         {mode !== "reset" && pwField(mode === "up" ? s.newPassword : s.password, mode === "up" ? "new-password" : "current-password")}
         {mode === "up" && <>
-          <label className="check-row"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required /><span>{s.agree}{onLegal && <> <button type="button" className="link-btn" onClick={onLegal}>{s.readPolicy}</button></>}</span></label>
-          <label className="check-row"><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} required /><span>{s.adult}</span></label>
+          <label className="flex min-h-11 flex-row items-start gap-3 text-base font-normal text-foreground"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-black" checked={agree} onChange={(e) => setAgree(e.target.checked)} required /><span>{s.agree}{onLegal && <> <Button type="button" variant="ghost" className="h-11 px-2 text-primary" onPress={onLegal}>{s.readPolicy}</Button></>}</span></label>
+          <label className="flex min-h-11 flex-row items-start gap-3 text-base font-normal text-foreground"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-black" checked={adult} onChange={(e) => setAdult(e.target.checked)} required /><span>{s.adult}</span></label>
         </>}
-        <button className="btn-primary wide-btn" disabled={busy || !email.includes("@") || (mode !== "reset" && !pw) || (mode === "up" && !(agree && adult))}>
+        <Button type="submit" className="h-12 w-full text-base font-bold" isDisabled={busy || !email.includes("@") || (mode !== "reset" && !pw) || (mode === "up" && !(agree && adult))}>
           {mode === "in" ? s.signIn : mode === "up" ? s.signUp : s.sendReset}
-        </button>
-        {mode === "in" && <button type="button" className="link-btn" onClick={() => { setMode("reset"); setErr(""); }}>{s.forgot}</button>}
-        {mode === "reset" && <button type="button" className="link-btn" onClick={() => { setMode("in"); setErr(""); }}>{s.back}</button>}
+        </Button>
+        {mode === "in" && <Button type="button" variant="ghost" className="h-11 px-2 text-primary" onPress={() => { setMode("reset"); setErr(""); }}>{s.forgot}</Button>}
+        {mode === "reset" && <Button type="button" variant="ghost" className="h-11 px-2 text-primary" onPress={() => { setMode("in"); setErr(""); }}>{s.back}</Button>}
         {msgs}
       </form>
     </div>
   );
 
   if (stage === "step2") return (
-    <div className="acct">
+    <div className="flex flex-col gap-4">
       {steps}
-      <p className="acct-step">{app?.qr ? s.setup : s.step2}</p>
-      <p className="muted">{app?.qr ? s.setupIntro : s.step2Intro}</p>
+      <p className="text-lg font-bold">{app?.qr ? s.setup : s.step2}</p>
+      <p className="text-sm text-muted-foreground">{app?.qr ? s.setupIntro : s.step2Intro}</p>
       {app?.qr && qr(app)}
-      <form className="form" onSubmit={(e) => { e.preventDefault(); run(async () => { await (app.qr ? verifyApp(app.id, code) : verifyAny(code)); setCode(""); await sameRole(); refresh(); report(await syncNow()); }); }}>
+      <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); run(async () => { await (app.qr ? verifyApp(app.id, code) : verifyAny(code)); setCode(""); await sameRole(); refresh(); report(await syncNow()); }); }}>
         {codeField}
-        <button className="btn-primary wide-btn" disabled={busy || !app || code.length !== 6}>{s.verify}</button>
-        <button type="button" className="link-btn" onClick={() => run(() => out(false))}>{s.back}</button>
-        {!app?.qr && <p className="muted">{s.lostApp}</p>}
+        <Button type="submit" className="h-12 w-full text-base font-bold" isDisabled={busy || !app || code.length !== 6}>{s.verify}</Button>
+        <Button type="button" variant="ghost" className="h-11 px-2 text-primary" onPress={() => run(() => out(false))}>{s.back}</Button>
+        {!app?.qr && <p className="text-sm text-muted-foreground">{s.lostApp}</p>}
         {msgs}
       </form>
     </div>
   );
 
   const newPw = (title, intro) => (
-    <form className="form" onSubmit={(e) => {
+    <form className="flex flex-col gap-4" onSubmit={(e) => {
       e.preventDefault();
       const w = weak(pw); if (w) return setErr(w);
       run(async () => { await setPassword(pw); setPw(""); setChanging(false); setMsg(s.pwChanged); refresh(); });
     }}>
-      <p className="acct-step">{title}</p>
-      {intro && <p className="muted">{intro}</p>}
+      <p className="text-lg font-bold">{title}</p>
+      {intro && <p className="text-sm text-muted-foreground">{intro}</p>}
       {pwField(s.newPassword, "new-password")}
-      <div className="btn-row">
-        <button className="btn-primary small" disabled={busy || !pw}>{s.changePw}</button>
-        {changing && <button type="button" className="btn-ghost small" onClick={() => { setChanging(false); setPw(""); setErr(""); }}>{tr.lock.cancel}</button>}
+      <div className="flex flex-wrap gap-3">
+        <Button type="submit" className="h-11 px-5" isDisabled={busy || !pw}>{s.changePw}</Button>
+        {changing && <Button type="button" variant="outline" className="h-11 px-4" onPress={() => { setChanging(false); setPw(""); setErr(""); }}>{tr.lock.cancel}</Button>}
       </div>
     </form>
   );
 
-  if (stage === "newpw") return <div className="acct">{newPw(s.setNew, s.setNewIntro)}{msgs}</div>;
+  if (stage === "newpw") return <div className="flex flex-col gap-4">{newPw(s.setNew, s.setNewIntro)}{msgs}</div>;
 
   const kept = conflicts().length;
   return (
-    <div className="acct">
+    <div className="flex flex-col gap-4">
       <p><b>{s.signedIn.replace("{email}", account())}</b></p>
       {(!coach || signedIn()) && <UsernameLine tr={tr} />}
       {coach && <>
-        <p className="acct-ok">✓ {s.twoStep}</p>
-        <p className="muted">{lastSync() ? s.last.replace("{when}", new Date(lastSync()).toLocaleString()) : s.never}</p>
-        <p className="muted">{s.minors}</p>
-        {paused() && <p className="error-msg" role="status">{s.paused} <button type="button" className="link-btn" disabled={busy} onClick={() => run(async () => { resumeSync(); report(await syncNow()); refresh(); })}>{s.resume}</button></p>}
-        {kept > 0 && <p className="muted">{s.conflicts.replace("{n}", kept)}</p>}
+        <p className="font-semibold text-primary">✓ {s.twoStep}</p>
+        <p className="text-sm text-muted-foreground">{lastSync() ? s.last.replace("{when}", new Date(lastSync()).toLocaleString()) : s.never}</p>
+        <p className="text-sm text-muted-foreground">{s.minors}</p>
+        {paused() && <p className="font-semibold text-destructive" role="status">{s.paused} <Button type="button" variant="ghost" className="h-11 px-2 text-primary" isDisabled={busy} onPress={() => run(async () => { resumeSync(); report(await syncNow()); refresh(); })}>{s.resume}</Button></p>}
+        {kept > 0 && <p className="text-sm text-muted-foreground">{s.conflicts.replace("{n}", kept)}</p>}
       </>}
-      <div className="btn-row">
-        {coach && <button className="btn-primary small" disabled={busy} onClick={() => run(async () => report(await syncNow()))}>{busy ? s.syncing : s.syncNow}</button>}
-        {!changing && <button className="btn-ghost small" disabled={busy} onClick={() => { setChanging(true); setMsg(""); }}>{s.changePw}</button>}
-        {coach && !backup && <button className="btn-ghost small" disabled={busy} onClick={() => run(async () => { setCode(""); setBackup(await enrollApp()); })}>{s.addBackup}</button>}
-        <button className="btn-ghost small" disabled={busy} onClick={() => run(() => out(false))}>{s.signOut}</button>
-        <button className="btn-ghost small" disabled={busy} onClick={() => window.confirm(s.confirmAll) && run(() => out(true))}>{s.signOutAll}</button>
+      <div className="flex flex-wrap gap-3">
+        {coach && <Button type="submit" className="h-11 px-5" isDisabled={busy} onPress={() => run(async () => report(await syncNow()))}>{busy ? s.syncing : s.syncNow}</Button>}
+        {!changing && <Button type="submit" variant="outline" className="h-11 px-4" isDisabled={busy} onPress={() => { setChanging(true); setMsg(""); }}>{s.changePw}</Button>}
+        {coach && !backup && <Button type="submit" variant="outline" className="h-11 px-4" isDisabled={busy} onPress={() => run(async () => { setCode(""); setBackup(await enrollApp()); })}>{s.addBackup}</Button>}
+        <Button type="submit" variant="outline" className="h-11 px-4" isDisabled={busy} onPress={() => run(() => out(false))}>{s.signOut}</Button>
+        <Button type="submit" variant="outline" className="h-11 px-4" isDisabled={busy} onPress={() => window.confirm(s.confirmAll) && run(() => out(true))}>{s.signOutAll}</Button>
       </div>
       {changing && newPw(s.changePw)}
       {backup && (
-        <form className="form" onSubmit={(e) => { e.preventDefault(); run(async () => { await verifyApp(backup.id, code); setBackup(null); setCode(""); setMsg(s.backupAdded); }); }}>
-          <p className="acct-step">{s.addBackup}</p>
-          <p className="muted">{s.backupIntro}</p>
+        <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); run(async () => { await verifyApp(backup.id, code); setBackup(null); setCode(""); setMsg(s.backupAdded); }); }}>
+          <p className="text-lg font-bold">{s.addBackup}</p>
+          <p className="text-sm text-muted-foreground">{s.backupIntro}</p>
           {qr(backup)}
           {codeField}
-          <div className="btn-row">
-            <button className="btn-primary small" disabled={busy || code.length !== 6}>{s.verify}</button>
-            <button type="button" className="btn-ghost small" onClick={() => { setBackup(null); setCode(""); setErr(""); }}>{tr.lock.cancel}</button>
+          <div className="flex flex-wrap gap-3">
+            <Button type="submit" className="h-11 px-5" isDisabled={busy || code.length !== 6}>{s.verify}</Button>
+            <Button type="button" variant="outline" className="h-11 px-4" onPress={() => { setBackup(null); setCode(""); setErr(""); }}>{tr.lock.cancel}</Button>
           </div>
         </form>
       )}
       {msgs}
-      <div className="btn-row acct-danger">
-        {coach && <button className="btn-ghost small danger" disabled={busy}
-          onClick={() => window.confirm(s.confirmDelete) && run(async () => { await deleteCloudCopy(); await out(false); setMsg(s.deleted); })}>{s.deleteCloud}</button>}
-        <button className="btn-ghost small danger" disabled={busy}
-          onClick={() => window.confirm(coach ? s.confirmDeleteAccount : s.confirmDeleteAccountArcher) && run(async () => { await turnOff(); await deleteAccount(); setApp(null); setBackup(null); setCode(""); setPw(""); setChanging(false); refresh(); setMsg(s.accountDeleted); })}>{s.deleteAccount}</button>
+      <div className="flex flex-wrap gap-3 border-t border-border pt-4">
+        {coach && <Button type="submit" variant="destructive" className="h-11 px-4" isDisabled={busy}
+          onPress={() => window.confirm(s.confirmDelete) && run(async () => { await deleteCloudCopy(); await out(false); setMsg(s.deleted); })}>{s.deleteCloud}</Button>}
+        <Button type="submit" variant="destructive" className="h-11 px-4" isDisabled={busy}
+          onPress={() => window.confirm(coach ? s.confirmDeleteAccount : s.confirmDeleteAccountArcher) && run(async () => { await turnOff(); await deleteAccount(); setApp(null); setBackup(null); setCode(""); setPw(""); setChanging(false); refresh(); setMsg(s.accountDeleted); })}>{s.deleteAccount}</Button>
       </div>
     </div>
   );

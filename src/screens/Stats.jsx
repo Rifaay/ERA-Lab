@@ -10,6 +10,9 @@ import ArcherSelect from "../ArcherSelect";
 import { useApp } from "../context";
 import { findingText } from "../findingText";
 import "./stats.css";
+import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Box, Chip } from "../components/parts";
 
 // One archer's statistics for a week, a month, a training block from their plan, or everything.
 // Everything is measured against the archer's own arrows; the signature is their group drawn on the face.
@@ -61,12 +64,12 @@ function ShotMap({ st, prev, s, onPick, picked, compare }) {
   return (
     <>
       {st.groups.length > 1 && (
-        <div className="chip-list">{st.groups.map((x) => <button key={x.key} className={`chip ${x.key === g.key ? "active" : ""}`} onClick={() => { setGroup(x.key); setSel("all"); onPick(null); }}>{x.distance} m · {s.faces[x.face]}</button>)}</div>
+        <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[g.key]} onSelectionChange={(k) => { setGroup([...k][0]); setSel("all"); onPick(null); }} aria-label={s.byDistance} variant="outline" className="flex-wrap">{st.groups.map((x) => <ToggleGroupItem key={x.key} id={x.key} className="h-11 rounded-full px-4 data-selected:!bg-black data-selected:!text-white">{x.distance} m · {s.faces[x.face]}</ToggleGroupItem>)}</ToggleGroup>
       )}
-      <div className="st-chips" role="group" aria-label={s.sessionsLabel}>
-        <button className={`chip ${sel === "all" ? "active" : ""}`} onClick={() => setSel("all")}>{s.allSessions}</button>
-        {sessionIds.map((id, i) => <button key={id} className={`chip ${sel === id ? "active" : ""}`} onClick={() => setSel(id)}>S{i + 1}</button>)}
-      </div>
+      <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[sel]} onSelectionChange={(k) => setSel([...k][0])} aria-label={s.sessionsLabel} variant="outline" className="flex-wrap">
+        <ToggleGroupItem id="all" className="h-11 rounded-full px-4 data-selected:!bg-black data-selected:!text-white">{s.allSessions}</ToggleGroupItem>
+        {sessionIds.map((id, i) => <ToggleGroupItem key={id} id={id} className="h-11 rounded-full px-4 data-selected:!bg-black data-selected:!text-white">S{i + 1}</ToggleGroupItem>)}
+      </ToggleGroup>
       <div className="st-map" dir="ltr">
         <svg viewBox="-110 -110 220 220" role="img" aria-label={fill(s.mapLabel, { n: shown.length })}>
           <FaceRings face={face} />
@@ -122,7 +125,7 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
   const prevPeriod = period && shiftPeriod(period, -1, ctx);
   const prev = useMemo(() => prevPeriod && periodStats(prevPeriod, data), [prevPeriod?.from, prevPeriod?.to, selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!athlete) return <div className="screen"><h2>{tr.nav.stats}</h2><ArcherSelect tr={tr} athletes={getAthletes()} selectedId={selectedId} onPick={setSelectedId} prompt={s.pick} /></div>;
+  if (!athlete) return <div className="screen"><div className="flex flex-col gap-6"><h2 className="mb-0">{tr.nav.stats}</h2><ArcherSelect tr={tr} athletes={getAthletes()} selectedId={selectedId} onPick={setSelectedId} prompt={s.pick} /></div></div>;
 
   const locale = lang === "ar" ? "ar-EG" : "en-GB";
   const date = (iso, o) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(locale, o); };
@@ -148,14 +151,14 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
 
   return (
     <div className="screen st dash">
-      <div className="st-top span">
-        <div className="st-kinds" role="tablist" aria-label={s.periodLabel}>
-          {KINDS.map((k) => <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? "on" : ""} onClick={() => changeKind(k)}>{s.kinds[k]}</button>)}
-        </div>
-        <div className="st-period">
-          <button className="icon-btn" onClick={() => step(-1)} disabled={kind === "all"} aria-label={s.prev}><Icon name="prev" /></button>
-          <div><h2>{title}</h2>{sub && <p>{sub}</p>}</div>
-          <button className="icon-btn" onClick={() => step(1)} disabled={!nextOk} aria-label={s.next}><Icon name="next" /></button>
+      <div className="st-top span flex flex-col gap-4">
+        <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[kind]} onSelectionChange={(k) => changeKind([...k][0])} aria-label={s.periodLabel} spacing={1} className="w-full rounded-xl bg-muted p-1.5 sm:w-96">
+          {KINDS.map((k) => <ToggleGroupItem key={k} id={k} className="h-11 flex-1 font-semibold data-selected:!bg-black data-selected:!text-white">{s.kinds[k]}</ToggleGroupItem>)}
+        </ToggleGroup>
+        <div className="flex items-center gap-3">
+          <Button variant="outline" className="size-11" onPress={() => step(-1)} isDisabled={kind === "all"} aria-label={s.prev}><Icon name="prev" /></Button>
+          <div className="min-w-0 flex-1 text-center"><h2 className="mb-0">{title}</h2>{sub && <p className="text-sm text-muted-foreground">{sub}</p>}</div>
+          <Button variant="outline" className="size-11" onPress={() => step(1)} isDisabled={!nextOk} aria-label={s.next}><Icon name="next" /></Button>
         </div>
       </div>
 
@@ -177,8 +180,7 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
           </section>
 
           {p && p.lost > 0 && (
-            <section className="card" key={`pts${period.from}${period.to}`}>
-              <div className="card-title">{s.pointsTitle}</div>
+            <Box title={s.pointsTitle} key={`pts${period.from}${period.to}`}>
               <p className="st-lead">{fill(s.pointsLead, { got: p.scored, max: p.max, lost: Math.round(p.lost) })}</p>
               <div className="st-stack" aria-hidden="true">
                 <i className="got" style={{ flexGrow: p.scored }} />
@@ -194,32 +196,26 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
                 ))}
               </ul>
               <p className="st-note">{fill(s.pointsNote, { n: st.count.scored })}</p>
-            </section>
+            </Box>
           )}
 
           {says.length > 0 && (
-            <section className="card" key={`find${period.from}${period.to}`}>
-              <div className="card-title">{s.findTitle}</div>
+            <Box title={s.findTitle} key={`find${period.from}${period.to}`}>
               <ol className="st-find">{says.slice(0, 6).map((x, i) => <li key={i} className={x.kind}>{say(x)}</li>)}</ol>
-            </section>
+            </Box>
           )}
 
           {st.count.plotted > 0 && (
-            <section className="card">
-              <div className="card-header">
-                <div className="card-title">{s.mapTitle}</div>
-                {prev?.count.plotted > 0 && <button className={`btn-ghost small ${compare ? "active" : ""}`} aria-pressed={compare} onClick={() => setCompare(!compare)}>{s.compare}</button>}
-              </div>
+            <Box title={<span className="flex items-center justify-between gap-3">{s.mapTitle}{prev?.count.plotted > 0 && <Chip isSelected={compare} onChange={setCompare}>{s.compare}</Chip>}</span>}>
               <ShotMap key={`map${period.from}${period.to}`} st={st} prev={prev} s={{ ...s, faces: tr.range.faces }} onPick={setPicked} picked={picked} compare={compare} />
               {compare && <p className="st-note">{s.compareNote}</p>}
-            </section>
+            </Box>
           )}
 
           <MatchStats tr={tr} lang={lang} sessions={sessions.filter((x) => x.athleteId === selectedId && x.date >= period.from && x.date <= period.to)} />
 
           {nocks.length > 0 && (
-            <section className="card">
-              <div className="card-title">{s.arrowTitle}</div>
+            <Box title={s.arrowTitle}>
               <div className="st-scroll">
                 <table className="st-table">
                   <thead><tr><th>{s.arrowNo}</th><th>{s.arrows}</th><th>{s.arrowFliers}</th><th>{s.arrowOff}</th></tr></thead>
@@ -227,11 +223,10 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
                 </table>
               </div>
               <p className="st-note">{s.arrowHint}</p>
-            </section>
+            </Box>
           )}
 
-          <section className="card span">
-            <div className="card-title">{s.byDistance}</div>
+          <Box className="span" title={s.byDistance}>
             <div className="st-scroll">
               <table className="st-table">
                 <thead><tr><th>{s.distance}</th><th>{s.arrows}</th><th>{s.avg}</th><th>{s.group}</th><th>{s.centre}</th><th>{s.best}</th></tr></thead>
@@ -246,11 +241,10 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
               </table>
             </div>
             {st.groups.some((g) => g.groupCm != null) && <p className="st-note">{s.groupNote}</p>}
-          </section>
+          </Box>
 
           {st.byThird.some((x) => x != null) && (
-            <section className="card" key={`thr${period.from}${period.to}`}>
-              <div className="card-title">{s.throughTitle}</div>
+            <Box title={s.throughTitle} key={`thr${period.from}${period.to}`}>
               <div className="st-bars">
                 {st.byThird.map((v, i) => <Bar key={i} label={s.thirds[i]} v={v} max={10} />)}
               </div>
@@ -259,11 +253,10 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
                 <div className="st-bars">{st.positions.map((x) => <Bar key={x.n} label={fill(s.arrowN, { n: x.n })} v={x.avg} max={10} />)}</div>
               </>}
               {st.endSd != null && <p className="st-note">{fill(s.endSd, { n: f2(st.endSd) })}</p>}
-            </section>
+            </Box>
           )}
 
-          <section className="card">
-            <div className="card-title">{s.habitsTitle}</div>
+          <Box title={s.habitsTitle}>
             <dl className="st-facts">
               {st.routine.yesN > 0 && st.routine.notN > 0 && <><dt>{s.routineFact}</dt><dd>{f2(st.routine.yes)} <small>/ {f2(st.routine.not)}</small></dd></>}
               {st.feel.goodN > 0 && st.feel.badN > 0 && <><dt>{s.feelFact}</dt><dd>{f2(st.feel.good)} <small>/ {f2(st.feel.bad)}</small></dd></>}
@@ -274,18 +267,16 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
               <dt>{s.misses}</dt><dd>{st.misses}</dd>
             </dl>
             <p className="st-note">{s.habitsNote}</p>
-          </section>
+          </Box>
 
-          <section className="card">
-            <div className="card-header"><div className="card-title">{s.faultsTitle}</div><button className="btn-ghost small" onClick={() => onGo("clips")}>{s.openReview}</button></div>
+          <Box title={<span className="flex flex-wrap items-center justify-between gap-3">{s.faultsTitle}<Button variant="outline" className="h-11 px-4" onPress={() => onGo("clips")}>{s.openReview}</Button></span>}>
             {st.faults.length ? (
               <ul className="st-faults">{st.faults.map((x) => <li key={x.name}><b>{x.name}</b><span>{fill(s.faultCount, { n: x.count })}</span><span>{x.cost != null ? fill(x.cost >= 0 ? s.faultCost : s.faultGain, { n: f2(Math.abs(x.cost)) }) : ""}</span></li>)}</ul>
-            ) : <p className="muted">{s.noFaults}</p>}
-          </section>
+            ) : <p className="text-muted-foreground">{s.noFaults}</p>}
+          </Box>
 
           {st.weeks.length > 1 && (
-            <section className="card span" key={`wk${period.from}${period.to}`}>
-              <div className="card-title">{s.weeksTitle}</div>
+            <Box className="span" title={s.weeksTitle} key={`wk${period.from}${period.to}`}>
               <ul className="st-weeks">
                 {(() => { const top = Math.max(1, ...st.weeks.map((w) => w.arrows)); return st.weeks.filter((w) => w.from <= isoDay(new Date())).map((w, i) => (
                   <li key={w.from} className={w.arrows ? "" : "off"}>
@@ -295,7 +286,7 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
                   </li>
                 )); })()}
               </ul>
-            </section>
+            </Box>
           )}
         </>
       )}

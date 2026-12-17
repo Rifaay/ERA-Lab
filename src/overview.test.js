@@ -41,3 +41,8 @@ test("each kind of main problem has the coach's drill; causes with no drill have
   assert.deepEqual([{ kind: "aim" }, { kind: "shape", wide: true }, { kind: "shape", wide: false }, { kind: "position" }, { kind: "leak", cause: "fliers" }, { kind: "leak", cause: "fault" }, null].map(drillKey),
     ["aim", "wide", "tall", "position", "fliers", null, null]);
 });
+
+test("a session with no start time still gives an overview (it used to loop forever)", () => {
+  const s = { ...session([end(1, ["9", "9", "9"])]), start_ms: undefined };
+  assert.equal(overview(s).problem, null);
+});

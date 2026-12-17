@@ -1,3 +1,4 @@
+import { I18nProvider } from "react-aria-components";
 import { useState, useMemo, useRef, useEffect, Fragment } from "react";
 import { configured, signedIn, syncNow } from "./sync";
 import { pullArchers, isLinked, liveOf } from "./archer";
@@ -7,8 +8,10 @@ import LiveBoard from "./screens/Live";
 import { getAthletes, planFor } from "./storage";
 import { AppContext } from "./context";
 import Icon from "./icons";
-import { useEntrance } from "./entrance";
+import { useEntrance, toTop } from "./entrance";
 import Logo from "./Logo";
+import { Button } from "@/components/ui/button";
+import { Box } from "./components/parts";
 import AthleteProfile    from "./screens/AthleteProfile";
 import Range             from "./screens/Range";
 import Review            from "./screens/Review";
@@ -42,7 +45,6 @@ const STAGES = [
   { key: "review",  icon: "clip",     screens: ["clips", "review"] },
 ];
 const CENTER = "range";
-const HUB_ICON = { archer: "home", session: "list", rubric: "assess", goals: "flag" };
 const HUB = ["archer", "session", "rubric", "goals"]; // one archer's page: one switch between its four views
 const stageOf = (screen) => STAGES.find((s) => s.screens.includes(screen));
 const SCREENS = STAGES.flatMap((s) => s.screens);
@@ -74,7 +76,10 @@ export default function App({ tr, lang, setLang, open }) {
     history.pushState({ screen: next }, ""); // the phone's Back button steps through screens instead of closing the app
     setScreen(next);
   };
-  const goStage = (s) => go(stage.key === s.key ? s.screens[0] : lastIn.current[s.key] || s.screens[0]);
+  const goStage = (s) => {
+    const to = stage.key === s.key ? s.screens[0] : lastIn.current[s.key] || s.screens[0];
+    if (to === screen) toTop(); else go(to);
+  };
   useEffect(() => {
     lastIn.current[stageOf(screen).key] = screen;
     setUi({ screen, selectedId });
@@ -144,12 +149,14 @@ export default function App({ tr, lang, setLang, open }) {
   const up = UP[screen] && (screen !== "profile" || selected ? UP[screen] : "dashboard");
   const activeHub = split && screen === "roster" ? "archer" : screen;
   const hubNav = (hub || (split && selected)) && (
-    <nav className="hub-nav seg" aria-label={selected.name}>
-      {HUB.map((s) => <button key={s} className={activeHub === s ? "active" : ""} aria-current={activeHub === s ? "page" : undefined} onClick={() => go(s)}><Icon name={HUB_ICON[s]} size={18} /><span>{tr.shell.hub[s]}</span></button>)}
+    <nav className="hub-nav grid gap-1 rounded-xl bg-muted p-1" aria-label={selected.name}>
+      {HUB.map((s) => <Button key={s} variant="ghost" aria-current={activeHub === s ? "page" : undefined} onPress={() => go(s)}
+        className={`h-11 min-w-0 px-1 ${activeHub === s ? "bg-black text-white hover:bg-black hover:text-white" : ""}`}>{tr.shell.hub[s]}</Button>)}
     </nav>
   );
 
   return (
+    <I18nProvider locale={lang === "ar" ? "ar-EG" : "en-GB"}>{/* React Aria parts follow the app's language, not the browser's */}
     <AppContext.Provider value={ctx}>
       <div className="app" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
         <a className="skip-link" href="#main-content">{lang === "ar" ? "تجاوز إلى المحتوى" : "Skip to main content"}</a>
@@ -164,17 +171,17 @@ export default function App({ tr, lang, setLang, open }) {
           <main className="main-area" id="main-content" tabIndex="-1" onClickCapture={touch} onInputCapture={touch} onChangeCapture={touch}>
             {subs.length > 1 && (
               <nav className="subnav" aria-label={tr.stages[stage.key]}>
-                {subs.map((s) => <button key={s} className={screen === s ? "active" : ""} aria-current={screen === s ? "page" : undefined} onClick={() => go(s)}>{tr.nav[s]}</button>)}
+                {subs.map((s) => <Button key={s} variant={screen === s ? "default" : "outline"} className={`h-11 rounded-full px-4 ${screen === s ? "!bg-black !text-white" : ""}`} aria-current={screen === s ? "page" : undefined} onPress={() => go(s)}>{tr.nav[s]}</Button>)}
               </nav>
             )}
             {hub && (
               <>
-                {!wide && <div className="backbar"><button className="btn-ghost small" onClick={() => go("roster")}><Icon name="prev" size={16} />{tr.shell.backTo.roster}</button></div>}
+                {!wide && <div className="backbar"><Button variant="ghost" className="h-11 px-2" onPress={() => go("roster")}><Icon name="prev" size={16} />{tr.shell.backTo.roster}</Button></div>}
                 {!split && hubNav}
               </>
             )}
             {up && (
-              <div className="backbar"><button className="btn-ghost small" onClick={() => go(up)}><Icon name="prev" size={16} />{tr.shell.backTo[up]}</button></div>
+              <div className="backbar"><Button variant="ghost" className="h-11 px-2" onPress={() => go(up)}><Icon name="prev" size={16} />{tr.shell.backTo[up]}</Button></div>
             )}
             <Fragment key={dataTick}>
             {pickFirst && (
@@ -224,7 +231,7 @@ export default function App({ tr, lang, setLang, open }) {
             {screen === "planner"   && <PeriodizationPlanner key={planId || "none"} lang={lang} tr={tr} planId={planId} onBack={() => go("plans")} />}
             {screen === "stats"     && <Stats key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={go} />}
             {screen === "report"    && <Report key={selectedId} tr={tr} lang={lang} selectedId={selectedId} />}
-            {screen === "equipment" && selected && <div className="screen"><h2>{tr.equip.title}</h2><EquipmentView key={selectedId} tr={tr} lang={lang} athleteId={selectedId} onSaved={() => setAthletesTick((n) => n + 1)} /></div>}
+            {screen === "equipment" && selected && <div className="screen"><div className="flex flex-col gap-6"><h2 className="mb-0">{tr.equip.title}</h2><Box className="mx-auto w-full max-w-3xl"><EquipmentView key={selectedId} tr={tr} lang={lang} athleteId={selectedId} onSaved={() => setAthletesTick((n) => n + 1)} /></Box></div></div>}
             {screen === "settings"  && <Settings          lang={lang} tr={tr} onDataCleared={() => { setSelectedId(""); setAthletesTick((n) => n + 1); }} onGo={go} />}
             {screen === "legal"     && <Legal lang={lang} />}
             </Fragment>
@@ -242,5 +249,6 @@ export default function App({ tr, lang, setLang, open }) {
         </div>
       </div>
     </AppContext.Provider>
+    </I18nProvider>
   );
 }

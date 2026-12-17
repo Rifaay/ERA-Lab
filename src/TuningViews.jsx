@@ -4,6 +4,8 @@ import { fill } from "./fill.js";
 import { useMemo, useState } from "react";
 import { testsOf } from "./storage";
 import { bareShaft, latest, historyOf, responses, fixesFor, dirFor, CHANGES, MIN_EACH } from "./tuning";
+import { Button } from "@/components/ui/button";
+import { Box, Chip, Field, Input, Select, Tick } from "./components/parts";
 
 const cm = (n) => Math.abs(n).toFixed(1);
 const said = (t, c) => [`${t.fix[c.fix]}: ${t.dir[c.dir]}`, c.amount != null && `${c.amount}${CHANGES[c.fix].unit ? ` ${t.units[CHANGES[c.fix].unit]}` : ""}`, c.note].filter(Boolean).join(" · ");
@@ -74,28 +76,27 @@ export function TuningRound({ tr, s, view, onChanges, onNext }) {
   const unit = CHANGES[c.fix].unit;
   const add = () => { onChanges([...changes, { ...c, amount: c.amount === "" ? null : Math.max(0, +c.amount) || 0 }]); setC(blank); };
   return (
-    <div className="card tn-round">
-      <h3>{fill(t.round, { n: end.end })}</h3>
+    <Box title={fill(t.round, { n: end.end })}>
       <Advice t={t} v={bareShaft({ ...s, ends: [end] })} />
-      {end.arrows.length > 0 && <div className="form">
+      {end.arrows.length > 0 && <div className="flex flex-col gap-4">
         <b>{t.changeTitle}</b>
-        {changes.map((x, i) => <p key={i} className="tn-change"><span>{said(t, x)}</span><button type="button" className="link-btn" onClick={() => onChanges(changes.filter((_, k) => k !== i))}>{t.remove}</button></p>)}
+        {changes.map((x, i) => <p key={i} className="tn-change"><span>{said(t, x)}</span><Button variant="ghost" className="h-11 px-2 text-primary" onPress={() => onChanges(changes.filter((_, k) => k !== i))}>{t.remove}</Button></p>)}
         {!changes.length && <p className="muted">{t.nothing}</p>}
         {changes.length > 1 && <p className="error-msg">{t.oneAtATime}</p>}
-        <div className="form-row">
-          <label>{t.changeFix}<select value={c.fix} onChange={(e) => setC({ ...c, fix: e.target.value, dir: CHANGES[e.target.value].dirs[0] })}>{Object.keys(CHANGES).map((k) => <option key={k} value={k}>{t.fix[k]}</option>)}</select></label>
-          <label>{t.changeDir}<select value={c.dir} onChange={(e) => setC({ ...c, dir: e.target.value })}>{CHANGES[c.fix].dirs.map((k) => <option key={k} value={k}>{t.dir[k]}</option>)}</select></label>
-          <label>{unit ? fill(t.amount, { unit: t.units[unit] }) : t.amountPlain}<input type="number" min="0" step="any" inputMode="decimal" value={c.amount} onChange={(e) => setC({ ...c, amount: e.target.value })} /></label>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label={t.changeFix}><Select value={c.fix} onChange={(e) => setC({ ...c, fix: e.target.value, dir: CHANGES[e.target.value].dirs[0] })}>{Object.keys(CHANGES).map((k) => <option key={k} value={k}>{t.fix[k]}</option>)}</Select></Field>
+          <Field label={t.changeDir}><Select value={c.dir} onChange={(e) => setC({ ...c, dir: e.target.value })}>{CHANGES[c.fix].dirs.map((k) => <option key={k} value={k}>{t.dir[k]}</option>)}</Select></Field>
+          <Field label={unit ? fill(t.amount, { unit: t.units[unit] }) : t.amountPlain}><Input type="number" min="0" step="any" inputMode="decimal" value={c.amount} onChange={(e) => setC({ ...c, amount: e.target.value })} /></Field>
         </div>
-        <label>{t.note}<input value={c.note} maxLength={200} onChange={(e) => setC({ ...c, note: e.target.value })} /></label>
+        <Field label={t.note}><Input value={c.note} maxLength={200} onChange={(e) => setC({ ...c, note: e.target.value })} /></Field>
         {t.limits[c.fix] && <p className="muted">{t.limits[c.fix]}</p>}
-        <div className="btn-row">
-          <button type="button" className="btn-ghost small" onClick={add} disabled={changes.length >= 6}>{t.add}</button>
-          {view === s.ends.length - 1 && <button type="button" className="btn-primary small" onClick={onNext}>{t.nextRound}</button>}
+        <div className="flex flex-wrap gap-3">
+          <Button variant="outline" className="h-11 px-4" onPress={add} isDisabled={changes.length >= 6}>{t.add}</Button>
+          {view === s.ends.length - 1 && <Button className="h-11 px-4" onPress={onNext}>{t.nextRound}</Button>}
         </div>
       </div>}
       <History t={t} s={s} />
-    </div>
+    </Box>
   );
 }
 
@@ -115,24 +116,24 @@ export function TuningSetup({ tr, setup, set, athlete }) {
     set("tuning", true);
   };
   const choice = (key, values) => (
-    <div className="seg" role="radiogroup" aria-label={t[key]}>
-      {values.map((v) => <button key={v} type="button" role="radio" aria-checked={setup[key] === v} className={setup[key] === v ? "active" : ""} onClick={() => set(key, v)}>{t[v]}</button>)}
+    <div className="flex gap-2" role="group" aria-label={t[key]}>
+      {values.map((v) => <Chip key={v} isSelected={setup[key] === v} onChange={() => set(key, v)} className="flex-1 justify-center rounded-lg">{t[v]}</Chip>)}
     </div>
   );
   return (
-    <div className="card form">
-      <label className="pz-check"><input type="checkbox" checked={Boolean(setup.tuning)} onChange={turn} />{t.turnOn}</label>
+    <Box>
+      <Tick checked={Boolean(setup.tuning)} onChange={turn}>{t.turnOn}</Tick>
       {setup.tuning && <>
         {choice("hand", ["right", "left"])}
         {choice("style", ["recurve", "barebow"])}
-        <div className="form-row">
-          {["plunger", "point", "nock"].map((k) => <label key={k}>{t[k]}<input value={setup[k] || ""} onChange={(e) => set(k, e.target.value)} /></label>)}
+        <div className="grid gap-3 sm:grid-cols-3">
+          {["plunger", "point", "nock"].map((k) => <Field key={k} label={t[k]}><Input value={setup[k] || ""} onChange={(e) => set(k, e.target.value)} /></Field>)}
         </div>
         <div><b>{t.howTitle}</b><ol className="tn-how">{t.how.map((x) => <li key={x}>{x}</li>)}</ol></div>
         <details><summary>{t.beforeTitle}</summary><ul className="tn-how">{[...t.before, ...(setup.style === "barebow" ? [t.beforeBare] : [])].map((x) => <li key={x}>{x}</li>)}</ul><p className="muted tn-source">{t.beforeSource}</p></details>
       </>}
       {last && <PastTest key={last.id} tr={tr} s={last} title={fill(t.last, { date: last.date })} />}
-    </div>
+    </Box>
   );
 }
 

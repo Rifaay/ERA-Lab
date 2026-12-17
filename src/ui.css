@@ -1,0 +1,72 @@
+/* The redesign's styles (Tailwind utilities, shadcn/React Aria parts). `legacy` holds the app's own stylesheets, so a
+   redesigned element overrides them and an untouched screen looks as before. No Tailwind preflight until they are gone. */
+@layer theme, legacy, base, mantine, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "shadcn/tailwind.css";
+/* Mantine is used for charts only. Its styles are shipped here: the provider's own run-time <style> is blocked by the
+   app's content policy and is switched off. */
+@import "@mantine/core/styles/default-css-variables.layer.css";
+@import "@mantine/core/styles/Paper.layer.css";
+@import "@mantine/core/styles/Text.layer.css";
+@import "@mantine/core/styles/Group.layer.css";
+@import "@mantine/core/styles/ColorSwatch.layer.css";
+@import "@mantine/charts/styles.layer.css";
+/* Only redesigned files are scanned: old class names such as "grow" would otherwise turn into utilities. Add each as it moves. */
+@source "./components";
+@source "./screens/CoachDashboard.jsx";
+@source "./screens/Roster.jsx";
+@source "./screens/Archer.jsx";
+@source "./screens/Plans.jsx";
+@source "./screens/Exercises.jsx";
+@source "./screens/PeriodizationPlanner.jsx";
+@source "./screens/PlanPanels.jsx";
+@source "./screens/PlanCalendar.jsx";
+@source "./screens/SeasonCalendar.jsx";
+@source "./screens/PlanSend.jsx";
+@source "./screens/Clips.jsx";
+@source "./QuickTag.jsx";
+@source "./RangePickers.jsx";
+@source "./screens/Range.jsx";
+@source "./screens/Live.jsx";
+@source "./SessionOverview.jsx";
+@source "./MatchViews.jsx";
+@source "./EndVideo.jsx";
+@source "./ArcherSelect.jsx";
+@source "./screens/SessionLogger.jsx";
+@source "./screens/RubricAssessment.jsx";
+@source "./screens/GoalsTracker.jsx";
+@source "./screens/Stats.jsx";
+@source "./screens/Report.jsx";
+@source "./screens/AthleteProfile.jsx";
+@source "./EquipmentView.jsx";
+@source "./screens/Settings.jsx";
+@source "./screens/Notifications.jsx";
+@source "./screens/Legal.jsx";
+@source "./DeviceLock.jsx";
+@source "./screens/Account.jsx";
+@source "./Welcome.jsx";
+@source "./PeopleViews.jsx";
+@source "./OtherAccount.jsx";
+@source "./ChatSheet.jsx";
+@source "./ArcherApp.jsx";
+@source "./screens/ArcherPlan.jsx";
+@source "./screens/ArcherResults.jsx";
+@source "./TuningViews.jsx";
+@source "./App.jsx";
+
+@theme inline {
+  --spacing: 4px; /* the app's root font is 15px; spacing stays on whole pixels */
+  --color-background: #fff; --color-foreground: #000; --color-primary: #0004ff; --color-primary-foreground: #fff;
+  --color-secondary: #f2f2f2; --color-secondary-foreground: #000; --color-muted: #f2f2f2; --color-muted-foreground: #5a5a5a;
+  --color-accent: #edeeff; --color-accent-foreground: #000; --color-destructive: #c40000; --color-border: #dcdcdc;
+  --color-input: #767676; --color-ring: #0004ff;
+  --text-xs: 12px; --text-sm: 13px; --text-base: 14px; --text-lg: 16px; --text-xl: 17px; --text-2xl: 20px; --text-3xl: 23px;
+  --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px; --radius-xl: 12px;
+}
+
+/* The part of a preflight the new parts need, on them alone. */
+@layer base {
+  [data-react-aria-pressable] { touch-action: pan-x pan-y pinch-zoom; } /* React Aria injects this at run time; the content policy blocks that */
+  [data-slot] { border: 0 solid var(--color-border); background-color: transparent; color: inherit; font-family: inherit; }
+}

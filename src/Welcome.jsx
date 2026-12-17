@@ -9,6 +9,8 @@ import { claim, claimStatus, loadLink, myLink, INVITE_RE } from "./archer";
 import { getUi, setUi } from "./ui";
 import { FindPeople, Requests } from "./PeopleViews";
 import { requestLink, problem } from "./people";
+import { Button } from "@/components/ui/button";
+import { Box, Field, Input } from "./components/parts";
 
 export function WelcomeTop({ tr, lang, setLang }) {
   return (
@@ -72,54 +74,52 @@ export default function Welcome({ tr, lang, setLang, onDone }) {
       <a className="skip-link" href="#welcome-content">{lang === "ar" ? "تجاوز إلى المحتوى" : "Skip to main content"}</a>
       <WelcomeTop tr={tr} lang={lang} setLang={setLang} />
       {legal && <div className="welcome-body">
-        <div className="backbar"><button className="btn-ghost small" onClick={() => setLegal(false)}><Icon name="prev" size={16} />{tr.sync.back}</button></div>
+        <div className="backbar"><Button variant="ghost" className="h-11 px-2" onPress={() => setLegal(false)}><Icon name="prev" size={16} />{tr.sync.back}</Button></div>
         <Legal lang={lang} />
       </div>}
       <div className="welcome-body" id="welcome-content" tabIndex="-1" hidden={legal}>
         {!signedArcher && <>
-          <section className="welcome-hero" aria-labelledby="welcome-title">
-            <div className="welcome-hero-mark" aria-hidden="true"><Logo size={64} /></div>
-            <div>
-              <p className="welcome-hero-kicker">{w.sub || "Coach and archer workspace"}</p>
-              <h1 id="welcome-title">{w.title}</h1>
-              <p>{w.heroDescription || "Sign in to coach athletes, track progress, plan training, and review every session."}</p>
+          <section className="flex items-center gap-5 rounded-xl bg-black p-5 text-white" aria-labelledby="welcome-title">
+            <div className="flex-none rounded-lg bg-white p-2" aria-hidden="true"><Logo size={56} /></div>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-[#ffff00]">{w.sub || "Coach and archer workspace"}</p>
+              <h1 id="welcome-title" className="mb-1 text-white">{w.title}</h1>
+              <p className="max-w-none text-white/80">{w.heroDescription || "Sign in to coach athletes, track progress, plan training, and review every session."}</p>
             </div>
           </section>
-          {invited && <p className="acct-ok">✓ {w.invited}</p>}
+          {invited && <p className="font-semibold text-primary">✓ {w.invited}</p>}
           {configured
-            ? <div className="card"><Account tr={tr} onChange={changed} invited={Boolean(invited)} onLegal={() => { setLegal(true); scrollTo(0, 0); }} /></div>
-            : <p className="muted">{w.noCloud}</p>}
-          {!configured && <div className="welcome-local">
-            <button className="btn-ghost wide-btn" onClick={() => finish("coach", true)}>{w.open}</button>
-          </div>}
+            ? <Box><Account tr={tr} onChange={changed} invited={Boolean(invited)} onLegal={() => { setLegal(true); scrollTo(0, 0); }} /></Box>
+            : <p className="text-muted-foreground">{w.noCloud}</p>}
+          {!configured && <Button variant="outline" className="h-14 w-full text-base font-bold" onPress={() => finish("coach", true)}>{w.open}</Button>}
         </>}
 
         {signedArcher && waiting && <>
           <h1>{w.waitTitle}</h1>
-          <div className="card"><p><b>{w.waitFor.replace("{name}", waiting)}</b></p><p className="muted">{w.waitBody}</p></div>
-          <button className="link-btn" onClick={() => { setWaiting(""); setCode(""); }}>{w.waitTry}</button>
+          <Box><p><b>{w.waitFor.replace("{name}", waiting)}</b></p><p className="text-muted-foreground">{w.waitBody}</p></Box>
+          <Button variant="outline" className="h-11 self-start px-4" onPress={() => { setWaiting(""); setCode(""); }}>{w.waitTry}</Button>
         </>}
         {signedArcher && !waiting && <>
           <h1>{w.codeTitle}</h1>
-          <p className="muted">{w.codeIntro}</p>
-          <form className="card form" onSubmit={join}>
-            <label>{w.code}
-              <input className="code-input" dir="ltr" autoCapitalize="characters" autoComplete="off" spellCheck="false" maxLength={8}
+          <p className="text-muted-foreground">{w.codeIntro}</p>
+          <form onSubmit={join}><Box>
+            <Field label={w.code}>
+              <Input className="text-center text-2xl tracking-widest" dir="ltr" autoCapitalize="characters" autoComplete="off" spellCheck="false" maxLength={8}
                 value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
-            </label>
-            <button className="btn-primary wide-btn" disabled={busy || code.length !== 8}>{w.join}</button>
-            {err && <p className="error-msg" role="alert">{err}</p>}
-          </form>
+            </Field>
+            <Button type="submit" className="h-12 w-full text-base font-bold" isDisabled={busy || code.length !== 8}>{w.join}</Button>
+            {err && <p className="font-semibold text-destructive" role="alert">{err}</p>}
+          </Box></form>
           <Requests tr={tr} mode="archer" onLinked={() => finish("archer")} />
           <FindPeople tr={tr} label={tr.people.findCoach} busy={busy} onPick={async (u) => {
             setBusy(true); setErr("");
             try { await requestLink(u); setAsked(tr.people.sentTo.replace("{name}", u)); } catch (x) { setErr(problem(x, tr.people)); }
             setBusy(false);
           }} />
-          {asked && <p className="success-msg" role="status">{asked}</p>}
-          <div className="card"><p><b>{w.seeTitle}</b></p><p className="muted">{w.seeBody}</p></div>
-          <p className="muted">{tr.sync.signedIn.replace("{email}", account())}</p>
-          <button className="link-btn" onClick={() => turnOff().then(signOut).then(() => setTick((n) => n + 1))}>{w.otherAccount}</button>
+          {asked && <p className="font-semibold text-primary" role="status">{asked}</p>}
+          <Box><p><b>{w.seeTitle}</b></p><p className="text-muted-foreground">{w.seeBody}</p></Box>
+          <p className="text-sm text-muted-foreground">{tr.sync.signedIn.replace("{email}", account())}</p>
+          <Button variant="outline" className="h-11 self-start px-4" onPress={() => turnOff().then(signOut).then(() => setTick((n) => n + 1))}>{w.otherAccount}</Button>
         </>}
       </div>
     </main>
