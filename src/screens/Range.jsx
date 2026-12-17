@@ -288,7 +288,7 @@ export default function Range({ tr, lang, selectedId }) {
             <Field label={r.coachNotes}><Textarea rows={3} value={live.coach_notes} onChange={(ev) => change((s) => { s.coach_notes = ev.target.value; })} /></Field>
           </Box>
         </div>
-        <div className="rg-session-actions grid-cols-1 sm:grid-cols-3">
+        <div className="rg-session-actions grid-cols-1 gap-3 px-0 sm:grid-cols-3">
           <Button className="h-12" onPress={save} isDisabled={!sum.arrows && !sum.warm}>{r.save}</Button>
           <Button variant="outline" className="h-12" onPress={() => setStep("range")}>{r.back}</Button>
           <Button variant="destructive" className="h-12" onPress={discard}>{r.discard}</Button>
@@ -417,7 +417,7 @@ export default function Range({ tr, lang, selectedId }) {
           </section>
         ))}
       </div>
-      <div className="rg-session-actions grid-cols-2">
+      <div className="rg-session-actions grid-cols-2 gap-3 px-0">
         <Button className="h-12" onPress={() => setStep("review")}>{r.finish}</Button>
         <Button variant="destructive" className="h-12" onPress={discard}>{r.discard}</Button>
       </div>
