@@ -1,4 +1,5 @@
 import { download } from "./download.js";
+import { unpack } from "./pack.js";
 import { deleteClipsOf, clearClips } from "./clipStore.js";
 
 const KEY = {
@@ -22,12 +23,23 @@ const DAMAGED = "racm_damaged";
 export const damaged = () => { try { return JSON.parse(localStorage.getItem(DAMAGED)) || []; } catch { return []; } };
 export const repaired = (kind) => { if (damaged().includes(kind)) localStorage.setItem(DAMAGED, JSON.stringify(damaged().filter((x) => x !== kind))); };
 
+// Unpacking costs tens of milliseconds on a long history and screens read the same list several times, so the last
+// text of each key is kept. The parse stays per call: callers change what they are given.
+const unpacked = new Map(); // key → [raw, text]
+const textOf = (k, raw) => {
+  const last = unpacked.get(k);
+  if (last?.[0] === raw) return last[1];
+  const text = unpack(raw);
+  unpacked.set(k, [raw, text]);
+  return text;
+};
+
 const load = (k, def) => {
   const raw = localStorage.getItem(k);
   const fallback = JSON.parse(def);
   if (raw == null) return fallback;
   try {
-    const v = JSON.parse(raw);
+    const v = JSON.parse(textOf(k, raw));
     if (!v || typeof v !== "object" || Array.isArray(v) !== Array.isArray(fallback)) throw new Error("wrong shape");
     return v;
   } catch (e) {
