@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import Sheet, { closeSheet } from "../Sheet";
+import Sheet, { afterSheet } from "../Sheet";
 import { Who } from "../RangePickers";
 import { Button } from "@/components/ui/button";
 import { listClips } from "../clipStore";
@@ -9,7 +9,6 @@ import { pickList } from "../compare.js";
 import { fill } from "../fill.js";
 
 // "Compare with…" from the Analyse screen: the same archer or another, then one of that archer's clips.
-// The sheet closes through Back (it added a history entry), and only then does the next screen open.
 export default function ComparePick({ tr, lang, clipId, athleteId, onClosed, onPick, onOpenClip }) {
   const c = tr.cmp, cl = tr.clips;
   const [clips, setClips] = useState(null);
@@ -17,11 +16,6 @@ export default function ComparePick({ tr, lang, clipId, athleteId, onClosed, onP
   const [who, setWho] = useState("");
   useEffect(() => { listClips().then(setClips).catch(() => setClips([])); }, []);
 
-  const leave = (then) => {
-    const once = () => { window.removeEventListener("popstate", once); then(); };
-    window.addEventListener("popstate", once);
-    closeSheet();
-  };
   const archer = getAthletes().find((a) => a.id === who);
   const reviews = Object.fromEntries(getReviews().map((r) => [r.id, r]));
   const rows = clips && who ? pickList({ clips, reviews, current: clipId, archerId: who }) : [];
@@ -62,7 +56,7 @@ export default function ComparePick({ tr, lang, clipId, athleteId, onClosed, onP
                     return (
                       <li key={r.id}>
                         <Button variant={r.suggested ? "default" : "outline"} className="h-auto min-h-11 w-full flex-col items-start gap-0.5 whitespace-normal py-2 text-start"
-                          onPress={() => leave(() => (r.ready ? onPick(r.id) : onOpenClip(r.id)))}>
+                          onPress={() => afterSheet(() => (r.ready ? onPick(r.id) : onOpenClip(r.id)))}>
                           <b>{t.head}</b>
                           <small>{t.sub}</small>
                           {r.suggested && <small>{c.suggested}</small>}

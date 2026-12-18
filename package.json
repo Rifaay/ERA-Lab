@@ -10,23 +10,20 @@
     "dev": "vite",
     "build": "vite build && node scripts/single-file.mjs",
     "lint": "eslint .",
-    "test": "node --test src/storage.test.js src/lock.test.js src/plan.test.js src/planPdf.test.js src/digits.test.js src/i18n.test.js src/review/draw.test.js src/review/frames.test.js src/review/labels.test.js src/review/learn.test.js src/review/pose.test.js src/review/markers.test.js src/review/crop.test.js src/review/track.test.js src/archer.test.js src/range.test.js src/match.test.js src/gear.test.js src/overview.test.js src/stats.test.js src/clips.test.js src/compare.test.js src/report.test.js src/goals.test.js src/insights.test.js src/readiness.test.js src/review.test.js src/sync.test.js src/sw.test.js src/tuning.test.js src/chat.test.js supabase/rls.test.js supabase/functions/notify/notify.test.js",
+    "test": "node --test src/storage.test.js src/lock.test.js src/plan.test.js src/planPdf.test.js src/digits.test.js src/i18n.test.js src/review/draw.test.js src/review/frames.test.js src/review/labels.test.js src/review/learn.test.js src/review/pose.test.js src/review/markers.test.js src/review/crop.test.js src/review/track.test.js src/archer.test.js src/range.test.js src/match.test.js src/gear.test.js src/overview.test.js src/stats.test.js src/clips.test.js src/compare.test.js src/styles.test.js src/report.test.js src/goals.test.js src/insights.test.js src/readiness.test.js src/review.test.js src/sync.test.js src/sw.test.js src/tuning.test.js src/chat.test.js supabase/rls.test.js supabase/functions/notify/notify.test.js",
     "preview": "vite preview",
     "prebuild": "node scripts/copy-vendor.mjs"
   },
   "dependencies": {
     "@mantine/charts": "^9.9.1",
     "@mantine/core": "^9.9.1",
-    "@mantine/dates": "^9.9.1",
     "@mantine/hooks": "^9.9.1",
     "@mediapipe/tasks-vision": "1.2.2",
     "animejs": "4.5.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
-    "dayjs": "^1.11.23",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
-    "lucide-react": "^1.93.0",
     "onnxruntime-web": "1.31.1",
     "qrcode-generator": "2.0.4",
     "react": "^19.2.6",
@@ -49,7 +46,6 @@
     "playwright": "^1.66.0",
     "shadcn": "^4.24.1",
     "tailwindcss": "^4.3.5",
-    "tw-animate-css": "^1.5.0",
     "vite": "^8.0.12"
   }
 }

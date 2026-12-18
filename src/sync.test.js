@@ -7,7 +7,7 @@ globalThis.localStorage = new Proxy({ getItem: (k) => (mem.has(k) ? mem.get(k) :
   { ownKeys: () => [...mem.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) });
 globalThis.window = { alert: () => {} };
 
-const { plan, hash, isAdult, shareable, syncNow, awayTooLong, markSeen, AWAY_MS, signUp, forgetBase } = await import("./sync.js");
+const { plan, hash, isAdult, shareable, syncNow, awayTooLong, markSeen, AWAY_MS, signUp, forgetBase, resumeSync } = await import("./sync.js");
 const st = await import("./storage.js");
 
 // The cloud: rows keyed "kind/id", answering the three requests sync.js makes.
@@ -130,6 +130,19 @@ test("a restore on one device merges with the cloud instead of deleting the othe
   await sync();
   assert.ok(cloud.has("sessions/new-on-phone"), "still in the cloud");
   assert.ok(st.getSessions().some((s) => s.id === "new-on-phone"), "and back on this device");
+});
+
+test("a cloud with nothing at all removes nothing here: sync stops until asked, then uploads again", async () => {
+  cloud.clear(); devices.phone = new Map(); devices.desktop = new Map();
+  on("phone"); st.saveAthlete(adult); await sync();
+  assert.equal(st.getAthletes().length, 1);
+  cloud.clear(); // the account was deleted on another device while this one's sign-in was still good
+  const r = await sync();
+  assert.equal(r.paused, true);
+  assert.equal(st.getAthletes().length, 1, "nothing removed on this device");
+  assert.equal(cloud.size, 0, "nothing uploaded until asked");
+  resumeSync(); await sync();
+  assert.ok(cloud.has(`athletes/${adult.id}`), "asked: everything goes up again");
 });
 
 test("password rules: long enough, not the email, not a common word", async () => {
