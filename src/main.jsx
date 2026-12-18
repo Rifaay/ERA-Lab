@@ -29,6 +29,8 @@ class ErrorBoundary extends Component {
 window.addEventListener('error', (e) => recordError(e, 'page'))
 window.addEventListener('unhandledrejection', (e) => recordError(e, 'promise'))
 
+document.getElementById('fonts').media = 'all' // see index.html
+
 // iOS shows a button's pressed state on touch-down only when something listens for touches.
 document.addEventListener('touchstart', () => {}, { passive: true })
 
