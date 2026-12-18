@@ -20,6 +20,7 @@ globalThis.URL.createObjectURL = () => "blob:x";
 globalThis.URL.revokeObjectURL = () => {};
 
 const s = await import("./storage.js");
+const { pack } = await import("./pack.js");
 const reset = () => { mem.clear(); alerts.length = 0; downloads = 0; ls.full = false; };
 const backup = (extra = {}) => JSON.stringify({ version: 2, athletes: [{ id: "a", name: "New" }], ...extra });
 
@@ -29,6 +30,17 @@ test("corrupt data is set aside, not lost or fatal", () => {
   assert.deepEqual(s.getSessions(), []);
   assert.equal(mem.get("racm_sessions_corrupt"), "{not json");
   assert.equal(alerts.length, 1);
+});
+
+test("packed sessions are read like plain ones, and a damaged packed value is set aside", () => {
+  reset();
+  mem.set("racm_sessions", pack(JSON.stringify([{ id: "s1", athleteId: "a" }])));
+  assert.deepEqual(s.getSessions(), [{ id: "s1", athleteId: "a" }]);
+  s.getSessions()[0].id = "changed";
+  assert.equal(s.getSessions()[0].id, "s1", "each read is a fresh copy");
+  mem.set("racm_sessions", "\u0001z1:999:oops");
+  assert.deepEqual(s.getSessions(), []);
+  assert.equal(mem.get("racm_sessions_corrupt"), "\u0001z1:999:oops");
 });
 
 test("wrong-shaped data is treated as corrupt", () => {
