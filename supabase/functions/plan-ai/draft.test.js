@@ -74,6 +74,12 @@ test("the World Archery yearly plan's figures are the ones in the manual: each m
   for (const [m, r] of Object.entries(rows)) assert.equal(r.reduce((a, b) => a + b, 0), 100, m);
 });
 
+test("each decision carries what the coach needs to check its sources", () => {
+  const d = cleanDraft({ decisions: [{ text: "x", sources: ["bosquet2007", "wa_l2_yearplan", "fake"] }] }).decisions[0];
+  assert.deepEqual(d.refs.map((r) => [r.id, r.tier, r.strength]), [["bosquet2007", "A", "strong"], ["wa_l2_yearplan", "B", "guidance"]]);
+  assert.ok(d.refs.every((r) => r.cite && r.design));
+});
+
 test("garbage from the model never throws", () => {
   for (const x of [null, undefined, "text", 5, [], { weeks: "no", decisions: 3, questions: {} }]) assert.doesNotThrow(() => cleanDraft(x));
   assert.deepEqual(cleanDraft(null).weeks, []);

@@ -85,7 +85,8 @@ export function cleanDraft(raw) {
     const n = Number(w?.week), a = Number(w?.arrows);
     if (Number.isInteger(n) && n >= 1 && n <= 52 && PHASES.includes(w.phase) && Number.isFinite(a)) weeks.set(n, { week: n, phase: w.phase, arrows: Math.min(MAX_ARROWS, Math.max(0, Math.round(a / 10) * 10)) });
   }
-  const item = (x, fields) => ({ ...Object.fromEntries(fields.map(([k, n]) => [k, clip(x?.[k], n)])), sources: keep(x?.sources), evidence: evidenceOf(keep(x?.sources)) });
+  const item = (x, fields) => ({ ...Object.fromEntries(fields.map(([k, n]) => [k, clip(x?.[k], n)])), sources: keep(x?.sources), evidence: evidenceOf(keep(x?.sources)),
+    refs: keep(x?.sources).map((i) => ({ id: i, tier: byId[i].tier, strength: byId[i].strength, archery: byId[i].archery, cite: byId[i].cite, design: byId[i].design })) }); // the app shows these; it never needs the library itself
   const list = (a, fields, max) => (Array.isArray(a) ? a : []).slice(0, max).map((x) => item(x, fields)).filter((x) => x[fields[0][0]]);
   return {
     summary: clip(r.summary, 800),
