@@ -294,7 +294,7 @@ export const deleteCloudCopy = async (f) => {
     await call(`/rest/v1/${path}`, { method: "DELETE", token: t }, f);
   put(STATE, { ...get(STATE, {}), base: {}, cleared: at, paused: true });
 };
-export const paused = () => Boolean(get(STATE, {}).paused);
+export const paused = () => get(STATE, {}).paused || false; // true, or "empty": the cloud came back with nothing
 export const resumeSync = () => put(STATE, { ...get(STATE, {}), paused: false });
 
 // This device holds records another account put here. Nothing syncs until the new account takes the device over
@@ -342,6 +342,10 @@ const runSync = async (f, today) => {
     const synced = Object.values(get(STATE, {}).base || {}).some((b) => Object.keys(b).length);
     put(STATE, { ...get(STATE, {}), base: {}, cleared: mark, paused: synced }); // a device new to this account just carries on
   }
+  // Every synced account has at least its settings row (and deleteCloudCopy leaves a mark), so a cloud with nothing at
+  // all, after this device has synced, is not a set of deletions: the account was deleted elsewhere, or the data was lost.
+  // Nothing here is removed. Forgetting what was synced means "upload again" sends everything back.
+  if (!rows.length && Object.values(get(STATE, {}).base || {}).some((b) => Object.keys(b).length)) put(STATE, { ...get(STATE, {}), base: {}, paused: "empty" });
   if (paused()) return { sent: 0, received: 0, conflicts: get(CONFLICTS, []).length, paused: true };
 
   const lists = Object.fromEntries(KINDS.map((k) => [k, readKind(k)])); // reading also finds a list that can't be read

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import "./clips.css";
 import { pickMime } from "./clips";
 import Icon from "./icons";
+import { useBackLayer, closeSheet } from "./Sheet";
 
 // Full-screen camera: record, stop, flip between the back and front camera. Hands the whole clip back on stop.
 // Needs a secure page (https or localhost) and the coach's permission for the camera; sound is not recorded.
@@ -41,6 +42,7 @@ export default function Recorder({ tr, onDone, onClose }) {
     m.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
     m.onstop = () => {
       const type = m.mimeType || mime || "video/webm";
+      if (history.state?.layer === "recorder") history.back(); // stopped by its button: give the Back step up
       onDone({ blob: new Blob(chunks.current, { type }), mime: type, recordedAt: started.current, durationS: (Date.now() - started.current) / 1000 });
     };
     started.current = Date.now(); setSecs(0);
@@ -50,6 +52,9 @@ export default function Recorder({ tr, onDone, onClose }) {
   };
   const stop = () => { rec.current?.stop(); setState("ready"); navigator.vibrate?.([20, 40, 20]); };
 
+  // Back (and the X button, which goes through it) closes the camera, not the screen under it; a recording is kept.
+  useBackLayer("recorder", () => { if (rec.current?.state === "recording") stop(); onClose(); });
+
   // Drawn on the page itself, above the app bar: inside the screen it would sit under it.
   return createPortal(
     <div className="recorder" role="dialog" aria-label={r.title}>
@@ -57,7 +62,7 @@ export default function Recorder({ tr, onDone, onClose }) {
       {state === "recording" && <div className="rec-time" role="timer"><i />{String(Math.floor(secs / 60)).padStart(2, "0")}:{String(secs % 60).padStart(2, "0")}</div>}
       {state === "error" && <div className="rec-error" role="alert">{error}</div>}
       <div className="rec-bar">
-        <button className="rec-side" onClick={() => { if (state === "recording") stop(); onClose(); }} aria-label={r.close}><Icon name="x" size={26} /></button>
+        <button className="rec-side" onClick={closeSheet} aria-label={r.close}><Icon name="x" size={26} /></button>
         <button className={`rec-btn ${state === "recording" ? "on" : ""}`} disabled={state !== "ready" && state !== "recording"}
           onClick={state === "recording" ? stop : start} aria-label={state === "recording" ? r.stop : r.start}><span /></button>
         <button className="rec-side" disabled={state === "recording"} onClick={() => { setState("starting"); setFacing(facing === "environment" ? "user" : "environment"); }} aria-label={r.flip}><Icon name="flip" size={26} /></button>

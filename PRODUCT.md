@@ -36,7 +36,7 @@ It carries one coach's own methodology end to end: four stages (Beginner, Builde
 - Notifications (web push; on iPhone only from the Home Screen app): coach hears when an archer joins, starts and finishes; archer gets a new season plan and a 07:00 reminder on planned days. Each kind can be turned off per phone.
 - Season plan exports as an interactive PDF; reports and scorecards save as PDF.
 - English and Arabic, with right-to-left layout.
-- React 19 with Vite; no UI library; one main stylesheet. A strict content security policy allows network calls only to Google Fonts and the project's own Supabase.
+- React 19 with Vite; React Aria components with Tailwind utilities on the redesigned screens, Mantine charts, and one main legacy stylesheet. A strict content security policy allows network calls only to Google Fonts and the project's own Supabase.
 - Terms in use: end, arrow, face, stage (S1 to S4), rubric, discipline (recurve RC, barebow BB), WA category.
 - Undecided: whether new sign-ups should default to coach or archer (today: coach, chosen on the sign-up form); guardian consent for archers under 18, which keeps their data off the server until settled.
 

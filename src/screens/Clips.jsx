@@ -6,7 +6,7 @@ import { getAthletes, getReviews, saveReview, deleteReview, getSessions, getRang
 import { FAULTS, quickReview, suggestShot, arrowChoices } from "../clips";
 import { saveFilmed } from "../saveFilmed";
 import Recorder from "../Recorder";
-import Sheet, { closeSheet } from "../Sheet";
+import Sheet, { afterSheet } from "../Sheet";
 import { Who } from "../RangePickers";
 import { listClips, listSnaps, getClip, putClip, deleteClip, updateClip, hasClipStore } from "../clipStore";
 import { flushSync } from "react-dom";
@@ -121,12 +121,12 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
     if (!window.confirm(clip.savedOut ? c.confirmDelete : c.confirmDeleteUnsaved)) return false;
     await deleteClip(clip.id);
     const rv = reviews[clip.id];
-    if (rv && !rv.shot && !rv.verdict && !rv.faults.length) deleteReview(rv.id); // an empty record goes with its video
+    if (rv && !rv.shot && !rv.verdict && !rv.faults.length && !rv.notes?.trim() && !rv.phasesMarked) deleteReview(rv.id); // an empty record goes with its video
     setOpen(null); load();
   };
 
   // The pick stays here, not in the selected archer: changing that remounts this screen and would drop the camera.
-  const pickFilmed = (a) => { setFilming({ athlete: a }); closeSheet(); };
+  const pickFilmed = (a) => afterSheet(() => setFilming({ athlete: a })); // the camera takes its Back step after the sheet gives its own up
   const filmed = async (rec) => {
     const { athlete: a } = filming;
     setFilming(null);

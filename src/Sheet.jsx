@@ -21,6 +21,14 @@ export function useBackLayer(layer, onClosed) {
 // eslint-disable-next-line react-refresh/only-export-components
 export const closeSheet = () => history.back();
 
+// Closes the sheet and runs `then` once Back has happened: what `then` opens may add its own history step.
+// eslint-disable-next-line react-refresh/only-export-components
+export const afterSheet = (then) => {
+  const once = () => { window.removeEventListener("popstate", once); then(); };
+  window.addEventListener("popstate", once);
+  closeSheet();
+};
+
 // dock: from 1200 px the panel stays beside the page (no scrim, the page stays usable) instead of covering it.
 // Back still closes it first, so the app is never left by accident.
 export default function Sheet({ label, closeLabel, lang, onClosed, dock, children }) {

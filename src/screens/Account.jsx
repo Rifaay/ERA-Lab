@@ -252,7 +252,7 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
         <p className="font-semibold text-primary">✓ {s.twoStep}</p>
         <p className="text-sm text-muted-foreground">{lastSync() ? s.last.replace("{when}", new Date(lastSync()).toLocaleString()) : s.never}</p>
         <p className="text-sm text-muted-foreground">{s.minors}</p>
-        {paused() && <p className="font-semibold text-destructive" role="status">{s.paused} <Button type="button" variant="ghost" className="h-11 px-2 text-primary" isDisabled={busy} onPress={() => run(async () => { resumeSync(); report(await syncNow()); refresh(); })}>{s.resume}</Button></p>}
+        {paused() && <p className="font-semibold text-destructive" role="status">{paused() === "empty" ? s.pausedEmpty : s.paused} <Button type="button" variant="ghost" className="h-11 px-2 text-primary" isDisabled={busy} onPress={() => run(async () => { resumeSync(); report(await syncNow()); refresh(); })}>{s.resume}</Button></p>}
         {kept > 0 && <p className="text-sm text-muted-foreground">{s.conflicts.replace("{n}", kept)}</p>}
       </>}
       <div className="flex flex-wrap gap-3">
