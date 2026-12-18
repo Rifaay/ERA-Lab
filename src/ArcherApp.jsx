@@ -126,7 +126,7 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
                     </li>
                   ))}
                 </ul></Box>
-                <Button variant="destructive" className="h-12 self-start px-6" onPress={logout}>{m.logout}</Button>
+                <Button variant="destructive" className="h-11 self-start px-6" onPress={logout}>{m.logout}</Button>
                 </div>
               </div>
             )}

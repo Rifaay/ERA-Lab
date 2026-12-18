@@ -91,7 +91,7 @@ export default function Welcome({ tr, lang, setLang, onDone }) {
           {configured
             ? <Box><Account tr={tr} onChange={changed} invited={Boolean(invited)} onLegal={() => { setLegal(true); scrollTo(0, 0); }} /></Box>
             : <p className="text-muted-foreground">{w.noCloud}</p>}
-          {!configured && <Button variant="outline" className="h-14 w-full text-base font-bold" onPress={() => finish("coach", true)}>{w.open}</Button>}
+          {!configured && <Button variant="outline" className="h-12 w-full text-base font-bold" onPress={() => finish("coach", true)}>{w.open}</Button>}
         </>}
 
         {signedArcher && waiting && <>
@@ -107,7 +107,7 @@ export default function Welcome({ tr, lang, setLang, onDone }) {
               <Input className="text-center text-2xl tracking-widest" dir="ltr" autoCapitalize="characters" autoComplete="off" spellCheck="false" maxLength={8}
                 value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
             </Field>
-            <Button type="submit" className="h-12 w-full text-base font-bold" isDisabled={busy || code.length !== 8}>{w.join}</Button>
+            <Button type="submit" className="h-11 w-full text-base font-bold" isDisabled={busy || code.length !== 8}>{w.join}</Button>
             {err && <p className="font-semibold text-destructive" role="alert">{err}</p>}
           </Box></form>
           <Requests tr={tr} mode="archer" onLinked={() => finish("archer")} />

@@ -29,7 +29,7 @@ export function UsernamePrompt({ tr, initial = "", note = "", onDone, onLater })
             <Input dir="ltr" autoCapitalize="none" autoComplete="username" spellCheck="false" maxLength={20} autoFocus
               value={name} onChange={(e) => setName(cleanName(e.target.value))} />
           </Field>
-          <Button type="submit" className="h-12 w-full text-base font-bold" isDisabled={busy || !USERNAME_RE.test(name)}>{p.save}</Button>
+          <Button type="submit" className="h-11 w-full text-base font-bold" isDisabled={busy || !USERNAME_RE.test(name)}>{p.save}</Button>
           {err && <p className="font-semibold text-destructive" role="alert">{err}</p>}
           {onLater && <Button variant="ghost" className="h-11 text-primary" onPress={onLater}>{p.later}</Button>}
         </Box></form>

@@ -85,7 +85,7 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
           <Button variant="outline" className="h-11 px-3" onPress={() => onGo("profile")}><Icon name="edit" size={18} />{a.edit}</Button>
         </div>
 
-        {lastRange && <Button className="h-12 w-full text-base font-bold" onPress={() => setViewing(lastRange)}><Icon name="target" size={20} />{tr.range.ov.openLast}</Button>}
+        {lastRange && <Button className="h-11 w-full text-base font-bold" onPress={() => setViewing(lastRange)}><Icon name="target" size={20} />{tr.range.ov.openLast}</Button>}
 
         <div className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-4">
           {tiles.map((x) => (

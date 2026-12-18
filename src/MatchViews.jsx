@@ -84,23 +84,23 @@ export function MatchBar({ tr, s, onFinish, onShootOff, onSave }) {
       {ready && (
         <form className="mt-next" onSubmit={(e) => { e.preventDefault(); onFinish(theirs); setTheirs(""); }}>
           {person && <Field label={m.theirSet}><Input type="number" inputMode="numeric" min="0" max="30" required value={theirs} onChange={(e) => setTheirs(e.target.value)} /></Field>}
-          <Button type="submit" className="h-12">{person ? m.finishSet : m.reveal}</Button>
+          <Button type="submit" className="h-11">{person ? m.finishSet : m.reveal}</Button>
         </form>
       )}
       {soReady && !ask && (
         <form className="mt-next" onSubmit={(e) => { e.preventDefault(); settle(); }}>
           {person && <Field label={m.theirArrow}><Select required value={theirs} onChange={(e) => setTheirs(e.target.value)}><option value="">–</option>{scoreKeys(faceOf(s, end), innerTenFor(s, faceOf(s, end))).map((k) => <option key={k} value={k}>{k}</option>)}</Select></Field>}
-          <Button type="submit" className="h-12">{m.settle}</Button>
+          <Button type="submit" className="h-11">{m.settle}</Button>
         </form>
       )}
       {ask && (
         <div className="mt-next">
           <p>{m.closer}</p>
-          <div className="flex gap-3"><Button className="h-12 flex-1" onPress={() => settle("me")}>{m.you}</Button><Button variant="outline" className="h-12 flex-1" onPress={() => settle("them")}>{them}</Button></div>
+          <div className="flex gap-3"><Button className="h-11 flex-1" onPress={() => settle("me")}>{m.you}</Button><Button variant="outline" className="h-11 flex-1" onPress={() => settle("them")}>{them}</Button></div>
         </div>
       )}
       {(now === "won" || now === "lost") && (
-        <div className="mt-next"><p className="mt-msg">{now === "won" ? m.won : m.lost}</p><Button className="h-12" onPress={onSave}>{m.save}</Button></div>
+        <div className="mt-next"><p className="mt-msg">{now === "won" ? m.won : m.lost}</p><Button className="h-11" onPress={onSave}>{m.save}</Button></div>
       )}
     </div>
   );

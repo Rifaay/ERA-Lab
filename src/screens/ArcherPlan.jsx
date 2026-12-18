@@ -46,7 +46,7 @@ export default function ArcherPlan({ tr, lang, onStart }) {
           {x.materials && <p style={{ whiteSpace: "pre-wrap" }}>{x.materials}</p>}
           {links(x.materials).length > 0 && <ul className="list-none">{links(x.materials).map((u, i) => <li key={i}><a className="inline-flex min-h-11 items-center break-all text-primary underline" href={u} target="_blank" rel="noopener noreferrer" dir="ltr">{u}</a></li>)}</ul>}
           {x.note && <p className="text-muted-foreground" style={{ whiteSpace: "pre-wrap" }}>{x.note}</p>}
-          {open && onStart && <Button className="h-12 w-full text-base font-bold" onPress={onStart}>{p.startToday}</Button>}
+          {open && onStart && <Button className="h-11 w-full text-base font-bold" onPress={onStart}>{p.startToday}</Button>}
         </>}
       </Box>
     );

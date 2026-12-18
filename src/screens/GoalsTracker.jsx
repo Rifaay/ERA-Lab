@@ -296,7 +296,7 @@ export default function GoalsTracker({ lang, tr, selectedId }) {
         <GoalForm athleteId={selectedId} existing={editing.name ? editing : null} templates={templates} tr={tr} onSaved={() => { refresh(); setEditing(null); }} onCancel={() => setEditing(null)} />
       )}
 
-      {!editing && <Button className="h-12 self-start px-6" onPress={() => setEditing({})}>{g.addGoal}</Button>}
+      {!editing && <Button className="h-11 self-start px-6" onPress={() => setEditing({})}>{g.addGoal}</Button>}
       </div>
     </div>
   );
