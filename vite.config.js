@@ -24,13 +24,32 @@ const csp = (supabase) => ({
   }],
 })
 
+// The screens load separately (see Root.jsx), so the page names them for the offline helper to save: without this, a
+// screen not opened yet would be missing with no signal. Browsers ignore rel="offline"; public/sw.js reads the href.
+const offlineFiles = () => ({
+  name: 'racm-offline-files',
+  apply: 'build',
+  transformIndexHtml: (html, { bundle }) => {
+    const found = new Set();
+    const add = (name) => {
+      if (!bundle[name] || bundle[name].isEntry || found.has(name)) return;
+      found.add(name);
+      bundle[name].imports.forEach(add);
+    };
+    // shortcut: a new lazy() screen must be added to this list or it is missing offline until opened once.
+    for (const c of Object.values(bundle)) if (/\/(App|ArcherApp|chartDraw)\.jsx$/.test(c.facadeModuleId || '')) add(c.fileName);
+    return [...found].map((f) => ({ tag: 'link', attrs: { rel: 'offline', href: `./${f}` }, injectTo: 'head' }));
+  },
+})
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const supabase = loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL;
   return {
     base: './', // relative paths: the same build works at a site root, in a sub-folder and from a file
+    build: { cssCodeSplit: false }, // one stylesheet: screens that load later cannot change the order of its rules
     worker: { format: 'es' }, // the body tracker's worker loads its engines on demand
     resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
-    plugins: [react(), tailwindcss(), csp(supabase && new URL(supabase).origin)],
+    plugins: [react(), tailwindcss(), offlineFiles(), csp(supabase && new URL(supabase).origin)],
   };
 })

@@ -11,6 +11,9 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/favicon.svg" />
     <title>ERA Lab</title>
+    <!-- Fonts: fetched at once, but media="print" keeps a slow answer from holding the screen back; main.jsx applies them. -->
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link id="fonts" rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=Changa:wght@600;700;800&family=Readex+Pro:wght@400;500;600;700&display=swap" />
     <!-- React Aria would inject a <style> with this id, which the content policy blocks; its rule is in ui.css. -->
     <meta id="react-aria-pressable-style">
   </head>

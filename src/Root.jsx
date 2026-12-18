@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react'
-import App from './App.jsx'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import Welcome from './Welcome.jsx'
-import ArcherApp from './ArcherApp.jsx'
 import { t } from './i18n'
 import { account, loadRole, finishLinkSignIn, configured, awayTooLong, markSeen, signOut, signedIn, otherAccount } from './sync'
 import OtherAccount from './OtherAccount.jsx'
@@ -10,6 +8,20 @@ import { getUi, setUi, appRole } from './ui'
 import { watchDigits } from './digits'
 import { UsernamePrompt } from './PeopleViews.jsx'
 import { myUsername } from './people'
+
+// The two apps load only for whoever uses them, so the sign-in page does not wait for either.
+// A page left open across a release can ask for a file that is gone: reload once to get the new page.
+const load = (get) => lazy(() => get().then(
+  (m) => { sessionStorage.removeItem('racm_reloaded'); return m },
+  (e) => {
+    if (!navigator.onLine || sessionStorage.getItem('racm_reloaded')) throw e
+    sessionStorage.setItem('racm_reloaded', '1')
+    location.reload()
+    return new Promise(() => {})
+  },
+))
+const App = load(() => import('./App.jsx'))
+const ArcherApp = load(() => import('./ArcherApp.jsx'))
 
 // Who is using this device decides which app opens: the coach's, the archer's, or the welcome screen that asks.
 export default function Root() {
@@ -33,7 +45,8 @@ export default function Root() {
     markSeen()
     const invite = inviteFrom(location.search) // opened from a coach's invite link or QR code
     if (invite) { setUi({ invite, role: 'archer' }); history.replaceState(null, '', location.pathname + location.hash) };
-    (away ? signOut() : Promise.resolve()).then(finishLinkSignIn)
+    if (away) signOut() // signs out here before it returns; telling the server carries on without holding the screen
+    finishLinkSignIn()
       .then(async (r) => { if (r === true) { if ((await loadRole()) === 'coach') setOpen('settings') } else if (r) window.alert(r) })
       .catch((e) => console.warn('Sign-in link failed', e))
       .finally(() => setReady(true))
@@ -54,10 +67,10 @@ export default function Root() {
   if (needName && signed) return <UsernamePrompt tr={tr} onDone={() => setNeedName(false)} onLater={() => { sessionStorage.setItem('racm_name_later', '1'); setNeedName(false) }} />
   if (who === 'archer') {
     return account() && myLink()
-      ? <ArcherApp tr={tr} lang={lang} setLang={setLang} onLeft={again} />
+      ? <Suspense><ArcherApp tr={tr} lang={lang} setLang={setLang} onLeft={again} /></Suspense>
       : <Welcome tr={tr} lang={lang} setLang={setLang} start="archer" onDone={again} />
   }
   if (who === 'coach' && signedIn() && otherAccount()) return <OtherAccount tr={tr} lang={lang} setLang={setLang} onDone={again} />
-  if (who === 'coach') return <App tr={tr} lang={lang} setLang={setLang} open={open} />
+  if (who === 'coach') return <Suspense><App tr={tr} lang={lang} setLang={setLang} open={open} /></Suspense>
   return <Welcome tr={tr} lang={lang} setLang={setLang} start={getUi().role === 'archer' ? 'archer' : getUi().role === 'coach' ? 'coach' : ''} onDone={again} />
 }
