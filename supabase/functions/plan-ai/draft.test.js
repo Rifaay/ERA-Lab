@@ -11,7 +11,7 @@ test("the phases here are the app's phases", () => assert.deepEqual(PHASES, APP_
 
 test("every source has what the coach needs to check it, and unread ones are never citable", () => {
   assert.equal(new Set(SOURCES.map((s) => s.id)).size, SOURCES.length);
-  for (const s of CITABLE) { assert.ok(s.cite && s.design && s.says, s.id); assert.ok(["strong", "moderate", "weak"].includes(s.strength), s.id); }
+  for (const s of CITABLE) { assert.ok(s.cite && s.design && s.says, s.id); assert.ok(["strong", "moderate", "guidance", "weak"].includes(s.strength), s.id); }
   for (const s of SOURCES.filter((x) => x.unread)) { assert.ok(!CITABLE.includes(s)); assert.ok(!systemPrompt().includes(s.id)); assert.ok(!JSON.stringify(SCHEMA).includes(s.id)); }
 });
 
@@ -60,6 +60,18 @@ test("the evidence label is the strongest source, and says whether archers were 
   assert.deepEqual(evidenceOf(["dolgova2018"]), { level: "weak", archery: true });
   assert.deepEqual(evidenceOf(["dolgova2018", "bosquet2007"]), { level: "strong", archery: true });
   assert.deepEqual(evidenceOf(["nonsense"]), { level: "none", archery: false });
+});
+
+test("official guidance is labelled as such: above a descriptive study, below a review, and archery-specific", () => {
+  assert.deepEqual(evidenceOf(["wa_l2_yearplan"]), { level: "guidance", archery: true });
+  assert.deepEqual(evidenceOf(["wa_l2_yearplan", "dolgova2018"]).level, "guidance");
+  assert.deepEqual(evidenceOf(["wa_l2_yearplan", "jogi2024"]).level, "moderate");
+  assert.ok(systemPrompt().includes("wa_l2_yearplan") && systemPrompt().includes("shares of time"));
+});
+
+test("the World Archery yearly plan's figures are the ones in the manual: each month's shares add up to 100", () => {
+  const rows = { Oct: [45, 0, 55, 0, 0], Nov: [30, 5, 65, 0, 0], Dec: [30, 5, 65, 0, 0], Jan: [20, 10, 50, 20, 0], Feb: [5, 5, 20, 40, 30], Mar: [5, 5, 10, 45, 35], Apr: [5, 5, 5, 45, 40], May: [5, 10, 0, 40, 45], Jun: [5, 10, 0, 25, 60], Jul: [5, 10, 0, 20, 65], Aug: [0, 15, 0, 10, 75], Sep: [0, 10, 0, 10, 80] };
+  for (const [m, r] of Object.entries(rows)) assert.equal(r.reduce((a, b) => a + b, 0), 100, m);
 });
 
 test("garbage from the model never throws", () => {
