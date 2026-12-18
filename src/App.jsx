@@ -15,6 +15,7 @@ import { Box } from "./components/parts";
 import AthleteProfile    from "./screens/AthleteProfile";
 import Range             from "./screens/Range";
 import Review            from "./screens/Review";
+import Compare           from "./screens/Compare";
 import SessionLogger     from "./screens/SessionLogger";
 import useWide from "./useWide";
 import RubricAssessment  from "./screens/RubricAssessment";
@@ -42,7 +43,7 @@ const STAGES = [
   { key: "archers", icon: "archer",   screens: ["roster", "archer", "session", "rubric", "goals", "stats", "report", "profile", "equipment"] },
   { key: "range",   icon: "target",   screens: ["live", "range"] },
   { key: "plan",    icon: "calendar", screens: ["plans", "planner", "exercises"] },
-  { key: "review",  icon: "clip",     screens: ["clips", "review"] },
+  { key: "review",  icon: "clip",     screens: ["clips", "review", "compare"] },
 ];
 const CENTER = "range";
 const HUB = ["archer", "session", "rubric", "goals"]; // one archer's page: one switch between its four views
@@ -222,7 +223,8 @@ export default function App({ tr, lang, setLang, open }) {
             {screen === "profile"   && <AthleteProfile    lang={lang} tr={tr} selectedId={selectedId} onSelect={setSelectedId} onSaved={handleAthleteSaved} />}
             {screen === "range"     && (!selected || !linked) && <Range key={selectedId} tr={tr} lang={lang} selectedId={selectedId} />}
             {screen === "clips"     && <Clips key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={go} />}
-            {screen === "review"    && <Review selectedId={selectedId} tr={tr} onBack={() => go("clips")} />}
+            {screen === "review"    && <Review selectedId={selectedId} tr={tr} lang={lang} onBack={() => go("clips")} onGo={go} />}
+            {screen === "compare"   && <Compare tr={tr} lang={lang} onBack={() => go("review")} />}
             {!split && screen === "session" && selected && <SessionLogger key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />}
             {!split && screen === "rubric"    && <RubricAssessment key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />}
             {screen === "exercises" && <Exercises lang={lang} tr={tr} />}
