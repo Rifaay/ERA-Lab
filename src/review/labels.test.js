@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ptAt, enforceOrder, finishMotion, suggestPhases, isSwipeDown, hitPoint, hitShape, moveShape, phaseAt, blank } from "./labels.js";
+import { ptAt, enforceOrder, finishMotion, suggestPhases, isSwipeDown, hitPoint, hitShape, moveShape, phaseAt, blank, applySuggested, mergeTracked } from "./labels.js";
 
 test("a point between two marks is drawn on the line between them, faded", () => {
   const pts = { head: { 0: [0, 0, "m"], 10: [1, 1, "m"] } };
@@ -47,4 +47,17 @@ test("presses find the point or drawing under the finger", () => {
   assert.equal(hitShape(shapes, 20, 20, 6, 100, 100), 0, "on the line");
   assert.equal(hitShape(shapes, 90, 10, 6, 100, 100), -1);
   assert.deepEqual(moveShape(shapes[0], 0.1, 0).p, [[0.1, 0], [1.1, 1]]);
+});
+
+test("suggested phases replace the machine's, never the coach's", () => {
+  const phases = [{ key: "anchor", source: "manual", start_frame: 10, start_s: 1 }, { key: "hold", source: "auto", start_frame: 3, start_s: 0.3 }, { key: "release", source: null, start_frame: null, start_s: null }];
+  applySuggested(phases, { anchor: 40, release: 30 }, { release: 0.8 }, 10);
+  assert.deepEqual(phases.map((p) => p.start_frame), [10, null, 30]);
+  assert.equal(phases[2].confidence, 0.8);
+});
+
+test("a new tracking run replaces tracked points and keeps marked ones", () => {
+  const points = { wrist: { 0: [1, 1, "m"], 1: [2, 2, "t"], 2: [3, 3, "i"] } };
+  mergeTracked(points, { wrist: { 0: [9, 9, "t"], 1: [4, 4, "t"] }, head: { 0: [5, 5, "t"] } });
+  assert.deepEqual(points, { wrist: { 0: [1, 1, "m"], 1: [4, 4, "t"] }, head: { 0: [5, 5, "t"] } });
 });
