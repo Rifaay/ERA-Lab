@@ -5,10 +5,9 @@ import { getClip, updateClip, putClip } from "../clipStore";
 import { getAthletes, getSessions, getReviews, saveReview, getRange, uid } from "../storage";
 import { reviewFromLabels, mergeReview } from "../review";
 import { FAULTS, arrowChoices } from "../clips";
-import { PHASES, POINTS, BONES, blank, ptAt, phaseAt, enforceOrder, motionScore, finishMotion, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape } from "./labels";
+import { PHASES, POINTS, BONES, blank, ptAt, phaseAt, enforceOrder, applySuggested, mergeTracked, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape } from "./labels";
 import { adjust, timing, getStart, setStart, STARTS, notice } from "./learn";
-import { blendCorrection, template, search, canFollow } from "./markers";
-import { frames as readFrames } from "./frames";
+import { readMotion, followMarks } from "./reading";
 import { trackPose } from "./pose";
 import { angleOf } from "./draw";
 import { isoDay } from "../stats";
@@ -461,33 +460,15 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     Object.assign(L.current.phases[k], { start_s: null, start_frame: null, source: null, confidence: null });
     setSelPhase(k); edited();
   };
-  // Reads how much moves frame by frame, playing the clip through once, fast and muted.
   const analyse = async () => {
-    const v = vid.current, f = fps.current;
+    const v = vid.current;
     if (!("requestVideoFrameCallback" in v)) { say(l.noFrames); return null; }
     setBusy("analyse"); say(l.finding);
-    const W = 96, H = Math.max(1, Math.round((96 * v.videoHeight) / v.videoWidth)), cx = new OffscreenCanvas(W, H).getContext("2d", { willReadFrequently: true });
-    const n = Math.round(v.duration * f) + 1, raw = new Float32Array(n).fill(NaN);
-    let prev = null, stopped = false;
-    stopRun.current = () => { stopped = true; };
-    v.pause(); await seekTo(v, 0);
-    v.playbackRate = 2;
-    await new Promise((done) => {
-      const cb = (now, m) => {
-        if (stopped) return done();
-        cx.drawImage(v, 0, 0, W, H);
-        const d = cx.getImageData(0, 0, W, H).data, g = new Float32Array(W * H);
-        for (let i = 0, j = 0; i < d.length; i += 4, j++) g[j] = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
-        if (prev) raw[Math.min(n - 1, Math.round(m.mediaTime * f))] = motionScore(prev, g, W, H);
-        prev = g;
-        if (v.ended || m.mediaTime >= v.duration - 1 / f) done(); else v.requestVideoFrameCallback(cb);
-      };
-      v.requestVideoFrameCallback(cb); v.addEventListener("ended", done, { once: true });
-      v.play().catch(() => { stopped = true; done(); });
-    });
-    v.pause(); v.playbackRate = rate; stopRun.current = null; setBusy(null);
-    if (stopped) { say(l.stopped); return null; }
-    const m = finishMotion(raw, f);
+    const ctl = {};
+    stopRun.current = () => { ctl.stopped = true; };
+    const m = await readMotion(v, fps.current, ctl);
+    v.playbackRate = rate; stopRun.current = null; setBusy(null);
+    if (!m) { say(l.stopped); return null; }
     L.current.motion = m; L.current.hints.motion_analysed = true; edited();
     return m;
   };
@@ -498,44 +479,20 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     if (!r) { say(l.noHold); return; }
     adjust(r.sugg, r.conf, m.fps, m.values.length, getStart(clipId), timing(getReviews(), athleteId));
     const x = L.current;
-    x.phases.forEach((p) => {
-      if (p.source && p.source !== "auto") return; // the coach's own marks stay
-      const i = r.sugg[p.key];
-      Object.assign(p, i == null ? { start_s: null, start_frame: null, source: null, confidence: null } : { start_frame: i, start_s: +(i / m.fps).toFixed(4), source: "auto", confidence: r.conf[p.key] });
-    });
-    enforceOrder(x.phases, m.fps); x.release_s = x.phases[6].start_s; x.hints.suggested = true;
+    applySuggested(x.phases, r.sugg, r.conf, m.fps);
+    x.release_s = x.phases[6].start_s; x.hints.suggested = true;
     if (x.release_s != null) vid.current.currentTime = x.release_s;
     edited(); say(l.found);
   };
 
   // ---- following points ----
   const followPoints = async () => {
-    const v = vid.current, x = L.current, f0 = frameNow(), pts = x.points;
-    const keys = POINTS.map((p) => p.k).filter((k) => pts[k]?.[f0]);
+    const x = L.current, f0 = frameNow();
+    const keys = POINTS.map((p) => p.k).filter((k) => x.points[k]?.[f0]);
     if (!keys.length) { say(l.placeFirst); return; }
-    const W = Math.min(960, v.videoWidth), H = Math.round((W * v.videoHeight) / v.videoWidth), cx = new OffscreenCanvas(W, H).getContext("2d", { willReadFrequently: true });
-    const gray = (b) => { cx.drawImage(b, 0, 0, W, H); b.close(); const d = cx.getImageData(0, 0, W, H).data, g = new Float32Array(W * H); for (let i = 0, j = 0; i < d.length; i += 4, j++) g[j] = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; return g; };
-    const R = Math.max(8, Math.round(W / 64)), SR = Math.max(12, Math.round(W / 40)), st = {}, ctl = {}, end = Math.round(v.duration * fps.current);
+    const ctl = {};
     setBusy("track"); stopRun.current = () => { ctl.stopped = true; };
-    let first = true; // the first frame read may be one off from f0 on a phone clip; the points start from it
-    for await (const { f, bmp } of readFrames(v, fps.current, f0, end, ctl)) {
-      const g = gray(bmp);
-      if (first) { first = false; for (const k of keys) { const q = pts[k][f0], px = q[0] * W, py = q[1] * H, tp = template(g, W, H, px, py, R); st[k] = { x: px, y: py, vx: 0, vy: 0, t: tp, t0: tp, miss: 0 }; } continue; }
-      for (const k of keys) {
-        const s = st[k]; if (!s) continue;
-        const px = s.x + s.vx, py = s.y + s.vy;
-        // The picture first placed is checked every frame: a renewed one drifts a pixel at a time, the first never does
-        let a = search(g, W, H, s.t, px, py, R, SR); const b = search(g, W, H, s.t0, px, py, R, SR); if (b.score >= a.score - 0.05) a = b;
-        const mk = pts[k][f];
-        if (mk && mk[2] === "m") { pts[k][f] = [+(a.x / W).toFixed(5), +(a.y / H).toFixed(5), "t"]; blendCorrection(pts[k], f, mk[0], mk[1]); s.x = mk[0] * W; s.y = mk[1] * H; s.vx = s.vy = 0; s.t = s.t0 = template(g, W, H, s.x, s.y, R); s.miss = 0; continue; }
-        if (a.score < 0.5) { if (++s.miss > 5) { delete st[k]; continue; } s.x = px; s.y = py; if (canFollow(pts[k][f])) pts[k][f] = [+(px / W).toFixed(5), +(py / H).toFixed(5), "i"]; continue; }
-        s.miss = 0; s.vx = (a.x - s.x) * 0.7 + s.vx * 0.3; s.vy = (a.y - s.y) * 0.7 + s.vy * 0.3; s.x = a.x; s.y = a.y;
-        if (a.score > 0.85) s.t = template(g, W, H, a.x, a.y, R);
-        if (canFollow(pts[k][f])) pts[k][f] = [+(a.x / W).toFixed(5), +(a.y / H).toFixed(5), "f"];
-      }
-      if ((f - f0) % 10 === 0) { tick(); setMsg(fill(l.tracking, { d: f - f0, t: end - f0 })); }
-      if (!Object.keys(st).length) ctl.stopped = true;
-    }
+    await followMarks({ vid: vid.current, fps: fps.current, points: x.points, keys, f0, ctl, onProgress: (d, t) => { tick(); setMsg(fill(l.tracking, { d, t })); } });
     stopRun.current = null; setBusy(null); edited(); say(l.followed);
   };
   const aiTrack = async () => {
@@ -547,9 +504,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     try {
       const out = await run.done;
       if (L.current === L0) {
-        // A new run replaces the last one's points entirely (mixing two runs flickers); the coach's own marks stay
-        for (const k in L0.points) for (const f in L0.points[k]) if (L0.points[k][f][2] !== "m") delete L0.points[k][f];
-        for (const k in out) { const m = (L0.points[k] ||= {}); for (const f in out[k]) if (m[f]?.[2] !== "m") m[f] = out[k][f]; }
+        mergeTracked(L0.points, out);
         edited(); say(l.aiDone);
       }
     } catch { say(location.protocol === "file:" ? l.aiOffline : l.aiFail); }

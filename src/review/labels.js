@@ -50,6 +50,23 @@ export const enforceOrder = (phases, fps) => {
   return phases;
 };
 
+// Writes suggested phase starts (frames) over the machine's earlier ones; the coach's own marks stay.
+export const applySuggested = (phases, sugg, conf, fps) => {
+  for (const p of phases) {
+    if (p.source && p.source !== "auto") continue;
+    const i = sugg[p.key];
+    Object.assign(p, i == null ? { start_s: null, start_frame: null, source: null, confidence: null } : { start_frame: i, start_s: +(i / fps).toFixed(4), source: "auto", confidence: conf[p.key] });
+  }
+  return enforceOrder(phases, fps);
+};
+
+// A new tracking run replaces the last one's points entirely (mixing two runs flickers); the coach's own marks stay.
+export const mergeTracked = (points, out) => {
+  for (const k in points) for (const f in points[k]) if (points[k][f][2] !== "m") delete points[k][f];
+  for (const k in out) { const m = (points[k] ||= {}); for (const f in out[k]) if (m[f]?.[2] !== "m") m[f] = out[k][f]; }
+  return points;
+};
+
 // How much moved between two grey frames (W×H), allowing the camera to shake by up to 2 pixels either way.
 export function motionScore(prev, g, W, H) {
   let best = Infinity; const B = 3;
