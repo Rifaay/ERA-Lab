@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/refs, react-hooks/purity -- the video, canvas and gesture state live in refs on purpose, so nothing in React changes frame by frame. These rules never ran here before: the linter skipped the component while it held a for-await loop. */
 import { download } from "../download.js";
 import { fill } from "../fill.js";
 import { useEffect, useRef, useState } from "react";
@@ -7,6 +8,7 @@ import { reviewFromLabels, mergeReview } from "../review";
 import { FAULTS, arrowChoices } from "../clips";
 import { PHASES, POINTS, BONES, blank, ptAt, phaseAt, enforceOrder, applySuggested, mergeTracked, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape } from "./labels";
 import { adjust, timing, getStart, setStart, STARTS, notice } from "./learn";
+import { blendCorrection } from "./markers";
 import { readMotion, followMarks } from "./reading";
 import { trackPose } from "./pose";
 import { angleOf } from "./draw";
