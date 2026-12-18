@@ -35,7 +35,7 @@ export default function ComparePick({ tr, lang, clipId, athleteId, onClosed, onP
 
   return (
     <Sheet label={c.title} closeLabel={tr.lab.close} lang={lang} onClosed={onClosed}>
-      <div className="flex flex-col gap-4 pt-2">
+      <div className="flex flex-col gap-4">
         <h3 className="mb-0">{c.title}</h3>
         {step === "choose" && (
           <>
