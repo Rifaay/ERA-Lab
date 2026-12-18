@@ -10,7 +10,7 @@ const T = {
     finished: ["{name} finished", "{total} / {outOf} from {arrows} arrows at {dist} m"],
     plan: ["New season plan", "Your coach sent your {year} plan. Open Plan to see it"],
     reminder: ["Training today", "{what}"],
-    arrows: "{n} arrows", planned: "Your coach planned training for today",
+    arrows: "{n} arrows", planned: "Your coach planned training for today", how: "How: {t}", doing: "Do: {t}", more: "+{n} more",
   },
   ar: {
     joined: ["انضم رامٍ", "انضم {name} عبر دعوتك"],
@@ -18,7 +18,7 @@ const T = {
     finished: ["أنهى {name} الجلسة", "{total} / {outOf} من {arrows} سهمًا على مسافة {dist} م"],
     plan: ["خطة موسم جديدة", "أرسل مدربك خطة {year}. افتح الخطة لرؤيتها"],
     reminder: ["تدريب اليوم", "{what}"],
-    arrows: "{n} سهمًا", planned: "خطط مدربك لتدريب اليوم",
+    arrows: "{n} سهمًا", planned: "خطط مدربك لتدريب اليوم", how: "كيف: {t}", doing: "التمارين: {t}", more: "و{n} أخرى",
   },
 };
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? "–"));
@@ -47,6 +47,15 @@ export const dueReminders = (subs, plans, now = new Date()) => subs.flatMap((s) 
   const d = plans.find((p) => p.archer_id === s.user_id && p.year === at.year)?.data?.days?.[at.iso];
   if (!dayFilled(d)) return [];
   const t = T[s.lang] || T.en;
-  const what = [clip(d.focus, 80), d.arrows ? fill(t.arrows, { n: d.arrows }) : ""].filter(Boolean).join(" · ") || t.planned;
+  // What (focus and arrows), how (the coach's note on the day) and which exercises: one short line each, so the phone's
+  // notification shows them without opening the app. A long note is cut, and only the first three exercises are named.
+  const one = (x, n) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  const ex = (d.exercises || []).map((x) => one(x, 40)).filter(Boolean);
+  const lines = [
+    [one(d.focus, 80), d.arrows ? fill(t.arrows, { n: d.arrows }) : ""].filter(Boolean).join(" · "),
+    d.note ? fill(t.how, { t: one(d.note, 120) }) : "",
+    ex.length ? fill(t.doing, { t: ex.slice(0, 3).join(", ") + (ex.length > 3 ? ` ${fill(t.more, { n: ex.length - 3 })}` : "") }) : "",
+  ].filter(Boolean);
+  const what = lines.join("\n") || t.planned;
   return [{ sub: s, msg: message("reminder", { what }, s.lang) }];
 });
