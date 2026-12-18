@@ -12,6 +12,8 @@ import { Box, Input, Select, RowButton } from "../components/parts";
 import { SeasonChart, CycleCalendar, WeekDays } from "./PlanCalendar";
 import { WeekEditor, LoadView, RulesView } from "./PlanPanels";
 import { SendView } from "./PlanSend";
+import PlanAI from "./PlanAI";
+import { undoDraft } from "../planAi";
 
 
 // An older plan: its tournaments (listed by week number) become B competitions on that week's first day, and the
@@ -62,6 +64,7 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
   const [comp, setComp] = useState({ name: "", date: "", priority: "A" });
   const [weekOpen, setWeekOpen] = useState(null); // the plan week open in the week view
   const [name, setName] = useState(null); // the plan's name while it is being changed
+  const [ai, setAi] = useState(false); // the Plan With AI sheet
   useBackLayer(view === "season" ? null : "view", () => setView("season"));
   useEffect(() => { // data arrived from another device: show it without leaving the view or closing a sheet
     const reread = () => { const p = getPlanById(planId); setPlanState(p && upgrade(p, p.year)); };
@@ -156,6 +159,14 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
           {plan.archers.length ? fill(plan.archers.length === 1 ? pl.flow.oneArcher : pl.flow.nArchers, { n: plan.archers.length }) : pl.flow.noArchers} · {year}
         </Button>
       </div>
+
+      {view === "season" && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" className="h-11 px-4" onPress={() => setAi(true)}>{pl.ai.button}</Button>
+          {plan.aiUndo && <Button variant="ghost" className="h-11 px-4" onPress={() => window.confirm(pl.ai.undoConfirm) && setPlan(undoDraft(plan))}>{pl.ai.undo}</Button>}
+        </div>
+      )}
+      {ai && <PlanAI {...{ plan, year, lang, pl }} onApply={setPlan} onClosed={() => setAi(false)} />}
 
       {view === "season" && !built && <>
         <CompsBox {...compsProps} intro={<p className="text-sm text-muted-foreground">{pl.compsIntro}</p>} />
