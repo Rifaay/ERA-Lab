@@ -411,7 +411,7 @@ button.row { cursor: pointer; }
 .pz-sheet-wrap { position: fixed; inset: 0; z-index: 70; }
 .pz-scrim { position: absolute; inset: 0; border: 0; background: rgba(0,0,0,.45); cursor: pointer; animation: fade-in var(--t-s) var(--ease-out); }
 .pz-sheet { position: absolute; inset-inline: 0; bottom: 0; max-height: 88vh; overflow-y: auto; background: var(--white); border-radius: 16px 16px 0 0; padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); animation: rise-small var(--t-m) var(--ease-out); }
-.grip { display: block; position: sticky; top: 0; z-index: 4; height: 44px; margin: -8px 0 -8px; background: var(--white); touch-action: none; cursor: grab; }
+.grip { display: block; position: sticky; top: 0; z-index: 4; height: 44px; margin: -8px 0 0; background: var(--white); touch-action: none; cursor: grab; }
 .grip::after { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--g200); margin: 12px auto 0; }
 .rg-sheet > .grip { margin-top: -16px; }
 @media (min-width: 900px) { .pz-sheet > .grip { height: 8px; margin: 0; cursor: auto; pointer-events: none; } .pz-sheet > .grip::after { display: none; } }

@@ -109,19 +109,19 @@ export default function Compare({ tr, lang, onBack }) {
             <figure className="cmp-pane" key={i}>
               <video ref={i ? vb : va} src={pair.urls[i]} muted playsInline preload="auto" onLoadedMetadata={() => setLoaded((n) => n + 1)} />
               <figcaption>
-                <b>{caps[i].who}</b> · {caps[i].where}
+                <span className="cmp-tag">{i ? "B" : "A"}</span><b>{caps[i].who}</b> · {caps[i].where}
                 <small>{caps[i].when}{caps[i].tags && ` · ${caps[i].tags}`}</small>
               </figcaption>
             </figure>
           ))}
         </div>
         <div className="cmp-foot">
-          <div className="cmp-scrub">
+          <div className="cmp-scrub" dir="ltr">
             <input ref={range} type="range" min={lo} max={hi} step="0.001" defaultValue={0} aria-label={c.timeline}
               onChange={(e) => { stop(); set(+e.target.value); }} />
             <span className="cmp-read"><bdi dir="ltr" ref={read}>{fill(c.s, { n: "0.00" })}</bdi> {c.release}</span>
           </div>
-          <div className="lb-row">
+          <div className="lb-row" dir="ltr">
             <button className="lb-b ico" onClick={() => step(-1)} aria-label={c.stepBack}><Icon name="prev" size={20} /></button>
             <button className="lb-b y wide" onClick={playing ? stop : play}>{playing ? c.pause : c.play}</button>
             <button className="lb-b ico" onClick={() => step(1)} aria-label={c.stepFwd}><Icon name="next" size={20} /></button>

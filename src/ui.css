@@ -25,6 +25,7 @@
 @source "./screens/SeasonCalendar.jsx";
 @source "./screens/PlanSend.jsx";
 @source "./screens/Clips.jsx";
+@source "./review/ComparePick.jsx";
 @source "./QuickTag.jsx";
 @source "./RangePickers.jsx";
 @source "./screens/Range.jsx";
