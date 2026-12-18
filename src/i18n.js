@@ -550,6 +550,16 @@ followers: {
       today: "Today", nothingToday: "Nothing planned for today.", next: "Coming up", comps: "Competitions",
       week: "Week {w} · {phase}", weekTarget: "This week: {n} arrows planned by your coach", weekDone: "This week: {done} of {n} arrows", startToday: "Start today's session", arrows: "{n} arrows", sentOn: "Sent by your coach on {date}", offline: "Showing the copy on this phone. It updates when you're online.",
     },
+    cmp: {
+      open: "Compare with…", title: "Compare with", same: "Same archer", other: "Another archer", noSame: "This clip has no archer.",
+      pickArcher: "Whose shot?", pickClip: "Choose a shot of {name} to compare with", noClips: "No other clips for {name}.",
+      suggested: "Suggested: the opposite verdict", notReady: "Release not marked", openIt: "Open in Analyse to mark it",
+      screen: "Compare shots", loading: "Opening the clips…", missing: "One of the clips is no longer on this device.", noMark: "A clip has no marked release, so the two can't be lined up. Mark the release in Analyse first.",
+      back: "Back", play: "Play", pause: "Pause", stepBack: "One frame back", stepFwd: "One frame forward", speed: "Speed",
+      timeline: "Time from the release; 0 is the release", release: "Release", free: "Free clip", unlinked: "Not linked to an arrow",
+      timing: "Timing", hold: "Hold", draw: "Draw", diff: "Difference", s: "{n} s", none: "—",
+      mixed: "Two different archers: body size and camera position differ, so compare the timing, not the angles.",
+    },
     lab: {
       tools: "Video tools", points: "Body points", nextPoint: "Next point", colour: "Colour",
       line: "Line", arrow: "Arrow", circle: "Circle", angle: "Angle", pen: "Draw",
@@ -1227,6 +1237,16 @@ followers: {
       title: "خطة موسمك", none: "لم يرسل مدربك خطة بعد. عندما يفعل تظهر هنا.",
       today: "اليوم", nothingToday: "لا شيء مخطط لليوم.", next: "القادم", comps: "المنافسات",
       week: "الأسبوع {w} · {phase}", weekTarget: "هذا الأسبوع: {n} سهمًا خططها مدربك", weekDone: "هذا الأسبوع: {done} من {n} سهمًا", startToday: "ابدأ جلسة اليوم", arrows: "{n} سهمًا", sentOn: "أرسلها مدربك في {date}", offline: "تُعرض النسخة المحفوظة على هذا الهاتف. تتحدث عند الاتصال.",
+    },
+    cmp: {
+      open: "قارن مع…", title: "قارن مع", same: "الرامي نفسه", other: "رامٍ آخر", noSame: "هذا المقطع بلا رامٍ.",
+      pickArcher: "رمية من؟", pickClip: "اختر رمية لـ {name} للمقارنة", noClips: "لا توجد مقاطع أخرى لـ {name}.",
+      suggested: "مقترح: الحكم المعاكس", notReady: "لم يُعلَّم الإطلاق", openIt: "افتحه في التحليل لتعليمه",
+      screen: "مقارنة الرميات", loading: "جارٍ فتح المقطعين…", missing: "أحد المقطعين لم يعد على هذا الجهاز.", noMark: "أحد المقطعين بلا إطلاق معلَّم، فلا يمكن مواءمتهما. علِّم الإطلاق في التحليل أولاً.",
+      back: "رجوع", play: "تشغيل", pause: "إيقاف مؤقت", stepBack: "إطار للخلف", stepFwd: "إطار للأمام", speed: "السرعة",
+      timeline: "الزمن من الإطلاق؛ الصفر هو الإطلاق", release: "الإطلاق", free: "مقطع حر", unlinked: "غير مرتبط بسهم",
+      timing: "التوقيت", hold: "التثبيت", draw: "السحب", diff: "الفرق", s: "{n} ث", none: "—",
+      mixed: "رامِيان مختلفان: حجم الجسم وموضع الكاميرا مختلفان، فقارن التوقيت لا الزوايا.",
     },
     lab: {
       tools: "أدوات الفيديو", points: "نقاط الجسم", nextPoint: "النقطة التالية", colour: "اللون",

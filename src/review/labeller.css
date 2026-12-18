@@ -95,3 +95,6 @@ select.lb-b { color: #fff; }
 .lb-pick { flex-basis: 100%; }
 .lb-pick .lb-next { flex: 1; }
 }
+.lb-link.lb-cmp { display: block; }
+.lb-link.lb-cmp:disabled { opacity: .4; }
+@media (max-width: 480px) { .lb-hd { gap: 6px; padding: 0 8px; } .lb-link { padding: 0 4px; font-size: 14px; white-space: nowrap; } .lb-hd .lb-title { min-width: 56px; } }

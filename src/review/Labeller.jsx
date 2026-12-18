@@ -14,6 +14,7 @@ import { angleOf } from "./draw";
 import { isoDay } from "../stats";
 import Icon from "../icons";
 import "./labeller.css";
+import ComparePick from "./ComparePick";
 
 const COLORS = ["#ffff00", "#ff3b30", "#00e0c6", "#ffffff"];
 const ic = (d) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
@@ -80,7 +81,7 @@ function paintShapes(c, shapes, w, h, ar, s) {
 // one hand: the picture takes the screen, one tray of tools at a time, and anything on the picture is moved by
 // pressing and holding it and removed by flicking it down. Every change is kept on this device as it is made.
 // Speed: playing only moves the playhead and redraws one overlay; nothing in React changes frame by frame.
-export default function Labeller({ clipId, tr, selectedId, onBack }) {
+export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompare, onOpenClip }) {
   const l = tr.lab;
   const vid = useRef(null), viewer = useRef(null), stage = useRef(null), cv = useRef(null), tlBox = useRef(null), tlc = useRef(null);
   const head = useRef(null), hud = useRef(null), zoomLbl = useRef(null), wristLbl = useRef(null), loupe = useRef(null);
@@ -98,6 +99,7 @@ export default function Labeller({ clipId, tr, selectedId, onBack }) {
   const [selPt, setSelPt] = useState(0);
   const [selPhase, setSelPhase] = useState(0);
   const [sheet, setSheet] = useState(false);
+  const [picking, setPicking] = useState(false); // the "Compare with…" sheet
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(null); // "analyse" | "track" | "ai", with { d, t } progress in msg
   const [playing, setPlaying] = useState(false);
@@ -579,6 +581,8 @@ export default function Labeller({ clipId, tr, selectedId, onBack }) {
   const at = x ? Object.fromEntries(x.phases.filter((p) => p.start_s != null).map((p) => [p.key, p.start_s])) : null;
   const seen = x && athleteId ? notice(getReviews(), athleteId, at, clipId) : null;
   const set = (k, v) => { x[k] = v; edited(); };
+  // Leaving this screen drops an edit still waiting for its save, so keep everything first.
+  const openCompare = async () => { clearTimeout(saveTimer.current); await keep(); setPicking(true); };
 
   const notes = x && (
     <div className="lb-notes">
@@ -618,6 +622,7 @@ export default function Labeller({ clipId, tr, selectedId, onBack }) {
       <header className="lb-hd">
         <button className="lb-back" onClick={onBack}><Icon name="prev" size={20} />{l.back}</button>
         <span className="lb-title">{athlete?.name || ""}{shot ? ` · ${fill(l.endArrow, { end: shot.end, n: shot.arrow })}` : ""}</span>
+        <button className="lb-link lb-cmp" onClick={openCompare} disabled={!ready}>{tr.cmp.open}</button>
         <button className="lb-link" onClick={() => setSheet(!sheet)} aria-expanded={sheet}>{l.notesBtn}</button>
       </header>
       <div className="lb-body">
@@ -696,6 +701,7 @@ export default function Labeller({ clipId, tr, selectedId, onBack }) {
           {notes}
         </aside>
       </div>
+      {picking && <ComparePick tr={tr} lang={lang} clipId={clipId} athleteId={athleteId} onClosed={() => setPicking(false)} onPick={(id) => onCompare(clipId, id)} onOpenClip={onOpenClip} />}
       {snap && (
         <div className="lb-snap" role="dialog" aria-label={l.snapshot}>
           <img src={snap.url} alt="" />
