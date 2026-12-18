@@ -213,8 +213,9 @@ const sessionsOf = (rows, athletes) =>
     .map((x) => ({ athlete: x.athlete, archer: x.row.archer_id, updated: Date.parse(x.row.updated_at), session: cleanSession(x.row.data, x.athlete) }))
     .filter((x) => x.session);
 export const liveOf = (rows, athletes, now = Date.now()) => sessionsOf(rows, athletes).filter((x) => !x.session.end_ms && now - x.updated < 30 * 60_000);
-// Sessions finished in the last 12 hours: the coach can still open them to link ends to video.
-export const finishedOf = (rows, athletes, now = Date.now()) => sessionsOf(rows, athletes).filter((x) => x.session.end_ms && now - x.updated < 12 * 3600_000);
+// Sessions that ended today (this phone's calendar): the coach can still open them to link ends to video.
+// Not the row's updated_at: a later upload of an old session would bring it back.
+export const finishedOf = (rows, athletes, now = Date.now()) => sessionsOf(rows, athletes).filter((x) => x.session.end_ms && new Date(x.session.end_ms).toDateString() === new Date(now).toDateString());
 // Something wrong with a session (migrations/0009). Coach: end one still being shot (the archer's phone closes it), or
 // remove one for good. Archer: take one off the coach's board (discarded on the phone), and see if the coach ended it.
 export const endArcherSession = (archer, session) => rest("rpc/end_archer_session", { method: "POST", body: { archer, session } });

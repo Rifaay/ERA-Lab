@@ -85,7 +85,7 @@ export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
   }, [on]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Range home: plotting for an archer comes first, then who is shooting on their own phone.
-  const plot = <Button className="h-14 w-full gap-2 text-lg font-bold" onPress={onPlot}><Icon name="target" size={22} />{l.plot}</Button>;
+  const plot = <Button className="h-12 w-full gap-2 text-base font-bold" onPress={onPlot}><Icon name="target" size={22} />{l.plot}</Button>;
   if (!on) return (
     <div className="screen">
       <div className="flex flex-col gap-6 !max-w-[1280px]">
@@ -232,7 +232,7 @@ export function ArcherLink({ tr, athlete, onChange }) {
         : link && !expired ? <>
             <p className={sm}>{l.codeIntro.replace("{name}", athlete.name)}</p>
             <img className="invite-qr" src={qrImage(inviteUrl(link.code))} alt={l.qrAlt} width="200" height="200" />
-            <Button className="h-12" isDisabled={busy} onPress={() => share(link.code)}>{l.share}</Button>
+            <Button className="h-11" isDisabled={busy} onPress={() => share(link.code)}>{l.share}</Button>
             <div className="flex flex-wrap gap-3">
               <a className={mini} href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer">{l.whatsapp}</a>
               <a className={mini} href={mailUrl(l.mailSubject, message)}>{l.email}</a>

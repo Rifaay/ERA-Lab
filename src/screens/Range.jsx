@@ -216,7 +216,7 @@ export default function Range({ tr, lang, selectedId }) {
 
       <div className="rg-startbar">
         <p>{same && <b>{r.sameAsLast} · </b>}{fill(r.setupLine, { d: setup.distance, face: r.faceShort[setup.face] || setup.face, n: setup.perEnd, type: tr.session.types[TYPES.indexOf(setup.type)] || setup.type })}</p>
-        <Button className="h-14 w-full text-lg font-bold" onPress={start}>{setup.match && !setup.tuning ? tr.match.start : r.start}</Button>
+        <Button className="h-12 w-full text-base font-bold" onPress={start}>{setup.match && !setup.tuning ? tr.match.start : r.start}</Button>
       </div>
       </div>
     </div>
@@ -289,9 +289,9 @@ export default function Range({ tr, lang, selectedId }) {
           </Box>
         </div>
         <div className="rg-session-actions grid-cols-1 gap-3 px-0 sm:grid-cols-3">
-          <Button className="h-12" onPress={save} isDisabled={!sum.arrows && !sum.warm}>{r.save}</Button>
-          <Button variant="outline" className="h-12" onPress={() => setStep("range")}>{r.back}</Button>
-          <Button variant="destructive" className="h-12" onPress={discard}>{r.discard}</Button>
+          <Button className="h-11" onPress={save} isDisabled={!sum.arrows && !sum.warm}>{r.save}</Button>
+          <Button variant="outline" className="h-11" onPress={() => setStep("range")}>{r.back}</Button>
+          <Button variant="destructive" className="h-11" onPress={discard}>{r.discard}</Button>
         </div>
         </div>
       </div>
@@ -346,9 +346,9 @@ export default function Range({ tr, lang, selectedId }) {
         <div className="rg-field">
           {bale ? (
             <div className="rg-bale" dir="ltr">
-              <div>{[1, per].map((n, i) => <Button key={i} variant="outline" className="h-12 min-w-14" isDisabled={!e.shot} aria-label={fill(r.baleDel, { n })} onPress={() => change((s) => addBale(s.ends[view], -n))}>−{n}</Button>)}</div>
+              <div>{[1, per].map((n, i) => <Button key={i} variant="outline" className="h-11 min-w-14" isDisabled={!e.shot} aria-label={fill(r.baleDel, { n })} onPress={() => change((s) => addBale(s.ends[view], -n))}>−{n}</Button>)}</div>
               <p role="status"><b>{e.shot || 0}</b><span>{r.baleShot}</span></p>
-              <div>{[1, per].map((n, i) => <Button key={i} variant="outline" className="h-12 min-w-14" aria-label={fill(r.baleAdd, { n })} onPress={() => { change((s) => addBale(s.ends[view], n)); navigator.vibrate?.(20); }}>+{n}</Button>)}</div>
+              <div>{[1, per].map((n, i) => <Button key={i} variant="outline" className="h-11 min-w-14" aria-label={fill(r.baleAdd, { n })} onPress={() => { change((s) => addBale(s.ends[view], n)); navigator.vibrate?.(20); }}>+{n}</Button>)}</div>
             </div>
           ) : <Target face={face} label={r.faces[face] || face} zoomOut={r.zoomOut} arrows={e.arrows} pick={pick} shaftMm={live.equipment?.shaft_mm || 0} innerTen={innerTenFor(live, face)} onHit={hit} />}
         </div>
@@ -362,9 +362,9 @@ export default function Range({ tr, lang, selectedId }) {
         </div>
       </div>
       <div className="rg-thumb" hidden={bale}>
-        <Button variant="outline" className="h-14 flex-1 text-lg" onPress={undo}>{r.undoShort}</Button>
-        <Button variant="outline" className="h-14 flex-1 text-lg" onPress={() => hit({ score: "M" })}>{r.miss}</Button>
-        {!live.tuning && <Button className="h-14 flex-[1.4] gap-2 text-lg" onPress={() => setFilming(true)}><i className="size-3 rounded-full bg-red-500" aria-hidden="true" />{live.pendingClip ? r.recordAgain : r.record}</Button>}
+        <Button variant="outline" className="h-12 flex-1 text-base" onPress={undo}>{r.undoShort}</Button>
+        <Button variant="outline" className="h-12 flex-1 text-base" onPress={() => hit({ score: "M" })}>{r.miss}</Button>
+        {!live.tuning && <Button className="h-12 flex-[1.4] gap-2 text-base" onPress={() => setFilming(true)}><i className="size-3 rounded-full bg-red-500" aria-hidden="true" />{live.pendingClip ? r.recordAgain : r.record}</Button>}
       </div>
       {!bale && !live.tuning && live.equipment?.arrow_count > 0 && nockArrow >= 0 && e.arrows[nockArrow] && (
         <div className="rg-nocks" role="radiogroup" aria-label={r.nock}>
@@ -380,9 +380,9 @@ export default function Range({ tr, lang, selectedId }) {
             <Grip onClose={() => setAskWarm(false)} />
             <h3>{r.warmQ}</h3>
             <div className="flex flex-col gap-3">
-              <Button autoFocus className="h-12" onPress={() => warm("face")}>{r.onFace}</Button>
-              <Button variant="outline" className="h-12" onPress={() => warm("bale")}>{r.onBale}</Button>
-              <Button variant="outline" className="h-12" onPress={() => setAskWarm(false)}>{r.cancel}</Button>
+              <Button autoFocus className="h-11" onPress={() => warm("face")}>{r.onFace}</Button>
+              <Button variant="outline" className="h-11" onPress={() => warm("bale")}>{r.onBale}</Button>
+              <Button variant="outline" className="h-11" onPress={() => setAskWarm(false)}>{r.cancel}</Button>
             </div>
           </div>
         </div>, document.body)}
@@ -411,15 +411,15 @@ export default function Range({ tr, lang, selectedId }) {
               {k === "chat" && <ChatSheet inline lang={lang} tr={tr} me="archer" name={tr.live.fromCoach} chat={chat} presets={tr.live.archerPresets} />}
               {k === "more" && (<>
               <span className="text-sm font-semibold">{r.scoreOnly}</span>
-              <div className="rg-pad" dir="ltr">{scoreKeys(face, innerTenFor(live, face)).map((k) => <Button key={k} variant="outline" className="h-12 px-0 text-lg" onPress={() => { hit({ score: k }); setFolds({ ...folds, more: false }); }}>{k}</Button>)}</div>
+              <div className="rg-pad" dir="ltr">{scoreKeys(face, innerTenFor(live, face)).map((k) => <Button key={k} variant="outline" className="h-11 px-0 text-base" onPress={() => { hit({ score: k }); setFolds({ ...folds, more: false }); }}>{k}</Button>)}</div>
             </>)}
             </div>}
           </section>
         ))}
       </div>
       <div className="rg-session-actions grid-cols-2 gap-3 px-0">
-        <Button className="h-12" onPress={() => setStep("review")}>{r.finish}</Button>
-        <Button variant="destructive" className="h-12" onPress={discard}>{r.discard}</Button>
+        <Button className="h-11" onPress={() => setStep("review")}>{r.finish}</Button>
+        <Button variant="destructive" className="h-11" onPress={discard}>{r.discard}</Button>
       </div>
       {filming && <Recorder tr={tr} onDone={clipDone} onClose={() => setFilming(false)} />}
       {note && <div key={note.at} className="rg-toast" role="status">{note.text}</div>}

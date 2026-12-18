@@ -88,7 +88,7 @@ export function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ra
         {isOpen && <div className="mt-2 flex flex-col gap-3">
           <div className="grid grid-cols-7 gap-1">
             {weekDays(year, w).map((iso) => { const d = plan.days?.[iso]; return (
-              <Button key={iso} variant={dayFilled(d) ? "secondary" : "outline"} className={`h-auto min-h-14 flex-col gap-0 px-0 py-1 text-xs ${iso === today ? "border-2 !border-black" : ""}`} onPress={() => setDay(iso)}>
+              <Button key={iso} variant={dayFilled(d) ? "secondary" : "outline"} className={`h-auto min-h-12 flex-col gap-0 px-0 py-1 text-xs ${iso === today ? "border-2 !border-black" : ""}`} onPress={() => setDay(iso)}>
                 <small>{date(iso, { weekday: "short" })}</small><b className="text-base">{+iso.slice(8)}</b><em className="max-w-full truncate not-italic">{dayFilled(d) ? (d.focus || (d.arrows ? d.arrows : "•")) : ""}</em>
               </Button>); })}
           </div>
@@ -156,7 +156,7 @@ export function WeekDays({ w, plan, year, lang, pl, comps, exercises, shot, rama
             const d = plan.days?.[iso];
             return (
               <Fragment key={iso}>
-                <Button variant="ghost" className={`h-auto min-h-14 w-full justify-start gap-3 whitespace-normal border-b border-border px-1 py-2 text-start ${iso === todayIso ? "bg-accent" : ""}`} aria-expanded={open === iso} onPress={() => setOpen(iso)}>
+                <Button variant="ghost" className={`h-auto min-h-12 w-full justify-start gap-3 whitespace-normal border-b border-border px-1 py-2 text-start ${iso === todayIso ? "bg-accent" : ""}`} aria-expanded={open === iso} onPress={() => setOpen(iso)}>
                   <b className="flex w-10 shrink-0 flex-col items-center text-lg"><small className="text-xs font-normal text-muted-foreground">{label(iso).split(" ")[0]}</small>{+iso.slice(8)}</b>
                   <span className="flex min-w-0 flex-1 flex-col">
                     {dayFilled(d) ? <>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { getAthletes, getPlans } from "../storage";
 import { saveHtmlFile } from "../scorecardFile";
 import { getSettings } from "../storage";
+import { compsIn, short, weekStart, weekEnd, dayFilled } from "../plan";
 import Help from "../Help";
 import Icon from "../icons";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ export function SendView({ plan, year, pl, lang, goals, exercises, shot, ramadan
     setBusy(false);
   };
   return (<div className="grid items-start gap-6 lg:grid-cols-2">
+    <Summary {...{ plan, year, pl, lang }} />
     <Followers {...{ plan, pl, lang, exercises, onSent, onArchers }} />
     <Box title={<span className="flex items-center justify-between gap-3">{pl.sendTitle}<Help text={pl.help.send} /></span>}>
       <p className="text-sm text-muted-foreground">{pl.sendIntro}</p>
@@ -46,6 +48,31 @@ export function SendView({ plan, year, pl, lang, goals, exercises, shot, ramadan
       {msg && <p className="font-semibold text-primary" role="status">{msg}</p>}
     </Box>
   </div>);
+}
+
+// What is about to be sent, read before choosing who gets it: totals, the phases in order, the competitions.
+function Summary({ plan, year, pl, lang }) {
+  const f = pl.flow, comps = compsIn(plan.comps, year).sort((a, b) => a.date.localeCompare(b.date));
+  const runs = []; // consecutive weeks of one phase, as one row
+  for (let w = 1; w <= 52; w++) {
+    const k = plan.weeks?.[w], last = runs.at(-1);
+    if (!k) continue;
+    if (last?.k === k && last.to === w - 1) last.to = w; else runs.push({ k, from: w, to: w });
+  }
+  const arrows = Object.values(plan.targets || {}).reduce((n, t) => n + (+t?.arrows || 0), 0);
+  const days = Object.entries(plan.days || {}).filter(([iso, d]) => iso.startsWith(`${year}-`) && dayFilled(d)).length;
+  const weeks = runs.reduce((n, r) => n + r.to - r.from + 1, 0);
+  const count = (n, one, many) => (n === 1 ? one : fill(many, { n }));
+  const row = "flex flex-wrap items-baseline justify-between gap-x-3 border-b border-border py-1 last:border-b-0";
+  return (
+    <Box title={pl.glance} className="lg:col-span-2">
+      <p className="font-semibold">{[weeks ? count(weeks, f.weekOne, f.weeks) : f.notPlanned, arrows > 0 && fill(f.plannedOnly, { p: arrows }), days > 0 && count(days, f.trainingDay, f.trainingDays)].filter(Boolean).join(" · ")}</p>
+      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+        {runs.length > 0 && <div>{runs.map((r) => <p key={r.from} className={row}><b>{pl.phases[r.k]}</b><span className="text-sm text-muted-foreground">{short(lang, weekStart(year, r.from))} – {short(lang, weekEnd(year, r.to))}</span></p>)}</div>}
+        {comps.length > 0 && <div>{comps.map((c) => <p key={c.id} className={row}><b>{c.priority} · <bdi>{c.name}</bdi></b><span className="text-sm text-muted-foreground">{short(lang, c.date)}</span></p>)}</div>}
+      </div>
+    </Box>
+  );
 }
 
 // Who follows the plan: tick the archers. Saving sends it to every ticked archer with their own app (adults with a
@@ -88,7 +115,7 @@ function Followers({ plan, pl, lang, exercises, onSent, onArchers }) {
         ))}
       </div>
       <p className="text-sm text-muted-foreground">{cloud ? f.whatTheySee : !configured ? pl.flow.cant.noCloud : pl.flow.cant.signIn}</p>
-      <Button className="h-12 w-full text-base" onPress={save} isDisabled={state === "busy"}>{state === "busy" ? f.sending : sending.length ? fill(sending.length === 1 ? f.sendOne : f.sendN, { n: sending.length }) : f.save}</Button>
+      <Button className="h-11 w-full text-base" onPress={save} isDisabled={state === "busy"}>{state === "busy" ? f.sending : sending.length ? fill(sending.length === 1 ? f.sendOne : f.sendN, { n: sending.length }) : f.save}</Button>
       <p className="text-sm font-semibold text-muted-foreground">{plan.sentAt ? fill(pl.flow.lastSent, { date: new Date(plan.sentAt).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" }) }) : pl.flow.neverSent}</p>
       {state === "done" && <p className="font-semibold text-primary" role="status">{sending.length ? fill(f.sent, { n: sending.length }) : f.saved}</p>}
       {state && state !== "busy" && state !== "done" && <p className="font-semibold text-destructive" role="alert">{state}</p>}

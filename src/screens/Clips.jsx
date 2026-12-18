@@ -251,7 +251,7 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
       )}
 
       {clips == null ? <p className="text-muted-foreground">{c.loading}</p> : !mine.length ? (
-        <Box><p>{c.none}</p><Button className="h-12 self-start px-5" onPress={() => onGo("range")}><Icon name="target" size={20} />{c.toRange}</Button></Box>
+        <Box><p>{c.none}</p><Button className="h-11 self-start px-5" onPress={() => onGo("range")}><Icon name="target" size={20} />{c.toRange}</Button></Box>
       ) : (
         <>
         <div className="flex flex-wrap items-center justify-between gap-3">

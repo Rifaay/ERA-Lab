@@ -90,7 +90,7 @@ export default function ArcherResults({ tr, lang, selectedId }) {
         ))}
         <p className="text-xs text-muted-foreground">{x.swipe}</p>
       </div>}
-      {all.length > 0 && <><p className="text-xs text-muted-foreground">{x.swipe}</p><Button variant="outline" className="h-12 text-base" onPress={() => setCharts(true)}>{x.charts}</Button></>}
+      {all.length > 0 && <><p className="text-xs text-muted-foreground">{x.swipe}</p><Button variant="outline" className="h-11 text-base" onPress={() => setCharts(true)}>{x.charts}</Button></>}
       </div>
     </div>
   );

@@ -144,8 +144,8 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
         </Fold>
 
         <div className="flex flex-wrap justify-between gap-3">
-          <Button className="h-12 px-6" onPress={handleSave} isDisabled={!form.name.trim()}>{p.save}</Button>
-          {form.id && <Button variant="destructive" className="h-12 px-5" onPress={handleDelete}>{p.delete}</Button>}
+          <Button className="h-11 px-6" onPress={handleSave} isDisabled={!form.name.trim()}>{p.save}</Button>
+          {form.id && <Button variant="destructive" className="h-11 px-5" onPress={handleDelete}>{p.delete}</Button>}
         </div>
         {saved && <p className="font-semibold text-primary" role="status" aria-live="polite">{p.saved}</p>}
       </Box>

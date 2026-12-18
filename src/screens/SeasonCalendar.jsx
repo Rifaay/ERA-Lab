@@ -35,7 +35,7 @@ export function DayEditor({ iso, plan, lang, pl, exercises, comps, onChange, onW
         {links.length > 0 && <ul className="list-none">{links.map((u, i) => <li key={i}><a className="inline-flex min-h-11 items-center break-all text-primary underline" href={u} target="_blank" rel="noopener noreferrer" dir="ltr">{u}</a></li>)}</ul>}
         <Field label={c.note}><Textarea rows={2} value={d.note || ""} onChange={(e) => set({ note: e.target.value })} /></Field>
         {dayFilled(d) && <Button variant="destructive" className="h-11 self-start px-4" onPress={() => window.confirm(c.confirmClear) && onChange(null)}>{c.clear}</Button>}
-        <Button className="h-12 w-full text-base" onPress={onClose}>{pl.flow.done}</Button>
+        <Button className="h-11 w-full text-base" onPress={onClose}>{pl.flow.done}</Button>
       </Box>
     </div>
   );
