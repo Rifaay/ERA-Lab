@@ -45,7 +45,7 @@ export default function ArcherHome({ tr, lang, selectedId, onGo }) {
               <TargetFace face={last?.context.face || "122"} arrows={pattern?.arrows || []} groups={pattern?.groups || []} fit className="size-32 shrink-0" label={d.last} />
               {last && (
                 <span className="flex min-w-0 flex-1 flex-col gap-2">
-                  <Figure data-latin className="text-5xl leading-none">{sum.total}</Figure>
+                  <Figure className="text-5xl leading-none">{sum.total}</Figure>
                   <span className="text-xs text-muted-foreground">{d.perEnd}</span>
                   <MiniColumns data={scoredEnds(last).filter((e) => e.arrows.length).slice(-12).map((e) => ({ key: e.end, end: e.end, n: e.arrows.reduce((t, a) => t + scoreValue(a.score), 0) }))}
                     describe={(x) => `${x.end}: ${x.n}`} />

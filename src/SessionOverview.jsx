@@ -62,7 +62,7 @@ export default function SessionOverview({ s, tr, lang, print = false }) {
 
       {s.tuning ? <div className="so-block"><TuningVerdict tr={tr} s={s} /></div> : (
         <div className="so-tiles">
-          <div className="big"><b dir="ltr">{c.total}<span> / {c.outOf}</span></b><small>{sc.total}</small></div>
+          <div className="big"><b>{c.total}<span> / {c.outOf}</span></b><small>{sc.total}</small></div>
           <div><b>{f2(c.avg)}</b><small>{o.avg}</small></div>
           <div><b>{c.best ?? "–"}</b><small>{o.bestEnd}</small></div>
           <div><b>{c.tens}</b><small>{o.tens}</small></div>

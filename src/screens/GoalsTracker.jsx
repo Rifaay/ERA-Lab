@@ -138,7 +138,7 @@ function ProgressPanel({ goal, tr, onUpdate }) {
       {pct != null && (
         <div className="flex items-center gap-3">
           <Progress aria-label={goal.name} value={pct} className="flex-1" />
-          <Figure className="text-xl" data-latin>{pct}%</Figure>
+          <Figure className="text-xl">{pct}%</Figure>
         </div>
       )}
       <div className="flex flex-col">

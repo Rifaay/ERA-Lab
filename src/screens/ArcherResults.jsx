@@ -52,7 +52,7 @@ export default function ArcherResults({ tr, lang, selectedId }) {
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <h2 className="mb-0">{x.title}</h2>
       <div className="flex flex-col gap-1 rounded-xl bg-black p-5 text-white">
-        <Figure className="text-5xl leading-none text-[#ffff00]" data-latin>{rd.score ?? "–"}</Figure>
+        <Figure className="text-5xl leading-none text-[#ffff00]">{rd.score ?? "–"}</Figure>
         <span className="font-semibold">{tr.readiness.title} · {rt.head}</span>
         {rt.comp && <span className="text-sm text-white/80">{rt.comp}</span>}
         <span className="text-sm text-white/80">{rd.score == null ? tr.readiness.noneHint : rt.tip || tr.readiness.note}</span>
@@ -61,7 +61,7 @@ export default function ArcherResults({ tr, lang, selectedId }) {
         {["week", "month", "all"].map((k) => <ToggleGroupItem key={k} id={k} className="h-11 flex-1 font-semibold data-selected:!bg-black data-selected:!text-white">{x[k]}</ToggleGroupItem>)}
       </ToggleGroup>
       <Box>
-        <Figure className="text-5xl leading-none" data-latin>{a.avg == null ? "–" : a.avg.toFixed(2)}</Figure>
+        <Figure className="text-5xl leading-none">{a.avg == null ? "–" : a.avg.toFixed(2)}</Figure>
         <span>{x.perArrow}{diff != null && <> · <span className={diff < 0 ? "font-semibold text-destructive" : "font-semibold text-green-700"}>{diff >= 0 ? "↑" : "↓"} {Math.abs(diff).toFixed(2)}</span> {x[`vs_${span}`]}</>}</span>
         <span className="text-sm text-muted-foreground">{fill(x.arrows, { n: a.arrows })} · {fill(x.sessions, { n: cur.length })}</span>
       </Box>
@@ -75,7 +75,7 @@ export default function ArcherResults({ tr, lang, selectedId }) {
               <Button variant="outline" className="h-auto min-h-16 w-full justify-between gap-3 whitespace-normal rounded-xl bg-background p-4 text-start" onPress={() => setViewing(r)}>
                 <span className="flex min-w-0 flex-col"><b>{day(r.start_ms)} · {r.context.distance_m} m</b>
                   <small className="font-normal text-muted-foreground">{r.coach_notes ? `${x.coach}: “${r.coach_notes}”` : `${tr.session.types[TYPES.indexOf(r.type)] || r.type || ""} · ${fill(x.arrows, { n: m.arrows })}`}</small></span>
-                <Figure className="text-2xl" data-latin>{m.total}</Figure>
+                <Figure className="text-2xl">{m.total}</Figure>
               </Button>
             </SwipeRow>
           );

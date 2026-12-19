@@ -80,7 +80,7 @@ export default function SessionLogger({ lang, tr, selectedId }) {
                     <small className="text-muted-foreground">{[s.types[TYPES.indexOf(sess.type)] ?? sess.type, sess.duration && `${sess.duration} ${tr.common.min}`, sess.arrows && `${sess.arrows} ${tr.range.arrowsWord}`].filter(Boolean).join(" · ")}{sess.ramadan && <Icon name="moon" size={13} />}</small>
                   </span>
                   <span className="flex items-center gap-2">
-                    {sess.score && <Figure className="text-2xl" dir="ltr" data-latin>{sess.score}{sess.outOf ? <small className="text-sm font-semibold text-muted-foreground">/{sess.outOf}</small> : null}</Figure>}
+                    {sess.score && <Figure className="text-2xl">{sess.score}{sess.outOf ? <small className="text-sm font-semibold text-muted-foreground">/{sess.outOf}</small> : null}</Figure>}
                     {sess.range && <Icon name={lang === "ar" ? "prev" : "next"} size={18} />}
                   </span>
                 </Button>

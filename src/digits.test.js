@@ -1,10 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { toArabic, toLatin, SKIP, FIGURES } from "./digits.js";
+import { toArabic, toLatin, SKIP } from "./digits.js";
 
-test("scores and live figures stay Western in Arabic mode; prose and dates convert", () => {
-  for (const c of [".row-fig", ".rg-total", ".live-total", ".res-big", ".endstrip", ".stat-num"]) assert.ok(SKIP.split(", ").includes(c), c);
-  assert.ok(FIGURES.split(", ").every((c) => SKIP.includes(c)));
+test("every figure shown converts; only what is typed or copied stays as written", () => {
+  assert.equal(SKIP, "input, textarea, code, script, style, .invite-code, .code-input, .acct-qr");
   assert.equal(toArabic("رمى ٣ أسهم من 70 متراً"), "رمى ٣ أسهم من ٧٠ متراً");
 });
 

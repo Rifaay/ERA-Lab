@@ -107,10 +107,10 @@ export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
     return (
       <Button key={s.session_id} variant="outline" className={`h-auto w-full flex-col items-start gap-1.5 whitespace-normal rounded-xl p-4 text-start ${done ? "opacity-75" : ""} ${s.session_id === open ? "!border-primary bg-accent" : ""}`} onPress={() => setOpen(s.session_id)} aria-label={`${athlete.name}: ${sum.total} / ${sum.outOf}`}>
         <span className="flex w-full items-center gap-2"><b className="min-w-0 flex-1 truncate text-lg">{athlete.name}</b>{!done && <span className="live-dot" />}</span>
-        <Figure className="text-4xl leading-none" dir="ltr" data-latin><CountUp value={sum.total} /><small className="text-xl font-semibold text-muted-foreground"> / {sum.outOf}</small></Figure>
+        <Figure className="text-4xl leading-none"><CountUp value={sum.total} /><small className="text-xl font-semibold text-muted-foreground"> / {sum.outOf}</small></Figure>
         <span className="text-xs text-muted-foreground">{done ? l.finishedAt.replace("{t}", new Date(s.end_ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) : `${l.end.replace("{n}", cur.end)}${cur.warmup ? ` · ${tr.range.warm}` : ""} · ${ago(updated, l)}`}</span>
         {s.tuning && <span className="tn-tag">{tr.tuning.title}</span>}
-        {s.match && <span className="tn-tag" dir="ltr">{tr.match.match} {points(s).me}–{points(s).them}</span>}
+        {s.match && <span className="tn-tag">{tr.match.match} {points(s).me}–{points(s).them}</span>}
         {!done && <EndStrip scores={cur.arrows.map((a) => a.score)} />}
       </Button>
     );
@@ -172,7 +172,7 @@ function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, 
         <div className="live-body">
           <Face s={s} />
           <div>
-            <div className="live-total" dir="ltr"><CountUp value={sum.total} /><small> / {sum.outOf}</small></div>
+            <div className="live-total"><CountUp value={sum.total} /><small> / {sum.outOf}</small></div>
             <div className="muted">{l.line.replace("{avg}", sum.avg == null ? "–" : sum.avg.toFixed(2)).replace("{arrows}", sum.arrows).replace("{dist}", placeAt(s).context.distance_m)}</div>
           </div>
         </div>
@@ -181,7 +181,7 @@ function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, 
       {live && s.match && <MatchResult tr={tr} s={s} />}
       {(live || !s.tuning) && (all ? ends : ends.slice(0, 4)).map((e, i) => (
         <div key={e.end} className="live-end-card rounded-xl border border-border bg-background px-4 py-2">
-          <div className={`live-end ${i ? "past" : ""}`}><span>{l.end.replace("{n}", e.end)}{e.warmup && ` · ${tr.range.warm}`}</span>{e.warmup !== "bale" && <EndStrip scores={e.arrows.map((a) => a.score)} />}<b dir="ltr">{e.warmup ? shotCount(e) : endTotal(e)}</b></div>
+          <div className={`live-end ${i ? "past" : ""}`}><span>{l.end.replace("{n}", e.end)}{e.warmup && ` · ${tr.range.warm}`}</span>{e.warmup !== "bale" && <EndStrip scores={e.arrows.map((a) => a.score)} />}<b>{e.warmup ? shotCount(e) : endTotal(e)}</b></div>
           {!s.tuning && <EndVideo tr={tr} athlete={athlete} sessionId={s.session_id} end={e.end} />}
         </div>
       ))}

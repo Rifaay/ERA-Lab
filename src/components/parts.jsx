@@ -21,7 +21,7 @@ export function Tile({ label, value, sub, wide, className = "", children, ...pro
   return (
     <Button variant="ghost" className={`tile h-auto min-h-24 min-w-0 flex-col items-stretch justify-start gap-2 whitespace-normal rounded-xl bg-muted p-3 text-start ${wide ? "col-span-2" : ""} ${className}`} {...props}>
       <span className="text-xs font-semibold text-muted-foreground">{label}</span>
-      {value != null && <Figure data-latin className="text-4xl leading-none">{value}</Figure>}
+      {value != null && <Figure className="text-4xl leading-none">{value}</Figure>}
       {children}
       {sub && <span className="text-xs font-normal text-muted-foreground">{sub}</span>}
     </Button>
