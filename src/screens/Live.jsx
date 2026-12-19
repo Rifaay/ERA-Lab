@@ -1,7 +1,7 @@
 import { points } from "../match";
 import { MatchResult } from "../MatchViews";
 import FaceRings from "../FaceRings";
-import { placeAt, shotCount, shotIn } from "../range";
+import { placeAt, rings, RING_FILL, shotCount, shotIn } from "../range";
 import { dispersion } from "../overview";
 import { TuningVerdict } from "../TuningViews";
 import { useEffect, useRef, useState } from "react";
@@ -52,25 +52,27 @@ function Face({ s: all }) {
   );
 }
 
-// The card's small target: every arrow where it landed and the oval around the group, which glides as arrows come in.
+// The card's small target, kept plain: the last 3 ends and the oval around their group, which glides as arrows come in.
 function MiniFace({ s: all }) {
-  const s = placeAt(all), { arrows, groups } = dispersion(s), last = s.ends.at(-1)?.end;
+  const place = placeAt(all), ends = place.ends.filter((e) => e.arrows.length).slice(-3);
+  const s = { ...place, ends }, { arrows, groups } = dispersion(s), last = ends.at(-1)?.end;
   if (!arrows.length) return null; // scores typed on the pad have no place on a target
   // Zoomed to the widest arrow, in steps so the face does not creep with every shot.
   const reach = Math.max(...arrows.map((a) => Math.hypot(a.x, a.y))) * 100 + 8, zoom = 108 / ([45, 65, 85].find((h) => h >= reach) ?? 108);
+  const n = rings(s.context.face);
   return (
-    <svg className="mini-face size-[clamp(80px,calc(100vw-270px),120px)]" viewBox="-108 -108 216 216" dir="ltr" aria-hidden="true">
+    <svg className="mini-face size-[clamp(72px,calc(100vw-290px),96px)]" viewBox="-108 -108 216 216" dir="ltr" aria-hidden="true">
       <g className="mini-zoom" style={{ transform: `scale(${zoom})` }}>
-      <FaceRings face={s.context.face} />
-      {groups.map((g) => g.sdX != null && (
-        <g key={g.kind || "all"} className={`mini-group ${g.kind || ""}`} style={{ transform: `translate(${g.cx * 100}px, ${-g.cy * 100}px) scale(${Math.max(g.sdX * 200, 7)}, ${Math.max(g.sdY * 200, 7)})` }}>
-          <circle r="1" /><circle r="1" />
-        </g>
-      ))}
-      {arrows.map((a, i) => (
-        <circle key={`${a.end}-${a.arrow}`} className="mini-dot" cx={a.x * 100} cy={-a.y * 100} r={(a.end === last ? 6.5 : 5) / zoom} style={{ animationDelay: `${(i % 12) * 35}ms` }}
-          {...(a.kind === "bare" ? BARE_DOT : { fill: a.end === last ? "#00e0c6" : "#fff", stroke: "#000", strokeWidth: 1.4 / zoom })} />
-      ))}
+        {Array.from({ length: n }, (_, i) => <circle key={i} r={(100 * (n - i)) / n} fill={RING_FILL[10 - n + i]} />)}
+        {groups.map((g) => g.sdX != null && (
+          <g key={g.kind || "all"} className={`mini-group ${g.kind || ""}`} style={{ transform: `translate(${g.cx * 100}px, ${-g.cy * 100}px) scale(${Math.max(g.sdX * 200, 7)}, ${Math.max(g.sdY * 200, 7)})` }}>
+            <circle r="1" /><circle r="1" />
+          </g>
+        ))}
+        {arrows.map((a, i) => (
+          <circle key={`${a.end}-${a.arrow}`} className="mini-dot" cx={a.x * 100} cy={-a.y * 100} r={(a.end === last ? 5.5 : 4) / zoom} style={{ animationDelay: `${(i % 12) * 35}ms` }}
+            {...(a.kind === "bare" ? BARE_DOT : { fill: "#111", stroke: "#fff", strokeWidth: 1.6 / zoom, opacity: a.end === last ? 1 : 0.55 })} />
+        ))}
       </g>
     </svg>
   );
@@ -138,10 +140,11 @@ export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
             <span className="text-xs text-muted-foreground">{done ? l.finishedAt.replace("{t}", new Date(s.end_ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) : `${l.end.replace("{n}", cur.end)}${cur.warmup ? ` · ${tr.range.warm}` : ""} · ${ago(updated, l)}`}</span>
             {s.tuning && <span className="tn-tag">{tr.tuning.title}</span>}
             {s.match && <span className="tn-tag">{tr.match.match} {points(s).me}–{points(s).them}</span>}
-            {!done && <EndStrip scores={cur.arrows.map((a) => a.score)} />}
           </span>
           {!done && <MiniFace s={s} />}
         </span>
+        {/* one row under the score and target: a place for each arrow of the end, so cells keep their size as they land */}
+        {!done && <span className="mini-row w-full" style={{ "--n": Math.min(12, Math.max(s.context.arrows_per_end, cur.arrows.length)) }}><EndStrip scores={cur.arrows.map((a) => a.score)} /></span>}
       </Button>
     );
   };
