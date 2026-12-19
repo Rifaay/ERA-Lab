@@ -84,14 +84,14 @@ export default function Team({ tr, lang, tick, onOpen, onGo }) {
     return (
       <ArcherRow key={f.athlete.id} name={f.athlete.name} onOpen={() => onOpen(f.athlete.id)}
         sub={q.score == null ? tr.readiness.none : [tr.readiness.bands[band(q.score)], readyText(q, tr.readiness).weak].filter(Boolean).join(" · ")}
-        end={<Figure data-latin className="text-2xl">{q.score ?? "–"}</Figure>}>
+        end={<Figure className="text-2xl">{q.score ?? "–"}</Figure>}>
         {q.score != null && <Progress aria-label={`${t.ready}: ${f.athlete.name}`} value={q.score} />}
       </ArcherRow>
     );
   };
   const shotRow = (f) => (
     <ArcherRow key={f.athlete.id} name={f.athlete.name} sub={lastShot(f)} onOpen={() => onOpen(f.athlete.id)}
-      end={<span className="whitespace-nowrap"><Figure data-latin className="text-2xl">{f.week}</Figure>{f.asked > 0 && <span className="text-xs text-muted-foreground"> {fill(t.of, { n: f.asked })}</span>}</span>}>
+      end={<span className="whitespace-nowrap"><Figure className="text-2xl">{f.week}</Figure>{f.asked > 0 && <span className="text-xs text-muted-foreground"> {fill(t.of, { n: f.asked })}</span>}</span>}>
       {f.asked > 0 && <Progress aria-label={`${t.sortShot}: ${f.athlete.name}`} value={Math.min(100, (100 * f.week) / f.asked)} />}
     </ArcherRow>
   );

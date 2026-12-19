@@ -77,7 +77,7 @@ export function MatchBar({ tr, s, onFinish, onShootOff, onSave }) {
         <div><b>{p.them}</b><span>{them}</span></div>
       </div>
       {match.done > 0 && (
-        <ol className="mt-sets">{match.opp.map((o, i) => <li key={i}><i>{i + 1}</i><b dir="ltr">{total(s.ends[i])}–{o.total}</b></li>)}</ol>
+        <ol className="mt-sets">{match.opp.map((o, i) => <li key={i}><i>{i + 1}</i><b>{total(s.ends[i])}–{o.total}</b></li>)}</ol>
       )}
       {match.shootoff && <p className="muted">{fill(m.soLine, { a: match.shootoff.mine, b: match.shootoff.theirs })}</p>}
       {now === "so" && !soReady && <p className="mt-msg">{m.shootOff}</p>}
@@ -112,9 +112,9 @@ export function MatchResult({ tr, s }) {
   const them = match.opponent === "person" ? match.name || m.them : `${m.cpu} · ${match.level ? m.levels[match.level] : m.presets[match.preset]}`;
   return (
     <section className="so-block">
-      <h3>{match.result === "won" ? m.won : match.result === "lost" ? m.lost : m.unfinished} <span dir="ltr">{p.me}–{p.them}</span></h3>
+      <h3>{match.result === "won" ? m.won : match.result === "lost" ? m.lost : m.unfinished} <span>{p.me}–{p.them}</span></h3>
       <p className="muted">{[match.opponent === "cpu" && m.practice, them, m.rounds[match.round] || match.round, match.event, match.shootoff && fill(m.soLine, { a: match.shootoff.mine, b: match.shootoff.theirs })].filter(Boolean).join(" · ")}</p>
-      {match.done > 0 && <ol className="mt-sets">{match.opp.map((o, i) => <li key={i}><i>{i + 1}</i><b dir="ltr">{total(s.ends[i])}–{o.total}</b></li>)}</ol>}
+      {match.done > 0 && <ol className="mt-sets">{match.opp.map((o, i) => <li key={i}><i>{i + 1}</i><b>{total(s.ends[i])}–{o.total}</b></li>)}</ol>}
     </section>
   );
 }
@@ -142,9 +142,9 @@ export function MatchStats({ tr, lang, sessions }) {
         </div>
       )}
       <div className="mt-hero">
-        <div><b dir="ltr">{d.won}–{d.lost}</b><span>{m.wonLost}</span></div>
+        <div><b>{d.won}–{d.lost}</b><span>{m.wonLost}</span></div>
         <div><b>{d.setShare == null ? "–" : `${Math.round(d.setShare * 100)}%`}</b><span>{m.setShare}</span></div>
-        <div><b dir="ltr">{d.soShot ? `${d.soWon}/${d.soShot}` : "–"}</b><span>{m.soWon}</span></div>
+        <div><b>{d.soShot ? `${d.soWon}/${d.soShot}` : "–"}</b><span>{m.soWon}</span></div>
       </div>
       <p className="st-note">{m.perArrow}</p>
       {bars.map(([label, v]) => v != null && (
@@ -156,7 +156,7 @@ export function MatchStats({ tr, lang, sessions }) {
           <li key={x.id}>
             <i className={x.result || ""}>{x.result === "won" ? m.w : x.result === "lost" ? m.l : "–"}</i>
             <span>{opponentName(m, x)}<small>{[m.rounds[x.round] || x.round, x.event, shortDay(x.date, lang)].filter(Boolean).join(" · ")}</small></span>
-            <b dir="ltr">{x.me}–{x.them}</b>
+            <b>{x.me}–{x.them}</b>
           </li>
         ))}
       </ul>
@@ -176,7 +176,7 @@ export function MatchReport({ tr, lang, sessions }) {
         {real.findings.map((f) => <p key={f.kind}>{findingLine(m, f)}</p>)}
         <table className="rd-table">
           <thead><tr><th>{tr.session.date}</th><th>{m.opponent}</th><th>{m.round}</th><th className="n">{m.result}</th></tr></thead>
-          <tbody>{real.matches.map((x) => <tr key={x.id}><td>{shortDay(x.date, lang)}</td><td>{opponentName(m, x)}</td><td>{[m.rounds[x.round] || x.round, x.event].filter(Boolean).join(" · ")}</td><td className="n" dir="ltr">{x.result === "won" ? m.w : x.result === "lost" ? m.l : "–"} {x.me}–{x.them}</td></tr>)}</tbody>
+          <tbody>{real.matches.map((x) => <tr key={x.id}><td>{shortDay(x.date, lang)}</td><td>{opponentName(m, x)}</td><td>{[m.rounds[x.round] || x.round, x.event].filter(Boolean).join(" · ")}</td><td className="n">{x.result === "won" ? m.w : x.result === "lost" ? m.l : "–"} {x.me}–{x.them}</td></tr>)}</tbody>
         </table>
       </>}
       {practice && <p className="rd-note">{m.practiceMany}: {fill(m.record, { won: practice.won, lost: practice.lost })} · {f2(practice.avg)}</p>}

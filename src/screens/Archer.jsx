@@ -25,7 +25,7 @@ function Stand({ to, label, fact, sub, warn, fig, onGo }) {
           <span className="text-xs font-normal text-muted-foreground">{label}</span>
           {sub && <span className={`text-xs ${warn ? "font-semibold text-destructive" : "font-normal text-muted-foreground"}`}>{sub}</span>}
         </span>
-        <span className="flex items-center gap-3">{fig !== "" && fig != null && <Figure data-latin className="text-2xl">{fig}</Figure>}<Icon name="next" size={18} /></span>
+        <span className="flex items-center gap-3">{fig !== "" && fig != null && <Figure className="text-2xl">{fig}</Figure>}<Icon name="next" size={18} /></span>
       </RowButton>
     </li>
   );
@@ -92,7 +92,7 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
             <Button key={x.to} variant="ghost" onPress={() => onGo(x.to)}
               className={`h-auto min-w-0 flex-col items-start justify-between gap-1 whitespace-normal rounded-lg p-3 text-start ${x.dark ? "bg-black text-white hover:bg-black hover:text-white" : "bg-muted"}`}>
               <span className={`text-xs font-normal ${x.dark ? "" : "text-muted-foreground"}`}>{x.label}</span>
-              <Figure data-latin className={`text-3xl ${x.dark ? "text-[#ff0]" : ""}`}>{x.fig}</Figure>
+              <Figure className={`text-3xl ${x.dark ? "text-[#ff0]" : ""}`}>{x.fig}</Figure>
               <span className={`text-xs ${x.warn ? `font-semibold ${x.dark ? "text-[#ff0]" : "text-destructive"}` : `font-normal ${x.dark ? "" : "text-muted-foreground"}`}`}>{x.sub}</span>
             </Button>
           ))}
