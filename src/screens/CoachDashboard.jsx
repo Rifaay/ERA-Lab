@@ -1,41 +1,19 @@
 import { fill } from "../fill.js";
 import { useEffect, useMemo, useState } from "react";
-import { getAthletes, getSessions, getAssessments, getGoals, getPlans, planFor } from "../storage";
-import { isoDay, addDays, planWeek } from "../stats";
+import { getAthletes, getSessions, getAssessments, getPlans } from "../storage";
+import { isoDay, addDays } from "../stats";
 import { dayFilled, shotByDay } from "../plan";
-import { roster } from "../insights";
-import { readinessBoard, band } from "../readiness";
-import { readyText } from "../readinessText";
+import { readinessBoard } from "../readiness";
+import { dispersion } from "../overview";
+import TargetFace from "../TargetFace";
+import FaceRings from "../FaceRings";
 import Icon from "../icons";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { TeamChart } from "../components/charts";
-import { Box, Figure, RowButton } from "../components/parts";
-import { isLinked, pendingClaims, decideClaim, refreshInvites } from "../archer";
+import { Box, Figure, Tile, MiniColumns } from "../components/parts";
+import { pendingClaims, decideClaim, refreshInvites } from "../archer";
 import { signedIn, configured } from "../sync";
 import { Requests } from "../PeopleViews";
 
-const one = (n) => n.toFixed(1), two = (n) => n.toFixed(2);
-
-// One archer: the name opens their page; `end` is the figure or the action, `children` sit underneath.
-function ArcherRow({ name, sub, warn, onOpen, end, children }) {
-  return (
-    <li className="flex flex-col gap-1.5 border-b border-border py-2 last:border-b-0">
-      <div className="flex items-center justify-between gap-3">
-        <Button variant="ghost" className="h-auto min-h-11 min-w-0 flex-1 flex-col items-start gap-0 whitespace-normal px-0 text-start" onPress={onOpen}>
-          <span className="font-semibold">{name}</span>
-          {sub && <span className={`text-xs ${warn ? "font-semibold text-destructive" : "font-normal text-muted-foreground"}`}>{sub}</span>}
-        </Button>
-        {end}
-      </div>
-      {children}
-    </li>
-  );
-}
-
-// Today: the coach's dashboard of every archer. Who is shooting now, the team's arrows, one list of archers read three
-// ways (who needs the coach, readiness, arrows against the plan), and what is planned today.
 // Someone used an archer's invite link and is waiting. The coach says whether it is really that archer.
 function Claims({ tr, onChange }) {
   const c = tr.claims;
@@ -62,38 +40,38 @@ function Claims({ tr, onChange }) {
   );
 }
 
-export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo, onPlan, onNew, onLive, onAll, onClaimsChange }) {
-  const h = tr.home, t = tr.today;
-  const [tab, setTab] = useState("need");
-  const { need, total, board, rows, weeks } = useMemo(() => {
-    const athletes = getAthletes(), sessions = getSessions(), assessments = getAssessments();
-    const today = isoDay(new Date()), split = roster(athletes, { sessions, assessments, goals: getGoals() });
-    const days = Object.fromEntries(athletes.map((a) => [a.id, shotByDay(sessions, a.id)]));
-    const span = (byDay, end, n) => { let t = 0; for (let i = 0; i < n; i++) t += byDay[addDays(end, -i)] || 0; return t; };
-    // What the plan asked of these seven days: the planned days' arrows, or else this week's target.
-    const asked = (id) => {
-      const plan = planFor(id, +today.slice(0, 4));
-      let n = 0;
-      for (let i = 0; i < 7; i++) n += +plan?.days?.[addDays(today, -i)]?.arrows || 0;
-      return n || +plan?.targets?.[planWeek(today)]?.arrows || 0;
-    };
+// Today: the coach's first screen. Who is shooting now and who is waiting to be let in, then one tile each for today's
+// session, the team's readiness and arrows, every archer's latest arrow pattern, and the next competition.
+export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onPlan, onPlans, onNew, onLive, onTeam, onClaimsChange }) {
+  const h = tr.home, t = tr.today, d = tr.dash;
+  const { total, ready, week, shot, patterns, plans, comp, days7 } = useMemo(() => {
+    const athletes = getAthletes(), sessions = getSessions();
+    const today = isoDay(new Date()), year = +today.slice(0, 4);
+    const all = getPlans(), names = Object.fromEntries(athletes.map((a) => [a.id, a.name]));
+    const board = readinessBoard(athletes, { sessions, assessments: getAssessments(), plans: all }, today);
+    const byArcher = athletes.map((a) => shotByDay(sessions, a.id));
+    const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+    const week = last7.map((iso) => ({ iso, n: byArcher.reduce((s, x) => s + (x[iso] || 0), 0) }));
+    // Each plan of this season that has archers; the one with something on today comes first.
+    const plans = all.filter((p) => p.year === year && p.archers.some((id) => names[id]))
+      .sort((a, b) => dayFilled(b.days?.[today]) - dayFilled(a.days?.[today]));
     return {
-      ...split, total: athletes.length, board: readinessBoard(athletes, { sessions, assessments, plans: getPlans() }, today),
-      rows: [...split.need, ...split.onTrack].map((f) => ({ ...f, week: span(days[f.athlete.id], today, 7), asked: asked(f.athlete.id) })),
-      weeks: Array.from({ length: 8 }, (_, i) => { const end = addDays(today, -7 * (7 - i)); return { end, n: Object.values(days).reduce((t, d) => t + span(d, end, 7), 0) }; }),
+      total: athletes.length, week, plans,
+      shot: byArcher.filter((x) => last7.some((iso) => x[iso])).length,
+      ready: athletes.map((a) => ({ name: a.name, n: board[a.id].score })).filter((x) => x.n != null).sort((a, b) => b.n - a.n),
+      patterns: athletes.map((a) => {
+        const s = sessions.filter((x) => x.athleteId === a.id && x.range).sort((x, y) => y.range.start_ms - x.range.start_ms)[0];
+        return s && { id: a.id, name: a.name, face: s.range.context.face, at: s.range.start_ms, ...dispersion(s.range) };
+      }).filter(Boolean).sort((a, b) => b.at - a.at),
+      comp: plans.flatMap((p) => (p.comps || []).map((c) => ({ ...c, plan: p.id }))).filter((c) => c.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0],
+      days7: Array.from({ length: 7 }, (_, i) => addDays(today, i)),
     };
-  }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
-  const planned = useMemo(() => {
-    const iso = isoDay(new Date()), year = +iso.slice(0, 4);
-    // Each plan of this season that has archers: today's session, or a rest day; and its competitions in the next 30 days.
-    const names = Object.fromEntries(getAthletes().map((a) => [a.id, a.name]));
-    return getPlans().filter((p) => p.year === year && p.archers.length).map((p) => ({ p, d: p.days?.[iso], who: p.archers.map((id) => names[id]).filter(Boolean),
-      comps: (p.comps || []).filter((c) => c.date >= iso && (new Date(c.date) - new Date(iso)) / 864e5 <= 30) }));
   }, [tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const locale = lang === "ar" ? "ar-EG" : "en-GB";
-  const today = new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
-  const shortDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(locale, { day: "numeric", month: "short" }); };
+  const date = new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long" });
+  const weekday = (iso) => { const [y, m, n] = iso.split("-").map(Number); return new Date(y, m - 1, n).toLocaleDateString(locale, { weekday: "narrow" }); };
+  const dayBars = (list, count) => list.map((iso) => ({ key: iso, iso, n: count(iso), label: weekday(iso), now: iso === isoDay(new Date()) }));
 
   if (!total) return (
     <div className="screen">
@@ -106,55 +84,16 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
     </div>
   );
 
-  const scores = rows.map((f) => board[f.athlete.id].score).filter((x) => x != null);
-  const score = (f) => board[f.athlete.id].score ?? 101; // lowest first; no score yet goes last
-  const lastShot = (f) => (f.lastDays == null ? t.never : f.lastDays <= 0 ? t.today : f.lastDays === 1 ? t.yesterday : fill(t.ago, { n: f.lastDays }));
-  const tabs = { need: [t.sortNeed, t.subNeed], ready: [t.sortReady, t.subReady], shot: [t.sortShot, t.subShot] };
-
-  // Each reason names what to do about it, and where.
-  const why = (r) => ({
-    none:   [h.whyNone, "range"],
-    idle:   [fill(h.whyIdle, { days: r.days }), "planner"],
-    rubric: [fill(h.whyRubric, { from: one(r.from ?? 0), to: one(r.to ?? 0) }), "rubric"],
-    goal:   [fill(h.whyGoal, { name: r.name }), "goals"],
-    score:  [fill(h.whyScore, { from: two(r.from ?? 0), to: two(r.to ?? 0) }), "session"],
-  })[r.kind];
-
-  const needRow = (f) => {
-    const [text, to] = why(f.reasons[0]);
-    const watch = to === "range" && isLinked(f.athlete.id); // an archer with their own app plots there; the coach watches
-    return (
-      <ArcherRow key={f.athlete.id} name={f.athlete.name} warn onOpen={() => onOpen(f.athlete.id)}
-        sub={f.reasons.length > 1 ? `${text} · ${fill(h.more, { n: f.reasons.length - 1 })}` : text}
-        end={<Button variant="outline" className="h-11 px-3" onPress={() => onGo(f.athlete.id, watch ? "live" : to)}>{watch ? tr.live.watch : h.act[to]}</Button>} />
-    );
-  };
-  const readyRow = (f) => {
-    const q = board[f.athlete.id];
-    return (
-      <ArcherRow key={f.athlete.id} name={f.athlete.name} onOpen={() => onOpen(f.athlete.id)}
-        sub={q.score == null ? tr.readiness.none : [tr.readiness.bands[band(q.score)], readyText(q, tr.readiness).weak].filter(Boolean).join(" · ")}
-        end={<Figure data-latin className="text-2xl">{q.score ?? "–"}</Figure>}>
-        {q.score != null && <Progress aria-label={`${t.ready}: ${f.athlete.name}`} value={q.score} />}
-      </ArcherRow>
-    );
-  };
-  const shotRow = (f) => (
-    <ArcherRow key={f.athlete.id} name={f.athlete.name} sub={lastShot(f)} onOpen={() => onOpen(f.athlete.id)}
-      end={<span className="whitespace-nowrap"><Figure data-latin className="text-2xl">{f.week}</Figure>{f.asked > 0 && <span className="text-xs text-muted-foreground"> {fill(t.of, { n: f.asked })}</span>}</span>}>
-      {f.asked > 0 && <Progress aria-label={`${t.sortShot}: ${f.athlete.name}`} value={Math.min(100, (100 * f.week) / f.asked)} />}
-    </ArcherRow>
-  );
-  const list = tab === "need" ? need.map(needRow) : tab === "ready" ? [...rows].sort((x, y) => score(x) - score(y)).map(readyRow) : [...rows].sort((x, y) => y.week - x.week).map(shotRow);
-  const open = planned.filter((x) => dayFilled(x.d));
+  const plan = plans[0], day = plan?.days?.[days7[0]];
+  const planned = dayFilled(day) ? [day.focus, +day.arrows ? fill(t.arrows, { n: day.arrows }) : ""].filter(Boolean).join(" · ") || day.note : plan ? t.rest : d.none;
+  const average = ready.length ? Math.round(ready.reduce((s, x) => s + x.n, 0) / ready.length) : "–";
+  const left = comp && Math.round((Date.parse(comp.date) - Date.parse(days7[0])) / 864e5);
+  const words = (x) => `${weekday(x.iso)} ${x.n}`;
 
   return (
     <div className="screen">
-      <div className="flex !max-w-[1280px] flex-col gap-6">
-        <div className="rounded-xl bg-black p-4 text-white">
-          <h2 className="mb-0 text-3xl">{need.length === 0 ? h.needNone : need.length === 1 ? h.needOne : fill(h.needMany, { n: need.length })}</h2>
-          <p className="max-w-none text-xs text-white/80">{today} · {total === 1 ? h.rosterOne : fill(h.rosterMany, { n: total })}</p>
-        </div>
+      <div className="mx-auto flex w-full !max-w-3xl flex-col gap-4">
+        <h2 className="mb-0">{date}</h2>
 
         <Claims tr={tr} onChange={onClaimsChange} />
         {configured && signedIn() && <Requests tr={tr} mode="coach" onChange={onClaimsChange} />}
@@ -166,56 +105,38 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onGo
           </button>
         )}
 
-        <div className="grid grid-cols-3 gap-3">
-          {[[t.kShot, weeks.at(-1).n], [t.kActive, fill(t.kOf, { n: rows.filter((f) => f.week > 0).length, total })],
-            [t.kReady, scores.length ? Math.round(scores.reduce((x, y) => x + y, 0) / scores.length) : "–"]].map(([label, value]) => (
-            <div key={label} className="flex min-w-0 flex-col justify-between gap-1 rounded-lg bg-muted p-3">
-              <span className="text-xs text-muted-foreground">{label}</span>
-              <Figure data-latin className="text-3xl">{value}</Figure>
-            </div>
-          ))}
+        <div className="grid grid-cols-2 gap-3">
+          <Tile wide label={d.session} onPress={() => (plans.length === 1 ? onPlan(plan.id) : onPlans())}
+            sub={plan ? `${d.next7} · ${plan.name}${plans.length > 1 ? ` · ${fill(d.more, { n: plans.length - 1 })}` : ""}` : null}>
+            <Figure className="text-2xl">{planned}</Figure>
+            {plan && <MiniColumns data={dayBars(days7, (iso) => +plan.days?.[iso]?.arrows || 0)} describe={words} />}
+          </Tile>
+          <Tile label={d.readiness} value={average} onPress={onTeam} sub={ready.length ? null : tr.readiness.none}>
+            <MiniColumns max={100} data={ready.slice(0, 12).map((x, i) => ({ key: i, n: x.n, name: x.name }))} describe={(x) => `${x.name} ${x.n}`} />
+          </Tile>
+          <Tile label={d.arrows7} value={week.reduce((s, x) => s + x.n, 0)} sub={fill(d.shot, { n: shot, total })} onPress={onTeam}>
+            <MiniColumns data={dayBars(week.map((x) => x.iso), (iso) => week.find((x) => x.iso === iso).n)} describe={words} />
+          </Tile>
         </div>
 
-        <div className="grid gap-6 min-[900px]:grid-cols-2 min-[900px]:items-start">
-          <Box title={t.team}>
-            <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[tab]} onSelectionChange={(keys) => setTab([...keys][0])} aria-label={t.sort} spacing={1} className="w-full rounded-xl bg-muted p-1.5">
-              {Object.entries(tabs).map(([k, [label]]) => <ToggleGroupItem key={k} id={k} className="h-11 flex-1 px-2 font-semibold data-selected:!bg-black data-selected:!text-white">{label}</ToggleGroupItem>)}
-            </ToggleGroup>
-            <p className="text-xs text-muted-foreground">{tabs[tab][1]}</p>
-            {list.length ? <ul className="list-none">{list}</ul> : <p>{h.needNone}</p>}
-          </Box>
-
-          <div className="flex min-w-0 flex-col gap-6">
-            <Box title={t.planned}>
-              {planned.map(({ p, d, who }) => (
-                <RowButton key={p.id} onPress={() => onPlan(p.id)}>
-                  <span className="flex min-w-0 flex-col">
-                    <span className="font-semibold">{dayFilled(d) ? [d.focus, +d.arrows ? fill(t.arrows, { n: d.arrows }) : ""].filter(Boolean).join(" · ") || d.note : t.rest}</span>
-                    <span className="text-xs font-normal text-muted-foreground">{p.name} · {who.slice(0, 2).join(lang === "ar" ? "، " : ", ")}{who.length > 2 && ` ${fill(h.more, { n: who.length - 2 })}`}</span>
-                  </span>
-                  <Icon name="next" size={18} />
-                </RowButton>
+        {patterns.length > 0 && (
+          <Box title={d.patterns}>
+            <div className="viz flex gap-2 overflow-x-auto pb-1">
+              {patterns.map((p) => (
+                <Button key={p.id} variant="ghost" className="tile h-auto w-28 shrink-0 flex-col gap-1 whitespace-normal p-1" onPress={() => onOpen(p.id)}>
+                  <TargetFace face={p.face} arrows={p.arrows} groups={p.groups} fit className="size-24" label={`${p.name}: ${p.arrows.length ? fill(t.arrows, { n: p.arrows.length }) : d.scoresOnly}`} />
+                  <span className="text-xs font-semibold">{p.name}</span>
+                </Button>
               ))}
-              {!planned.length && <p>{t.nothingPlanned}</p>}
-              {open.length > 0 && <Button className="h-11 w-full font-bold" onPress={onLive}>{h.act.range}</Button>}
-            </Box>
+            </div>
+          </Box>
+        )}
 
-            {planned.some((x) => x.comps.length) && (
-              <Box title={t.compsSoon}>
-                {planned.flatMap(({ p, comps }) => comps.map((c) => (
-                  <RowButton key={p.id + c.date + c.name} onPress={() => onPlan(p.id)}>
-                    <span className="flex min-w-0 flex-col"><span className="font-semibold">{c.priority} · {c.name}</span><span className="text-xs font-normal text-muted-foreground">{shortDate(c.date)} · {p.name}</span></span>
-                    <Icon name="next" size={18} />
-                  </RowButton>
-                )))}
-              </Box>
-            )}
-
-            <Box title={t.weeks}>
-              <TeamChart title={t.kShot} data={weeks.map((w) => ({ week: shortDate(w.end), n: w.n }))} describe={(d) => fill(t.weekBar, { date: d.week, n: d.n })} />
-            </Box>
-            <Button variant="outline" className="h-11 w-full" onPress={onAll}>{t.allArchers} ({total})</Button>
-          </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Tile wide className="relative overflow-hidden" label={d.comp} value={comp ? (left || null) : null} onPress={() => (comp ? onPlan(comp.plan) : onPlans())}
+            sub={comp ? fill(left === 0 ? d.compToday : left === 1 ? d.day : d.days, { name: `${comp.priority} · ${comp.name}` }) : d.noComp}>
+            <svg className="viz-rings" viewBox="-100 -100 200 200" aria-hidden="true"><FaceRings face="122" /></svg>
+          </Tile>
         </div>
       </div>
     </div>

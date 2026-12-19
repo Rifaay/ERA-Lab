@@ -5,6 +5,9 @@ import { account } from "./sync";
 import { logOut } from "./push";
 import { myLink, uploadSessions, waiting, leaveCoach, coachWatching, endedByCoach, dropUpload } from "./archer";
 import Range from "./screens/Range";
+import ArcherHome from "./screens/ArcherHome";
+import { getUi, setUi, openOn } from "./ui";
+import useNewDay from "./useNewDay";
 import ArcherResults from "./screens/ArcherResults";
 import ArcherPlan from "./screens/ArcherPlan";
 import EquipmentView from "./EquipmentView";
@@ -21,13 +24,14 @@ import { useBackLayer, closeSheet } from "./Sheet";
 import { Button } from "@/components/ui/button";
 import { Box, RowButton } from "./components/parts";
 
-const TABS = [["range", "target"], ["plan", "calendar"], ["results", "chart"], ["me", "archer"]];
+const TABS = [["home", "home"], ["plan", "calendar"], ["range", "target"], ["results", "chart"], ["me", "archer"]];
 
 // The archer's own app: plot arrows, see your own results. Every arrow is sent to the coach as it is plotted;
 // with no signal it waits on the phone and goes when the connection is back.
 export default function ArcherApp({ tr, lang, setLang, onLeft }) {
   const w = tr.welcome, m = tr.me, link = myLink();
-  const [tab, setTab] = useState("range");
+  // A new day or a new sign-in starts on Today; a session being shot on Range; otherwise the tab last open.
+  const [tab, setTab] = useState(() => openOn(TABS.some(([k]) => k === getUi().archerTab) ? getUi().archerTab : "", { home: "home", live: getRange().live ? "range" : "" }));
   const [me, setMe] = useState(null); // Me: null is the list; otherwise the one screen open
   useBackLayer(me ? "me" : null, () => setMe(null)); // Back and the swipe from the edge return to the Me list
   const [left, setLeft] = useState(0); // sessions still to send
@@ -57,6 +61,9 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
     return () => { live = false; clearTimeout(timer); };
   }, []);
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(null), 20000); return () => clearTimeout(t); }, [note]);
+
+  useEffect(() => { setUi({ archerTab: tab }); }, [tab]);
+  useNewDay(() => { if (getRange().live) return; if (me) closeSheet(); setTab("home"); });
 
   // Range and Stats read the archer from storage like the coach's app does: keep one profile, the archer's own.
   useState(() => { if (!getAthletes().some((a) => a.id === link.athlete_id)) saveAthlete({ id: link.athlete_id, name: link.name }); });
@@ -107,6 +114,7 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
         )}
         <div className="app-body">
           <div className="main-area">
+            {tab === "home" && <ArcherHome tr={tr} lang={lang} selectedId={link.athlete_id} onGo={setTab} />}
             {tab === "range" && <Range key={rangeKey} tr={tr} lang={lang} selectedId={link.athlete_id} />}
             {tab === "plan" && <ArcherPlan tr={tr} lang={lang} onStart={() => setTab("range")} />}
             {tab === "results" && <ArcherResults tr={tr} lang={lang} selectedId={link.athlete_id} />}
@@ -152,7 +160,7 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
               )}
             </>}
           </div>
-          <nav className="stage-nav four" aria-label="ERA Lab">
+          <nav className="stage-nav" aria-label="ERA Lab">
             {TABS.map(([k, icon]) => (
               <button key={k} className={`stage-btn ${k === "range" ? "go" : ""} ${tab === k ? "active" : ""}`} aria-current={tab === k ? "page" : undefined} onClick={() => { if (me) closeSheet(); else if (tab === k) toTop(); setTab(k); }}>
                 {k === "range" ? <span className="disc"><Icon name={icon} size={26} /></span> : <Icon name={icon} size={24} />}
