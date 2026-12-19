@@ -1,9 +1,7 @@
 import { fill } from "../fill.js";
-import { useEffect, useState } from "react";
-import { sharedPlans, loadSharedPlans } from "../archer";
+import useSharedPlans from "../useSharedPlans";
 import { getSessions } from "../storage";
-import { summary, shotIn } from "../range";
-import { isoDay, planWeek } from "../stats";
+import { isoDay, planWeek, arrowsByDay } from "../stats";
 import { dayFilled, COLORS } from "../plan";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -14,15 +12,7 @@ const links = (s) => (s || "").split(/\s+/).filter((x) => /^https?:\/\/\S+$/i.te
 // The archer's app → Plan: the season plan the coach sent. Today first, then the next planned days and competitions.
 export default function ArcherPlan({ tr, lang, onStart }) {
   const p = tr.archerPlan, pl = tr.planner, loc = lang === "ar" ? "ar-EG" : "en-GB";
-  const [rows, setRows] = useState(sharedPlans);
-  const [offline, setOffline] = useState(false);
-  useEffect(() => {
-    const pull = () => loadSharedPlans().then((r) => { setRows(r); setOffline(false); }).catch(() => setOffline(true));
-    const seen = () => document.visibilityState === "visible" && pull();
-    pull();
-    document.addEventListener("visibilitychange", seen);
-    return () => document.removeEventListener("visibilitychange", seen);
-  }, []);
+  const { rows, offline } = useSharedPlans();
 
   const today = isoDay(new Date()), year = +today.slice(0, 4);
   const plan = rows.find((r) => r.year === year) || rows.find((r) => r.year > year) || null;
@@ -60,8 +50,8 @@ export default function ArcherPlan({ tr, lang, onStart }) {
       {plan.year === year && day(today, true)}
       {plan.year === year && d.targets?.[planWeek(today)]?.arrows > 0 && (() => {
         const w = planWeek(today), target = d.targets[w].arrows;
-        const shot = getSessions().filter((s) => shotIn(s) && planWeek(isoDay(new Date(shotIn(s).start_ms))) === w && isoDay(new Date(shotIn(s).start_ms)).slice(0, 4) === today.slice(0, 4))
-          .reduce((t, s) => t + summary(shotIn(s)).arrows, 0);
+        const shot = Object.entries(arrowsByDay(getSessions())).filter(([iso]) => planWeek(iso) === w && iso.slice(0, 4) === today.slice(0, 4))
+          .reduce((t, [, n]) => t + n, 0);
         return <Box><p><b>{fill(p.weekDone, { done: shot, n: target })}</b></p><Progress aria-label={fill(p.weekDone, { done: shot, n: target })} value={Math.min(100, (shot / target) * 100)} /></Box>;
       })()}
       {comps.length > 0 && <Box title={p.comps}>

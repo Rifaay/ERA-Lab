@@ -129,7 +129,7 @@ const keep = (s, extra = {}) => {
     put(STATE, { user: s.user.id, base: {} }); // and drop the last archer's coach link so this one doesn't upload into it
     for (const k of ["racm_link", "racm_uploaded", "racm_shared_plans"]) localStorage.removeItem(k);
   }
-  setUi({ loggedOut: false }); // any new sign-in, an emailed link included, ends an earlier log-out
+  setUi({ loggedOut: false, day: "" }); // any new sign-in, an emailed link included, ends an earlier log-out and starts at the dashboard
   put(AUTH, { email: s.user.email, token: s.access_token, refresh: s.refresh_token, expires: Date.now() + s.expires_in * 1000, aal: claims(s.access_token).aal || "aal1", uid: s.user.id, role: s.user.user_metadata?.role === "archer" ? "archer" : "coach", ...extra });
 };
 

@@ -4,6 +4,13 @@ const KEY = "racm_ui";
 export const getUi = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 export const setUi = (patch) => { try { localStorage.setItem(KEY, JSON.stringify({ ...getUi(), ...patch })); } catch { /* storage full: forget it */ } };
 
+// Where an app starts: a session being shot wins (`live`); a new day or a new sign-in goes `home`; otherwise where
+// you were (`saved`). seenToday() marks the day; a new sign-in clears it.
+const dayNow = () => new Date().toDateString();
+export const isNewDay = (day = dayNow()) => getUi().day !== day;
+export const seenToday = (day = dayNow()) => setUi({ day });
+export const openOn = (saved, { home, live, day }) => live || (!isNewDay(day) && saved) || home;
+
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 // "coach" | "archer" | "" (show the sign-in page). Explicit logout takes precedence over saved credentials and local data.
 // Otherwise a signed-in account decides which app opens; device-only coach mode is available only before logout.

@@ -17,7 +17,7 @@ export default function TargetFace({ face, arrows, groups = [], latest, fit, siz
         const flier = groups.some((g) => g.fliers.has(a));
         const look = a.kind === "bare" ? { fill: "#fff", stroke: "#e0007a", strokeWidth: dot * 0.7 }
           : { fill: a.end === latest ? "#ffff00" : "#00c2ac", stroke: flier ? "#c40000" : "#000", strokeWidth: dot * (flier ? 0.8 : 0.35) };
-        return <circle key={i} cx={a.x * 100} cy={-a.y * 100} r={dot} {...look} />;
+        return <circle className="tf-arrow" key={i} cx={a.x * 100} cy={-a.y * 100} r={dot} {...look} />;
       })}
       {groups.map((g) => ["#000", g.kind === "bare" ? "#ff5cb3" : "#fff"].map((c, i) => (
         <g key={`${g.kind}${c}`} stroke={c} fill="none" strokeWidth={dot * (i ? 0.35 : 0.9)}>
