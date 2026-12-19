@@ -329,12 +329,11 @@ button.row { cursor: pointer; }
 .mini-text .endstrip { max-width: 100%; flex-wrap: wrap; }
 .mini-face { flex: none; clip-path: circle(50%); } /* sized by a size- class: the Button shrinks any other svg to an icon */
 .mini-zoom, .mini-group { transition: transform var(--t-l) var(--ease-in-out); }
-.mini-group circle { vector-effect: non-scaling-stroke; fill: none; stroke: #000; stroke-width: 3.5px; }
-.mini-group circle + circle { stroke: #fff; stroke-width: 1.5px; fill: #fff; fill-opacity: .28; animation: mini-breathe 3.2s ease-in-out infinite; }
+.mini-group circle { vector-effect: non-scaling-stroke; fill: none; stroke: #000; stroke-width: 2.5px; }
+.mini-group circle + circle { stroke: #fff; stroke-width: 1px; }
 .mini-group.bare circle + circle { stroke: #ff5cb3; }
-@keyframes mini-breathe { 50% { fill-opacity: .08; } }
-.mini-dot { transform-box: fill-box; transform-origin: center; animation: dot-in var(--t-l) var(--ease-out) both; transition: r var(--t-l), fill var(--t-l); }
-@media (prefers-reduced-motion: reduce) { .mini-dot, .mini-group circle + circle { animation: none; } .mini-zoom, .mini-group { transition: none; } }
+.mini-dot { transform-box: fill-box; transform-origin: center; animation: dot-in var(--t-l) var(--ease-out) both; transition: r var(--t-l), opacity var(--t-l); }
+@media (prefers-reduced-motion: reduce) { .mini-dot { animation: none; } .mini-zoom, .mini-group { transition: none; } }
 .live-total { font: 800 44px var(--font-head); line-height: 1; }
 .live-total small { font-size: 20px; color: var(--g500); }
 .live-end { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; flex-wrap: wrap; }
