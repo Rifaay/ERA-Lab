@@ -53,12 +53,26 @@ test("a page is saved only with the files it names", async () => {
   assert.equal(bad.cache.get("https://x.test/app.js").body, "old page");
 });
 
-test("a new release removes the old script and stylesheet, and nothing else", async () => {
+test("a new release keeps the old files until the release after it, and on-demand files for good", async () => {
   const page = (js) => ({ ok: true, body: js, clone() { return this; }, text: async () => `<script src="./assets/${js}"></script>` });
-  const saved = { "https://x.test/app.js": page("index-old.js"), "./assets/index-old.js": res("old"), "./assets/jspdf-1.js": res("lazy") };
-  const r = await run({ mode: "navigate", saved, network: async (u) => (String(u).startsWith("https") ? page("index-new.js") : res("new")) });
+  let saved = { "./": page("index-1.js"), "./assets/index-1.js": res("one"), "./assets/jspdf-1.js": res("lazy") };
+  const release = async (js) => {
+    const r = await run({ mode: "navigate", url: "https://x.test/", saved, network: async (u) => (String(u).startsWith("https") ? page(js) : res("new")) });
+    await r.after;
+    saved = Object.fromEntries(r.cache);
+    return ["index-1.js", "index-2.js", "index-3.js", "jspdf-1.js"].filter((f) => r.cache.has("./assets/" + f));
+  };
+  assert.deepEqual(await release("index-2.js"), ["index-1.js", "index-2.js", "jspdf-1.js"]);
+  assert.deepEqual(await release("index-2.js"), ["index-1.js", "index-2.js", "jspdf-1.js"]);
+  assert.deepEqual(await release("index-3.js"), ["index-2.js", "index-3.js", "jspdf-1.js"]);
+});
+
+test("the app's page opens from the saved copy without waiting, whatever its query, and the new one is saved", async () => {
+  const page = (body) => ({ ok: true, body, clone() { return this; }, text: async () => "" });
+  const r = await run({ mode: "navigate", url: "https://x.test/?invite=abc", saved: { "./": page("old") }, network: later(page("new"), 40) });
+  assert.equal(r.answer.body, "old");
   await r.after;
-  assert.deepEqual([r.cache.has("./assets/index-old.js"), r.cache.has("./assets/jspdf-1.js"), r.cache.has("./assets/index-new.js")], [false, true, true]);
+  assert.deepEqual([r.cache.get("./").body, r.cache.has("https://x.test/?invite=abc")], ["new", false]);
 });
 
 test("a saved built file is used without asking the network, a new one is fetched and saved", async () => {
@@ -76,5 +90,5 @@ test("a new release fetches only the built files it does not have", async () => 
   const r = await run({ mode: "navigate", saved: { "https://x.test/app.js": page(["a.js", "old.js"]), "./assets/a.js": res("a"), "./assets/old.js": res("old") },
     network: async (u) => { if (String(u).startsWith("https")) return page(["a.js", "b.js"]); asked.push(u); return res("b"); } });
   await r.after;
-  assert.deepEqual([asked, r.cache.has("./assets/old.js"), r.cache.has("./assets/a.js")], [["./assets/b.js"], false, true]);
+  assert.deepEqual([asked, r.cache.has("./assets/old.js"), r.cache.has("./assets/a.js")], [["./assets/b.js"], true, true]);
 });
