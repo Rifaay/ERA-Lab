@@ -140,10 +140,11 @@ export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
             <span className="text-xs text-muted-foreground">{done ? l.finishedAt.replace("{t}", new Date(s.end_ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) : `${l.end.replace("{n}", cur.end)}${cur.warmup ? ` · ${tr.range.warm}` : ""} · ${ago(updated, l)}`}</span>
             {s.tuning && <span className="tn-tag">{tr.tuning.title}</span>}
             {s.match && <span className="tn-tag">{tr.match.match} {points(s).me}–{points(s).them}</span>}
-            {!done && <EndStrip scores={cur.arrows.map((a) => a.score)} />}
           </span>
           {!done && <MiniFace s={s} />}
         </span>
+        {/* one row under the score and target: a place for each arrow of the end, so cells keep their size as they land */}
+        {!done && <span className="mini-row w-full" style={{ "--n": Math.min(12, Math.max(s.context.arrows_per_end, cur.arrows.length)) }}><EndStrip scores={cur.arrows.map((a) => a.score)} /></span>}
       </Button>
     );
   };
