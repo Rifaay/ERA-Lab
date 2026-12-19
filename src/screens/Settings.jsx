@@ -6,6 +6,7 @@ import { LockSettings } from "../DeviceLock";
 import { hasPin } from "../lock";
 import { configured, signedIn, forgetBase } from "../sync";
 import { getErrors, clearErrors, downloadErrors } from "../errors";
+import { openReport } from "../reportEvent";
 import { getSettings, saveSettings, exportBackup, importBackup, storageUsageKB, clearAllData, mergeEdit } from "../storage";
 import { leaveDevice, logOut } from "../push";
 import { Button } from "@/components/ui/button";
@@ -135,6 +136,8 @@ export default function Settings({ tr, onDataCleared, onGo }) {
       {/* Problems: the device's own error log, no outside service */}
       {open === "errors" && <Box>
         <p className="text-muted-foreground">{errorCount ? s.errorsSome.replace("{n}", errorCount) : s.errorsNone}</p>
+        {configured && <><Button className="h-11 self-start px-4" onPress={openReport}>{s.reportBtn}</Button>
+          <p className="text-muted-foreground">{s.reportHint}</p></>}
         {errorCount > 0 && <div className="flex flex-wrap gap-3">
           <Button variant="outline" className="h-11 px-4" onPress={downloadErrors}>{s.errorsDownload}</Button>
           <Button variant="outline" className="h-11 px-4" onPress={() => { clearErrors(); setErrorCount(0); }}>{s.errorsClear}</Button>

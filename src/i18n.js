@@ -641,7 +641,7 @@ followers: {
       confirmWord: "CONFIRM",
       noBackup: "No backup downloaded on this device yet. Download one after each coaching day.", lastBackup: "Last backup downloaded {days} days ago.",
       errors: "Problems", errorsNone: "No errors recorded on this device.", errorsSome: "{n} errors recorded on this device. The report holds no archer data.",
-      errorsDownload: "Download error report", errorsClear: "Clear",
+      errorsDownload: "Download error report", errorsClear: "Clear", reportBtn: "Report a problem", reportHint: "From any screen: rest two fingers on it for a second.",
       legal: "Privacy and terms", legalOpen: "Read privacy policy, terms and cookie policy",
       noBackupShort: "No backup on this device yet", dangerSub: "Clear everything on this device",
       deleteAccountWhere: "To delete your account and its cloud copy, open Security and tap “Delete my account”.",
@@ -1338,7 +1338,7 @@ followers: {
       confirmWord: "تأكيد",
       noBackup: "لم تُنزَّل نسخة احتياطية على هذا الجهاز بعد. نزّل واحدة بعد كل يوم تدريب.", lastBackup: "آخر نسخة احتياطية منذ {days} يوم.",
       errors: "المشكلات", errorsNone: "لا أخطاء مسجلة على هذا الجهاز.", errorsSome: "{n} أخطاء مسجلة على هذا الجهاز. التقرير لا يحتوي بيانات الرماة.",
-      errorsDownload: "نزّل تقرير الأخطاء", errorsClear: "امسح",
+      errorsDownload: "نزّل تقرير الأخطاء", errorsClear: "امسح", reportBtn: "أبلغ عن مشكلة", reportHint: "من أي شاشة: ضع إصبعين عليها لمدة ثانية.",
       legal: "الخصوصية والشروط", legalOpen: "اقرأ سياسة الخصوصية والشروط وسياسة الكوكيز",
     },
     lock: {
