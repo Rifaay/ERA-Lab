@@ -6,6 +6,7 @@ import { LockGate } from './DeviceLock'
 import Root from './Root.jsx'
 import { exportBackup } from './storage'
 import { recordError } from './errors'
+import ProblemReport from './ProblemReport.jsx'
 
 class ErrorBoundary extends Component {
   state = { failed: false }
@@ -46,6 +47,7 @@ createRoot(document.getElementById('root')).render(
       <ErrorBoundary>
         <Root />
       </ErrorBoundary>
+      <ProblemReport />
     </LockGate>
   </StrictMode>,
 )
