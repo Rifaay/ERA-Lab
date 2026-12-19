@@ -1,5 +1,5 @@
 import { download } from "./download.js";
-import { unpack } from "./pack.js";
+import { pack, unpack } from "./pack.js";
 import { deleteClipsOf, clearClips } from "./clipStore.js";
 
 const KEY = {
@@ -55,9 +55,17 @@ const load = (k, def) => {
   }
 };
 
+// Only the sessions grow without end, so only they are packed, and only once they are long: a small history stays
+// plain text. shortcut: about 6,000 sessions fit this way; past that they need IndexedDB.
+export const PACK_OVER = 500_000;
+const encode = (k, v) => {
+  const text = JSON.stringify(v);
+  return k === KEY.sessions && text.length > PACK_OVER ? pack(text) : text;
+};
+
 const store = (k, v) => {
   try {
-    localStorage.setItem(k, JSON.stringify(v));
+    localStorage.setItem(k, encode(k, v));
     window.dispatchEvent?.(new CustomEvent("racm-change", { detail: { cloud: k !== KEY.range } })); // sync.js sends the change to the cloud copy; the session being shot is not part of it
   } catch (e) {
     window.alert("Could not save: device storage is full. Download a backup and free up space.\nتعذّر الحفظ: مساحة التخزين ممتلئة. نزّل نسخة احتياطية ثم أفرغ مساحة.");
@@ -67,7 +75,7 @@ const store = (k, v) => {
 
 // For sync.js: read or replace one kind as stored. Settings is an object, every other kind a list.
 export const readKind  = (kind) => load(KEY[kind], kind === "settings" ? '{"coachName":"","club":""}' : "[]");
-export const writeKind = (kind, v) => { localStorage.setItem(KEY[kind], JSON.stringify(v)); window.dispatchEvent?.(new Event("racm-synced")); };
+export const writeKind = (kind, v) => { localStorage.setItem(KEY[kind], encode(KEY[kind], v)); window.dispatchEvent?.(new Event("racm-synced")); };
 
 const upsert = (k, item) => {
   const list = load(k, "[]");
