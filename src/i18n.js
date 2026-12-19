@@ -156,11 +156,11 @@ export const t = {
       title: "Tournament readiness", note: "An indicator from your sessions, not a prediction.",
     },
     dash: {
-      session: "Today's session", next7: "Planned arrows, next 7 days", none: "Nothing planned", rest: "Rest day", more: "and {n} more",
+      session: "Today's session", next7: "Planned arrows, next 7 days", none: "Nothing planned", rest: "Rest day",more: "and {n} more",
       readiness: "Team readiness", arrows7: "Arrows, last 7 days", shot: "{n} of {total} shot", patterns: "Latest patterns",
       comp: "Next competition", noComp: "No competition planned", days: "days · {name}", day: "day · {name}", compToday: "Today · {name}",
       plan: "Today's plan", noPlan: "Your coach hasn't sent a plan yet", arrows: "{n} arrows",
-      last: "Last session", noSession: "Shoot a session to see your pattern", scoresOnly: "Scores only: plot on the target to see the pattern", perEnd: "Score per end",
+      last: "Last session", noSession: "Shoot a session to see your pattern", scoresOnly: "Scores only: plot on the target to see the pattern", perEnd: "Score per end", scores: "Scores only",
       week: "This week", ofPlan: "{done} of {n} planned", start: "Start shooting", cont: "Continue session",
     },
     today: {
@@ -859,11 +859,11 @@ followers: {
       readiness: "جاهزية الفريق", arrows7: "الأسهم، آخر ٧ أيام", shot: "رمى {n} من {total}", patterns: "أحدث أنماط السهام",
       comp: "البطولة القادمة", noComp: "لا بطولة في الخطة", days: "يوماً · {name}", day: "يوم · {name}", compToday: "اليوم · {name}",
       plan: "خطة اليوم", noPlan: "لم يرسل مدربك خطة بعد", arrows: "{n} سهماً",
-      last: "آخر جلسة", noSession: "ارمِ جلسة لترى نمط سهامك", scoresOnly: "نتائج فقط: سجّل على الهدف لترى النمط", perEnd: "نتيجة كل مجموعة",
+      last: "آخر جلسة", noSession: "ارمِ جلسة لترى نمط سهامك", scoresOnly: "نتائج فقط: سجّل على الهدف لترى النمط", perEnd: "نتيجة كل مجموعة", scores: "نتائج فقط",
       week: "هذا الأسبوع", ofPlan: "{done} من {n} مخططة", start: "ابدأ الرماية", cont: "أكمل الجلسة",
     },
     today: {
-      shooting: "يرمي الآن: {names}", shootingSub: "النتائج المباشرة", rest: "يوم راحة", 
+      shooting: "يرمي الآن: {names}", shootingSub: "النتائج المباشرة", rest: "يوم راحة",
       arrows: "{n} سهماً",
       team: "رماتك", kShot: "الأسهم، ٧ أيام", kActive: "رموا هذا الأسبوع", kReady: "متوسط الجاهزية", kOf: "{n} من {total}", weeks: "أسهم الفريق، آخر ٨ أسابيع", weekBar: "الأسبوع المنتهي {date}: {n} سهماً",
       sort: "الترتيب حسب", subNeed: "من يحتاج تدخلك اليوم", subReady: "من ١٠٠، الأقل أولاً", subShot: "أسهم ٧ أيام مقابل الخطة، الأكثر أولاً", of: "من {n}", sortNeed: "يحتاجونك", sortReady: "الجاهزية", sortShot: "الأسهم", ready: "الجاهزية", never: "لا جلسات بعد", ago: "آخر رماية قبل {n} يوماً", today: "رمى اليوم", yesterday: "رمى أمس",

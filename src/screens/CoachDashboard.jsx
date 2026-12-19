@@ -126,6 +126,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onPl
                 <Button key={p.id} variant="ghost" className="tile h-auto w-28 shrink-0 flex-col gap-1 whitespace-normal p-1" onPress={() => onOpen(p.id)}>
                   <TargetFace face={p.face} arrows={p.arrows} groups={p.groups} fit className="size-24" label={`${p.name}: ${p.arrows.length ? fill(t.arrows, { n: p.arrows.length }) : d.scoresOnly}`} />
                   <span className="text-xs font-semibold">{p.name}</span>
+                  {!p.arrows.length && <span className="text-xs font-normal text-muted-foreground">{d.scores}</span>}
                 </Button>
               ))}
             </div>
