@@ -107,6 +107,6 @@ Live: checked on the project on 2026-12-16 (`migrations/0014_limits_and_push.sql
 Run on 2026-12-16 on the live project (`migrations/0021_invite_waiting_claim.sql`). Without it a coach account could read an archer's email and link them without their consent.
 
 ## Attendance (migration 0022)
-Not yet run on the live project. `migrations/0022_attendance.sql` adds the `attendance` record kind, the waiting
+Run on 2026-12-20 on the live project. `migrations/0022_attendance.sql` adds the `attendance` record kind, the waiting
 check-ins table and `decide_arrival`. The `notify` function does not send the two new kinds until the app change that
 adds them is deployed.
