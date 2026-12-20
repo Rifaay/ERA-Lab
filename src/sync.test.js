@@ -452,3 +452,14 @@ test("sign out everywhere also stops notifications on every phone of the account
   await signOut(true);
   assert.deepEqual(calls, ["DELETE /rest/v1/push_subs?user_id=eq.u1", "POST /auth/v1/logout?scope=global"]);
 });
+
+test("a new account is marked as needing a username; an older one is not", async () => {
+  const { needsName } = await import("./sync.js");
+  const as = (meta) => async () => ({ ok: true, status: 200, text: async () => JSON.stringify({ access_token: "a.e30.s", refresh_token: "r", expires_in: 3600, user: { id: "n1", email: "n@x", user_metadata: meta } }) });
+  let sent;
+  await signUp("n@x", "pw", "archer", async (url, o) => { sent = JSON.parse(o.body); return as({ role: "archer", needs_name: true })(); });
+  assert.equal(sent.data.needs_name, true);
+  assert.equal(needsName(), true);
+  await signUp("n@x", "pw", "archer", as({ role: "archer" }));
+  assert.equal(needsName(), false);
+});

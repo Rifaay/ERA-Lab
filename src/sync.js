@@ -122,6 +122,7 @@ export const loadRole = async (f) => {
 };
 export const signedIn = () => get(AUTH, null)?.aal === "aal2"; // both steps done: sync may run
 export const resetting = () => Boolean(get(AUTH, null)?.recovery);
+export const needsName = () => Boolean(get(AUTH, null)?.needsName); // accounts made since a username became required
 const here = () => location.href.split("#")[0];
 const keep = (s, extra = {}) => {
   if (!get(OWNER, "") && get(STATE, {}).user) put(OWNER, get(STATE, {}).user); // a device that synced before this rule
@@ -130,7 +131,8 @@ const keep = (s, extra = {}) => {
     for (const k of ["racm_link", "racm_uploaded", "racm_shared_plans"]) localStorage.removeItem(k);
   }
   setUi({ loggedOut: false, day: "" }); // any new sign-in, an emailed link included, ends an earlier log-out and starts at the dashboard
-  put(AUTH, { email: s.user.email, token: s.access_token, refresh: s.refresh_token, expires: Date.now() + s.expires_in * 1000, aal: claims(s.access_token).aal || "aal1", uid: s.user.id, role: s.user.user_metadata?.role === "archer" ? "archer" : "coach", ...extra });
+  put(AUTH, { email: s.user.email, token: s.access_token, refresh: s.refresh_token, expires: Date.now() + s.expires_in * 1000, aal: claims(s.access_token).aal || "aal1", uid: s.user.id, needsName: Boolean(s.user.user_metadata?.needs_name), role: s.user.user_metadata?.role === "archer" ? "archer" : "coach", ...extra });
+  globalThis.window?.dispatchEvent?.(new Event("racm-account")); // a sign-in finished: Root asks for a missing username
 };
 
 // Client-side rules are for the coach's benefit; set the same minimum in Supabase so the server enforces it too.
@@ -147,7 +149,7 @@ export const passwordProblem = (pw, email = "") => {
 // "exists": the address already has an account. Supabase then answers as if it worked but sends nothing; the sign that
 // gives it away is a user with no identities.
 export const signUp = async (email, password, as = "coach", f = fetch) => {
-  const r = await call(`/auth/v1/signup?redirect_to=${encodeURIComponent(here())}`, { method: "POST", body: { email, password, data: { role: as, consent_at: new Date().toISOString(), policy: UPDATED } } }, f); // sent only once both sign-up boxes are ticked
+  const r = await call(`/auth/v1/signup?redirect_to=${encodeURIComponent(here())}`, { method: "POST", body: { email, password, data: { role: as, needs_name: true, consent_at: new Date().toISOString(), policy: UPDATED } } }, f); // sent only once both sign-up boxes are ticked
   if (r?.access_token) { keep(r); return false; }
   if (Array.isArray(r?.identities) && r.identities.length === 0) return "exists";
   return true;
