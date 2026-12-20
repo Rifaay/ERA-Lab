@@ -54,13 +54,13 @@ test("under-18s and athletes with no birth date stay on the device, with everyth
     athletes: [adult, child, { id: "n1", name: "No Date" }],
     sessions: [{ id: "s1", athleteId: "a1" }, { id: "s2", athleteId: "c1" }],
     goals: [{ id: "g1", athleteId: "c1" }], progressLogs: [{ id: "p1", goalId: "g1" }], checkIns: [],
-    assessments: [], plans: [], exercises: [{ id: "e1" }], goalTemplates: [], reviews: [{ id: "clip.mp4", athleteId: "c1" }],
+    assessments: [], plans: [], exercises: [{ id: "e1" }], goalTemplates: [], reviews: [{ id: "clip.mp4", athleteId: "c1" }], attendance: [{ id: "t1", athleteId: "c1" }],
     settings: { coachName: "Coach" },
   };
   const s = shareable(lists, today);
   assert.deepEqual(Object.keys(s.athletes), ["a1"]);
   assert.deepEqual(Object.keys(s.sessions), ["s1"]);
-  assert.deepEqual([s.goals, s.progressLogs, s.reviews].map((x) => Object.keys(x)), [[], [], []]);
+  assert.deepEqual([s.goals, s.progressLogs, s.reviews, s.attendance].map((x) => Object.keys(x)), [[], [], [], []]);
   assert.deepEqual(Object.keys(s.exercises), ["e1"]);
   assert.equal(s.settings.main.coachName, "Coach");
 });
@@ -308,7 +308,7 @@ const account2 = () => {
 const asUser = (uid) => mem.set("racm_auth", JSON.stringify({ email: `${uid}@x`, token: "t", refresh: "r", expires: Date.now() + 3.6e6, uid, aal: "aal2", role: "coach" }));
 
 test("exercises made for everyone sync; one made for a child does not", () => {
-  const lists = Object.fromEntries(["athletes", "sessions", "assessments", "plans", "goals", "progressLogs", "checkIns", "exercises", "goalTemplates", "reviews"].map((k) => [k, []]));
+  const lists = Object.fromEntries(["athletes", "sessions", "assessments", "plans", "goals", "progressLogs", "checkIns", "exercises", "goalTemplates", "reviews", "attendance"].map((k) => [k, []]));
   lists.settings = {}; lists.athletes = [child]; lists.exercises = [{ id: "all", athleteId: "" }, { id: "kid", athleteId: "c1" }];
   assert.deepEqual(Object.keys(shareable(lists, today).exercises), ["all"]);
 });
@@ -439,7 +439,7 @@ test("a damaged athlete list is restored before anything else is compared, so th
 });
 
 test("a free clip's record never leaves the device", () => {
-  const empty = { athletes: [adult], sessions: [], assessments: [], goals: [], progressLogs: [], checkIns: [], plans: [], exercises: [], goalTemplates: [], settings: {} };
+  const empty = { athletes: [adult], sessions: [], assessments: [], goals: [], progressLogs: [], checkIns: [], plans: [], exercises: [], goalTemplates: [], attendance: [], settings: {} };
   const out = shareable({ ...empty, reviews: [{ id: "c.mp4", athleteId: "", free: true }] }, new Date(today));
   assert.deepEqual(Object.keys(out.reviews), []);
 });

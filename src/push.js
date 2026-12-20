@@ -2,7 +2,7 @@
 // push_subs, with which kinds it wants; the server (supabase/functions/notify) sends them. On iPhone this only works
 // in the app opened from the Home Screen.
 import { api, token, userId, role, signOut } from "./sync.js";
-import { KINDS } from "../supabase/functions/notify/messages.js";
+import { KINDS, isOn } from "../supabase/functions/notify/messages.js";
 import { setUi } from "./ui.js";
 
 const PUSH = "racm_push";
@@ -15,6 +15,7 @@ export const kindsFor = (r = role()) => KINDS[r === "archer" ? "archer" : "coach
 export const pushSupported = () => typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 // iPhone Safari offers push only to the app added to the Home Screen and opened from there.
 export const needsHomeScreen = (nav = navigator) => /iPhone|iPad|iPod/.test(nav.userAgent) && !nav.standalone;
+export { isOn };
 export const pushState = () => get(); // { endpoint, prefs } once this phone is signed up
 
 const save = async (sub, prefs, lang) => {

@@ -7,6 +7,8 @@ import { readyText } from "../readinessText";
 import { reviewFacts } from "../review";
 import Icon from "../icons";
 import { isoDay as isoDayOf } from "../stats";
+import { daysIn } from "../attendance";
+import { getAttendance } from "../storage";
 import { ArcherLink } from "./Live";
 import { useState } from "react";
 import { OverviewScreen } from "../SessionOverview";
@@ -106,6 +108,7 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
                 sub={nextEvent ? fill(a.nextComp, { name: nextEvent.name, date: nextEvent.date }) : null} />
               <Stand onGo={onGo} to="stats" label={tr.readiness.label} fact={rt.head} sub={rt.weak || null}
                 warn={rd.score != null && rd.score < 50} fig={rd.score} />
+              <Stand onGo={onGo} to="attendance" label={tr.att.month} fact={fill(tr.att.days, { n: daysIn(getAttendance(), athlete.id, todayIso.slice(0, 7)) })} />
               <Stand onGo={onGo} to="equipment" label={tr.equip.title} fact={gearLine(athlete.gear?.at(-1), { lb: tr.equip.lb, in: tr.equip.in, mm: tr.equip.mm }) || tr.equip.none} />
               <Stand onGo={onGo} to="clips" label={a.review}
                 fact={!rv.count ? a.noReview : rv.count === 1 ? a.reviewOne : fill(a.reviewMany, { n: rv.count })}

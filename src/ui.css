@@ -16,6 +16,8 @@
 @source "./components";
 @source "./screens/CoachDashboard.jsx";
 @source "./screens/Team.jsx";
+@source "./screens/Attendance.jsx";
+@source "./CheckInButton.jsx";
 @source "./screens/ArcherHome.jsx";
 @source "./screens/Roster.jsx";
 @source "./screens/Archer.jsx";

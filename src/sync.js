@@ -128,7 +128,7 @@ const keep = (s, extra = {}) => {
   if (!get(OWNER, "") && get(STATE, {}).user) put(OWNER, get(STATE, {}).user); // a device that synced before this rule
   if (get(STATE, {}).user !== s.user.id) { // another account (or the same email after deleting): compare from scratch,
     put(STATE, { user: s.user.id, base: {} }); // and drop the last archer's coach link so this one doesn't upload into it
-    for (const k of ["racm_link", "racm_uploaded", "racm_shared_plans"]) localStorage.removeItem(k);
+    for (const k of ["racm_link", "racm_uploaded", "racm_shared_plans", "racm_arrivals_out"]) localStorage.removeItem(k);
   }
   setUi({ loggedOut: false, day: "" }); // any new sign-in, an emailed link included, ends an earlier log-out and starts at the dashboard
   put(AUTH, { email: s.user.email, token: s.access_token, refresh: s.refresh_token, expires: Date.now() + s.expires_in * 1000, aal: claims(s.access_token).aal || "aal1", uid: s.user.id, needsName: Boolean(s.user.user_metadata?.needs_name), role: s.user.user_metadata?.role === "archer" ? "archer" : "coach", ...extra });
@@ -292,7 +292,7 @@ export const deleteCloudCopy = async (f) => {
   // A mark goes up first and stays: a coach's other devices then know the records weren't deleted one by one, keep
   // theirs, and stop syncing until asked. `range` is a kind the database accepts and sync never reads as records.
   await call("/rest/v1/records?on_conflict=coach_id,kind,id", { method: "POST", body: [{ kind: "range", id: "cleared", data: { at } }], token: t, prefer: "resolution=merge-duplicates,return=minimal" }, f);
-  for (const path of [`records?coach_id=eq.${me}&kind=neq.range`, `archer_sessions?coach_id=eq.${me}`, `shared_plans?coach_id=eq.${me}`, `invites?coach_id=eq.${me}`, `push_subs?user_id=eq.${me}`])
+  for (const path of [`records?coach_id=eq.${me}&kind=neq.range`, `archer_sessions?coach_id=eq.${me}`, `arrivals?coach_id=eq.${me}`, `shared_plans?coach_id=eq.${me}`, `invites?coach_id=eq.${me}`, `push_subs?user_id=eq.${me}`])
     await call(`/rest/v1/${path}`, { method: "DELETE", token: t }, f);
   put(STATE, { ...get(STATE, {}), base: {}, cleared: at, paused: true });
 };

@@ -1,7 +1,7 @@
 // Sends ERA Lab's phone notifications. The database calls it (migrations/0006_push.sql) with a secret it made itself;
 // a browser only ever GETs the public key to subscribe with. Deploy: npx supabase functions deploy notify --no-verify-jwt
 import { send, newVapidKeys } from "./webpush.js";
-import { message, dueReminders } from "./messages.js";
+import { message, dueReminders, isOn } from "./messages.js";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -47,9 +47,9 @@ Deno.serve(async (req) => {
     const ids = [...new Set(subs.map((s: any) => s.user_id))];
     const plans = ids.length ? await db(`shared_plans?select=archer_id,year,data&archer_id=in.(${ids.join(",")})`) : [];
     jobs = dueReminders(subs, plans);
-  } else if (["joined", "started", "finished", "plan"].includes(kind) && UUID.test(to)) {
+  } else if (["joined", "started", "finished", "plan", "checkin", "answer"].includes(kind) && UUID.test(to)) {
     const subs = await db(`push_subs?select=*&user_id=eq.${to}`);
-    jobs = subs.filter((s: any) => s.prefs?.[kind]).map((s: any) => ({ sub: s, msg: message(kind, args, s.lang) }));
+    jobs = subs.filter((s: any) => isOn(s.prefs, kind)).map((s: any) => ({ sub: s, msg: message(kind, args, s.lang, s.tz) }));
   } else return json({ error: "unknown kind" }, 400);
 
   const k = await keys();
