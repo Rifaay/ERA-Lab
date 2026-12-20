@@ -8,7 +8,7 @@ import { Box, Field, Input, Select } from "./components/parts";
 
 
 // Picking a username: first thing after the account exists, and again for accounts made before usernames.
-export function UsernamePrompt({ tr, initial = "", note = "", onDone, onLater }) {
+export function UsernamePrompt({ tr, initial = "", note = "", required = false, onDone, onLater }) {
   const p = tr.people;
   const [name, setName] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -31,7 +31,7 @@ export function UsernamePrompt({ tr, initial = "", note = "", onDone, onLater })
           </Field>
           <Button type="submit" className="h-11 w-full text-base font-bold" isDisabled={busy || !USERNAME_RE.test(name)}>{p.save}</Button>
           {err && <p className="font-semibold text-destructive" role="alert">{err}</p>}
-          {onLater && <Button variant="ghost" className="h-11 text-primary" onPress={onLater}>{p.later}</Button>}
+          {onLater && (!required || err === p.tooMany) && <Button variant="ghost" className="h-11 text-primary" onPress={onLater}>{p.later}</Button>}
         </Box></form>
       </div>
     </main>
