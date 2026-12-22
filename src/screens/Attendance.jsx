@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getAthletes, getAttendance, saveArrival, deleteArrival } from "../storage";
-import { addArrival, arrivalsOn, dayOf, onDay, timeOf, pendingArrivals, decideArrival } from "../attendance";
+import { addArrival, arrivalsOn, dayOf, onDay, timeOf, pendingArrivals, decideArrival, now } from "../attendance";
 import { configured, signedIn } from "../sync";
 import { fill } from "../fill.js";
 import { Button } from "@/components/ui/button";
@@ -49,18 +49,18 @@ export function CheckIns({ tr, lang, onChange }) {
 // One day: every archer, and when they arrived. A tap marks them at the chosen date and the time it is now.
 export default function Attendance({ tr, lang }) {
   const t = tr.att;
-  const [day, setDay] = useState(() => dayOf(Date.now()));
+  const [day, setDay] = useState(() => dayOf(now()));
   const [dup, setDup] = useState(""); // the archer whose second mark was refused
   const [, setTick] = useState(0);
   const again = () => setTick((n) => n + 1);
   const athletes = getAthletes(), here = arrivalsOn(getAttendance(), day);
-  const mark = (athleteId) => { setDup(addArrival({ athleteId, at: onDay(day, timeOf(Date.now())) }) ? "" : athleteId); again(); };
+  const mark = (athleteId) => { setDup(addArrival({ athleteId, at: onDay(day, timeOf(now())) }) ? "" : athleteId); again(); };
   return (
     <div className="screen">
       <div className="mx-auto flex w-full !max-w-3xl flex-col gap-4">
         <h2 className="mb-0">{t.title}</h2>
         <CheckIns tr={tr} lang={lang} onChange={again} />
-        <Field label={t.date}><Input type="date" max={dayOf(Date.now())} value={day} onChange={(e) => { if (e.target.value) { setDay(e.target.value); setDup(""); } }} /></Field>
+        <Field label={t.date}><Input type="date" max={dayOf(now())} value={day} onChange={(e) => { if (e.target.value) { setDay(e.target.value); setDup(""); } }} /></Field>
         {!athletes.length && <p className="text-muted-foreground">{t.empty}</p>}
         <ul className="list-none">
           {athletes.map((a) => {

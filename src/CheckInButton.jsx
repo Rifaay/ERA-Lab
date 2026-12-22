@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { checkIn, sendCheckIns, waitingForCoach, lastCheckIn, unsent, refused, SAME_ARRIVAL, timeOf } from "./attendance";
+import { checkIn, sendCheckIns, waitingForCoach, lastCheckIn, unsent, refused, SAME_ARRIVAL, timeOf, now } from "./attendance";
 import { fill } from "./fill.js";
 import { Button } from "@/components/ui/button";
 
@@ -22,7 +22,7 @@ export default function CheckInButton({ tr }) {
     document.addEventListener("visibilitychange", look);
     return () => { clearInterval(timer); window.removeEventListener("online", look); window.removeEventListener("racm-arrivals", draw); document.removeEventListener("visibilitychange", look); };
   }, []);
-  const last = lastCheckIn(), recent = Date.now() - last < SAME_ARRIVAL;
+  const last = lastCheckIn(), recent = now() - last < SAME_ARRIVAL;
   const tap = async () => {
     if (!checkIn()) return;
     navigator.vibrate?.(10);
