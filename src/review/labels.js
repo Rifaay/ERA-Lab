@@ -34,6 +34,19 @@ export function ptAt(points, k, f, gap = 8) {
   return null;
 }
 
+// The path of one point through the clip, as stretches of [x, y]; a longer hole starts a new stretch.
+export function pathOf(points, k, last, gap = 8) {
+  const out = [];
+  let run = null;
+  for (let f = 0; f <= last; f++) {
+    const q = ptAt(points, k, f, gap);
+    if (!q) { run = null; continue; }
+    if (!run) out.push((run = []));
+    run.push([q[0], q[1]]);
+  }
+  return out;
+}
+
 export const phaseAt = (phases, t) => {
   let k = -1;
   phases.forEach((p, i) => { if (p.start_s != null && p.start_s <= t + 1e-6 && (k < 0 || p.start_s >= phases[k].start_s)) k = i; });

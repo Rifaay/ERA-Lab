@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ptAt, enforceOrder, finishMotion, suggestPhases, isSwipeDown, hitPoint, hitShape, moveShape, phaseAt, blank, applySuggested, mergeTracked } from "./labels.js";
+import { ptAt, enforceOrder, finishMotion, suggestPhases, isSwipeDown, hitPoint, hitShape, moveShape, phaseAt, blank, applySuggested, mergeTracked, pathOf } from "./labels.js";
 
 test("a point between two marks is drawn on the line between them, faded", () => {
   const pts = { head: { 0: [0, 0, "m"], 10: [1, 1, "m"] } };
@@ -60,4 +60,13 @@ test("a new tracking run replaces tracked points and keeps marked ones", () => {
   const points = { wrist: { 0: [1, 1, "m"], 1: [2, 2, "t"], 2: [3, 3, "i"] } };
   mergeTracked(points, { wrist: { 0: [9, 9, "t"], 1: [4, 4, "t"] }, head: { 0: [5, 5, "t"] } });
   assert.deepEqual(points, { wrist: { 0: [1, 1, "m"], 1: [4, 4, "t"] }, head: { 0: [5, 5, "t"] } });
+});
+
+test("a point's path follows its marks and breaks at a long hole", () => {
+  const points = { wrist: { 0: [0.1, 0.1, "m"], 2: [0.3, 0.3, "m"], 30: [0.5, 0.5, "m"] } };
+  const runs = pathOf(points, "wrist", 30);
+  assert.equal(runs.length, 2);
+  assert.equal(runs[0].length, 3);
+  assert.deepEqual(runs[1], [[0.5, 0.5]]);
+  assert.deepEqual(pathOf(points, "head", 30), []);
 });

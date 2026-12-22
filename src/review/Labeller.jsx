@@ -6,7 +6,7 @@ import { getClip, updateClip, putClip } from "../clipStore";
 import { getAthletes, getSessions, getReviews, saveReview, getRange, uid } from "../storage";
 import { reviewFromLabels, mergeReview } from "../review";
 import { FAULTS, arrowChoices } from "../clips";
-import { PHASES, POINTS, BONES, blank, ptAt, phaseAt, enforceOrder, applySuggested, mergeTracked, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape } from "./labels";
+import { PHASES, POINTS, BONES, blank, ptAt, pathOf, phaseAt, enforceOrder, applySuggested, mergeTracked, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape } from "./labels";
 import { adjust, timing, getStart, setStart, STARTS, notice } from "./learn";
 import { blendCorrection } from "./markers";
 import { readMotion, followMarks } from "./reading";
@@ -98,6 +98,8 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const [tool, setTool] = useState("line");
   const [color, setColor] = useState(COLORS[0]);
   const [selPt, setSelPt] = useState(0);
+  const [path, setPath] = useState(false); // draw where the chosen point travelled
+  const trail = useRef(null); // that point's key; a ref, as playing redraws without React
   const [selPhase, setSelPhase] = useState(0);
   const [sheet, setSheet] = useState(false);
   const [picking, setPicking] = useState(false); // the "Compare with…" sheet
@@ -192,6 +194,12 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       const q = ptAt(x.points, p.k, f, gap()); if (q) P[p.k] = q;
     }
     c.lineCap = "round";
+    if (trail.current) {
+      c.strokeStyle = POINTS.find((p) => p.k === trail.current).c; c.lineWidth = 2 * s;
+      for (const run of pathOf(x.points, trail.current, Math.round((vid.current.duration || 0) * fps.current), gap())) {
+        c.beginPath(); run.forEach(([px, py], i) => (i ? c.lineTo(px * w, py * h) : c.moveTo(px * w, py * h))); c.stroke();
+      }
+    }
     c.strokeStyle = "rgba(100,150,255,.9)"; c.lineWidth = 2.5 * s;
     for (const [a, b] of BONES) if (P[a] && P[b]) { c.beginPath(); c.moveTo(P[a][0] * w, P[a][1] * h); c.lineTo(P[b][0] * w, P[b][1] * h); c.stroke(); }
     for (const p of POINTS) {
@@ -229,6 +237,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     const a = P.draw_elbow && P.draw_wrist && P.draw_hand ? angleOf(P.draw_elbow, P.draw_wrist, P.draw_hand, (vid.current.videoWidth || 16) / (vid.current.videoHeight || 9)) : null;
     if (wristLbl.current) { wristLbl.current.hidden = a == null; if (a != null) wristLbl.current.textContent = fill(l.wrist, { a: a.toFixed(0) }); }
   };
+  const showPath = (on, i) => { setPath(on); trail.current = on ? POINTS[i].k : null; paint(); };
   const tick = () => {
     const v = vid.current, x = L.current;
     if (!v || !x) return;
@@ -619,8 +628,9 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
               </>}
               {tray === "points" && <>
                 <label className="lb-pick"><span>{l.nextPoint}</span>
-                  <select className="lb-next" value={selPt} onChange={(e) => setSelPt(+e.target.value)}>{POINTS.map((p, i) => <option key={p.k} value={i}>{l.pts[p.k]}{x?.points[p.k]?.[f] ? " ●" : ""}</option>)}</select>
+                  <select className="lb-next" value={selPt} onChange={(e) => { setSelPt(+e.target.value); showPath(path, +e.target.value); }}>{POINTS.map((p, i) => <option key={p.k} value={i}>{l.pts[p.k]}{x?.points[p.k]?.[f] ? " ●" : ""}</option>)}</select>
                 </label>
+                <button className={`lb-b ${path ? "y" : ""}`} aria-pressed={path} onClick={() => showPath(!path, selPt)} disabled={!ready}>{l.path}</button>
                 <button className="lb-b" onClick={followPoints} disabled={!ready}>{l.follow}</button>
                 <button className="lb-b" onClick={aiTrack} disabled={!ready}>{l.ai}</button>
                 <p className="lb-hint">{l.gestures}</p>
