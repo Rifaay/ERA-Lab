@@ -27,7 +27,7 @@ export const describe = (el) => {
     path.unshift([n.tagName.toLowerCase(), ...String(n.getAttribute("class") || "").split(/\s+/).filter((c) => /^[a-z][a-z0-9-]*$/i.test(c)).slice(0, 2)].join("."));
   }
   const text = String(el?.textContent || "").trim();
-  return (words.has(text.toLowerCase()) ? `"${text}" ` : "") + path.join(" > ");
+  return (text && words.has(text.toLowerCase()) ? `"${text}" ` : "") + path.join(" > ");
 };
 
 export const screenName = () => {
