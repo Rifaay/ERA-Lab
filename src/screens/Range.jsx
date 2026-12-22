@@ -398,7 +398,7 @@ export default function Range({ tr, lang, selectedId }) {
             <h3>{!shown ? r.lastArrow : pick != null ? fill(r.pickedArrow, { n: shown.arrow }) : `${r.lastArrow} (A${shown.arrow})`}</h3>
             <div className="flex flex-col gap-4">
               <Group label={r.feel}><Scale n={5} value={shown?.feel ?? null} onChange={(v) => shown && change((s) => { s.ends[view].arrows[shownIndex].feel = v; })} /></Group>
-              <Field label={r.arrowNote}><Input value={shown?.notes ?? ""} disabled={!shown} placeholder={r.arrowNotePh} onChange={(ev) => change((s) => { s.ends[view].arrows[shownIndex].notes = ev.target.value; })} />{!shown && <span className="text-xs font-normal text-muted-foreground">{r.arrowNoteFirst}</span>}</Field>
+              {(shown || !bale) && <Field label={r.arrowNote}><Input value={shown?.notes ?? ""} disabled={!shown} placeholder={r.arrowNotePh} onChange={(ev) => change((s) => { s.ends[view].arrows[shownIndex].notes = ev.target.value; })} />{!shown && <span className="text-xs font-normal text-muted-foreground">{r.arrowNoteFirst}</span>}</Field>}
             </div>
             <h3 className="rg-endhead">{r.thisEnd}</h3>
             <div className="flex flex-col gap-4">
