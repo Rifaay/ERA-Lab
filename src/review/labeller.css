@@ -103,3 +103,10 @@ select.lb-b { color: #fff; }
   .lb-hd:has(.lb-link) .lb-title { order: 1; flex-basis: 100%; padding-bottom: 6px; }
   .lb-hd .lb-title:empty { display: none; }
   .lb-hd .lb-cmp { margin-inline-start: auto; } }
+.lb-voice { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.lb-voice > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; }
+.lb-voice audio { flex: 1; min-width: 200px; height: 44px; }
+/* the notes panel is white: the dark-tray colours are unreadable there */
+.lb-notes .lb-b { background: #fff; border: 1.5px solid #767676; color: #000 !important; }
+.lb-notes .lb-b.y { background: #ffff00; }
+.lb-notes .lb-seen, .lb-notes .lb-hint { color: #444; }

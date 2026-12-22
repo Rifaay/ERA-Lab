@@ -17,6 +17,7 @@ import { isoDay } from "../stats";
 import Icon from "../icons";
 import "./labeller.css";
 import ComparePick from "./ComparePick";
+import VoiceNotes from "./VoiceNotes";
 
 const COLORS = ["#ffff00", "#ff3b30", "#00e0c6", "#ffffff"];
 const ic = (d) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
@@ -575,6 +576,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       <label className="lb-field">{fill(l.noteTo, { name: athlete?.name?.split(" ")[0] || l.archer })}
         <textarea rows={3} value={x.notes} placeholder={l.notesPh} onChange={(e) => set("notes", e.target.value)} />
       </label>
+      <VoiceNotes tr={tr} clipId={clipId} athleteId={athleteId} />
       <label className="lb-field">{l.arrowLink}
         <select value={shot ? keyOf(shot) : ""} onChange={(e) => { const a = choices.find((c) => keyOf(c) === e.target.value); if (a) x.shot = { session_id: a.session_id, end: a.end, arrow: a.arrow, score: a.score }; else delete x.shot; edited(); }}>
           <option value="">{l.noArrow}</option>

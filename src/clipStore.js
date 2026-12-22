@@ -25,11 +25,20 @@ export const hasClipStore = () => typeof indexedDB !== "undefined";
 export const putClip = (clip) => run("readwrite", (s) => s.put(clip));
 export const getClip = (id) => run("readonly", (s) => s.get(id));
 // Snapshots (a frame with the coach's drawings) live here too, marked kind "snap": { id, kind, athleteId, clipId, blob,
-// takenAt, inReport }. The clip library lists only clips.
+// takenAt, inReport }, and the coach's voice notes, kind "voice". The clip library lists only clips.
 const all = () => run("readonly", (s) => s.getAll());
-export const listClips = async () => (await all()).filter((c) => c.kind !== "snap");
+export const listClips = async () => (await all()).filter((c) => !c.kind);
 export const listSnaps = async (athleteId) => (await all()).filter((c) => c.kind === "snap" && (!athleteId || c.athleteId === athleteId));
-export const deleteClip = (id) => run("readwrite", (s) => s.delete(id));
+export const listVoice = async (clipId) => (await all()).filter((c) => c.kind === "voice" && c.clipId === clipId).sort((a, b) => a.takenAt - b.takenAt);
+// A clip's voice notes go with it; its snapshots stay, for the archer's report.
+export const deleteClip = async (id) => {
+  for (const n of await listVoice(id)) await run("readwrite", (s) => s.delete(n.id));
+  await run("readwrite", (s) => s.delete(id));
+};
+// A clip given to an archer takes its snapshots and voice notes along.
+export const assignExtras = async (clipId, athleteId) => {
+  for (const c of await all()) if (c.kind && c.clipId === clipId) await putClip({ ...c, athleteId });
+};
 export const updateClip = async (id, change) => { const c = await getClip(id); if (c) await putClip({ ...c, ...change }); };
 
 // Deleting an archer deletes their video too.

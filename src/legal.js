@@ -1,6 +1,6 @@
 // Privacy policy, terms of use and cookie policy, in both languages. Written from what the code does (see
 // "PRIVACY - data map.md" in the Coaching Service folder); update both together when the app starts keeping something new.
-export const UPDATED = "2026-12-19";
+export const UPDATED = "2026-12-23";
 
 export const legal = {
   en: {
@@ -13,7 +13,7 @@ export const legal = {
       ]},
       { h: "What is kept", p: [
         "Archer profiles (name, birth date, gender, discipline, stage, coach notes), training sessions with arrow scores and positions, assessments, plans, goals, check-ins, attendance (who came to practice and when) and short video review records (clip name, verdict, faults, hold time).",
-        "Video files are never uploaded by ERA Lab. Clips filmed in ERA Lab are kept whole in the browser's storage on the coach's device until the coach saves or shares them; other footage stays in the coach's own folders. Deleting an archer deletes their clips on that device.",
+        "Video files are never uploaded by ERA Lab. Clips filmed in ERA Lab are kept whole in the browser's storage on the coach's device until the coach saves or shares them; other footage stays in the coach's own folders. Deleting an archer deletes their clips on that device. Voice notes the coach records on a clip are kept the same way: on that device only, never uploaded and not in the backup.",
       ]},
       { h: "Where it is kept", p: [
         "On the coach's device, in the browser's own storage. Athlete records never leave the device unless the coach downloads a backup file or turns on the cloud copy.",
@@ -56,7 +56,7 @@ export const legal = {
       ]},
       { h: "ما الذي يُحفظ", p: [
         "ملفات الرماة (الاسم، تاريخ الميلاد، الجنس، التخصص، المرحلة، ملاحظات المدرب)، وجلسات التدريب بنتائج الأسهم ومواضعها، والتقييمات والخطط والأهداف والمتابعات، وسجل الحضور (من حضر التدريب ومتى)، وسجلات مختصرة لمراجعة الفيديو (اسم المقطع، الحكم، الأخطاء، زمن الثبات).",
-        "لا يرفع ERA Lab ملفات الفيديو أبداً. المقاطع المصوّرة في ERA Lab تُحفظ كاملة في تخزين المتصفح على جهاز المدرب حتى يحفظها أو يشاركها؛ وباقي اللقطات تبقى في مجلدات المدرب. حذف الرامي يحذف مقاطعه من ذلك الجهاز.",
+        "لا يرفع ERA Lab ملفات الفيديو أبداً. المقاطع المصوّرة في ERA Lab تُحفظ كاملة في تخزين المتصفح على جهاز المدرب حتى يحفظها أو يشاركها؛ وباقي اللقطات تبقى في مجلدات المدرب. حذف الرامي يحذف مقاطعه من ذلك الجهاز. والملاحظات الصوتية التي يسجلها المدرب على مقطع تُحفظ بالطريقة نفسها: على ذلك الجهاز فقط، ولا تُرفع ولا تدخل في النسخة الاحتياطية.",
       ]},
       { h: "أين تُحفظ", p: [
         "على جهاز المدرب، في مساحة التخزين الخاصة بالمتصفح. لا تخرج سجلات الرماة من الجهاز إلا إذا نزّل المدرب نسخة احتياطية أو فعّل النسخة السحابية.",
