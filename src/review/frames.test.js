@@ -36,3 +36,12 @@ test("a browser that never calls back while paused gets the frames as asked", as
   const got = await read(phoneVideo([0, 0.033, 0.067, 0.1, 0.133], false), 5);
   assert.deepEqual(got, [0, 1, 2, 3, 4]);
 });
+
+test("a clip whose file can't be decoded is still read by seeking", async () => {
+  globalThis.VideoDecoder = function () {};
+  globalThis.createImageBitmap = async () => ({ close() {} });
+  const got = [];
+  for await (const { f } of frames(phoneVideo([0, 0.1, 0.2, 0.3]), 10, 0, 4, {}, new Blob(["not a video"]))) got.push(f);
+  delete globalThis.VideoDecoder;
+  assert.deepEqual(got, [0, 1, 2, 3]);
+});

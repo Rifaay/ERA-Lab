@@ -1,11 +1,50 @@
-// Exact frames from a <video>: seek to the middle of each frame and copy it. The next seek starts while the caller is
+// Exact frames of a clip. With the clip's file, they are decoded one after another (several times faster than seeking);
+// without it, or where that fails (an old browser, a file the decoder can't read, no signal to fetch the decoder), each
+// frame is sought and copied from the <video>, carrying on after the last frame already given.
+export const frameOfTime = (mediaTime, fps) => Math.round(mediaTime * fps);
+
+export async function* frames(vid, fps, from, to, ctl = {}, blob) {
+  let last = from - 1;
+  if (blob && typeof VideoDecoder === "function") {
+    try {
+      for await (const x of decoded(blob, fps, from, to, ctl)) { last = x.f; yield x; }
+      if (ctl.stopped || last >= to - 2) return; // the last frame or two of the estimated length may not exist
+    } catch (e) {
+      if (e?.name !== "TypeError") import("../errors.js").then((m) => m.recordError(e, "decode")).catch(() => {}); // TypeError: the decoder's file didn't load
+    }
+  }
+  if (last + 1 < to) yield* sought(vid, fps, last + 1, to, ctl);
+}
+
+// Frames straight from the file, numbered by their own time as the screen numbers them.
+async function* decoded(blob, fps, from, to, ctl) {
+  const { Input, BlobSource, VideoSampleSink, ALL_FORMATS } = await import("mediabunny");
+  const input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
+  try {
+    const track = await input.getPrimaryVideoTrack();
+    if (!track || !(await track.canDecode())) throw new Error("This clip's video can't be decoded here");
+    const t0 = await track.getFirstTimestamp();
+    let cv = null, cx = null, last = from - 1;
+    for await (const s of new VideoSampleSink(track).samples(t0 + from / fps)) {
+      const f = frameOfTime(s.timestamp - t0, fps);
+      try {
+        if (ctl.stopped || f >= to) return;
+        if (f <= last) continue;
+        if (!cv) { cv = new OffscreenCanvas(s.displayWidth, s.displayHeight); cx = cv.getContext("2d"); }
+        s.draw(cx, 0, 0, cv.width, cv.height); // draw, not the raw frame: it applies the phone's rotation
+      } finally { s.close(); }
+      last = f;
+      yield { f, bmp: cv.transferToImageBitmap() };
+    }
+  } finally { input.dispose(); }
+}
+
+// Seek to the middle of each frame and copy it. The next seek starts while the caller is
 // still working on this frame, so reading and tracking overlap. ctl.stopped ends it early.
 // A phone records with a frame rate that varies, so a seek can land on the frame before or after the one asked for.
 // Where the browser says which frame it showed (requestVideoFrameCallback), each frame is numbered by its own time,
 // the way the Labeller numbers what is on screen, and a frame shown twice is read once.
-export const frameOfTime = (mediaTime, fps) => Math.round(mediaTime * fps);
-
-export async function* frames(vid, fps, from, to, ctl = {}) {
+async function* sought(vid, fps, from, to, ctl) {
   let told = "requestVideoFrameCallback" in vid, heard = false, quiet = 0, shownLast = -1; // told: the browser can say which frame it showed
   const seek = (f) => new Promise((r) => {
     let shown = null, seeked = false, wait = 0;

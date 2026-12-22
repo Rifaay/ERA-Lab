@@ -504,14 +504,14 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     if (!keys.length) { say(l.placeFirst); return; }
     const ctl = {};
     setBusy("track"); stopRun.current = () => { ctl.stopped = true; };
-    await followMarks({ vid: vid.current, fps: fps.current, points: x.points, keys, f0, ctl, onProgress: (d, t) => { tick(); setMsg(fill(l.tracking, { d, t })); } });
+    await followMarks({ vid: vid.current, blob: clip.blob, fps: fps.current, points: x.points, keys, f0, ctl, onProgress: (d, t) => { tick(); setMsg(fill(l.tracking, { d, t })); } });
     stopRun.current = null; setBusy(null); edited(); say(l.followed);
   };
   const aiTrack = async () => {
     const v = vid.current, L0 = L.current, n = Math.round(v.duration * fps.current);
     try { localStorage.setItem("racm_ai_engine", engine); } catch { /* storage full */ }
     v.pause(); setBusy("ai"); setMsg(l.aiStarting);
-    const run = trackPose({ vid: v, fps: fps.current, frames: n, engine, onReady: () => setMsg(l.aiRunning), onProgress: (d, t) => setMsg(fill(l.tracking, { d, t })) });
+    const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, engine, onReady: () => setMsg(l.aiRunning), onProgress: (d, t) => setMsg(fill(l.tracking, { d, t })) });
     stopRun.current = run.stop;
     try {
       const out = await run.done;
