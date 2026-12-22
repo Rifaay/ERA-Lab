@@ -10,7 +10,9 @@ export async function* frames(vid, fps, from, to, ctl = {}, blob) {
       for await (const x of decoded(blob, fps, from, to, ctl)) { last = x.f; yield x; }
       if (ctl.stopped || last >= to - 2) return; // the last frame or two of the estimated length may not exist
     } catch (e) {
-      if (e?.name !== "TypeError") import("../errors.js").then((m) => m.recordError(e, "decode")).catch(() => {}); // TypeError: the decoder's file didn't load
+      // Before the first frame, this file or browser just can't be decoded here, which seeking covers: nothing to report.
+      // Failing part way is a fault worth knowing about.
+      if (last >= from) import("../errors.js").then((m) => m.recordError(e, "decode")).catch(() => {});
     }
   }
   if (last + 1 < to) yield* sought(vid, fps, last + 1, to, ctl);
