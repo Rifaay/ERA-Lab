@@ -546,10 +546,10 @@ followers: {
       gone: "This phone stopped the notifications. Turn them on again.",
       unsupported: "This browser can't show notifications from ERA Lab.",
       homeScreen: "On iPhone, add ERA Lab to the Home Screen first (Share → Add to Home Screen), open it from there and turn notifications on in Settings.",
-      kinds: { joined: "An archer joined", started: "An archer started shooting", finished: "An archer finished a session", plan: "New season plan", reminder: "Training reminder" },
+      kinds: { joined: "An archer joined", started: "An archer started shooting", finished: "An archer finished a session", plan: "New season plan", reminder: "Training reminder", checkin: "An archer checked in", answer: "Attendance answered" },
       about: {
         joined: "When an archer uses your invite", started: "As a linked archer starts a session on their phone", finished: "With their score and arrow count",
-        plan: "When your coach sends you a plan", reminder: "At 7:00 on days your coach planned training",
+        plan: "When your coach sends you a plan", checkin: "A linked archer says they are at practice", answer: "When your coach confirms your check-in or not", reminder: "At 7:00 on days your coach planned training",
       },
     },
     archerPlan: {
@@ -600,6 +600,12 @@ followers: {
         line: "Press and drag on the video.", arrow: "Press and drag; the arrow points where you lift.", circle: "Press the centre and drag out.",
         angle: "Tap one end, then the corner, then the other end. The angle shows at the corner.", pen: "Draw freely on the video.",
       },
+    },
+    att: {
+      title: "Attendance", today: "{n} of {total} here today", none: "No one marked yet", date: "Date", mark: "Mark here", again: "Add another", remove: "Remove", time: "Arrival time", dup: "Already marked within the hour.", byArcher: "Checked in by the archer", empty: "Add an archer first.",
+      waiting: "Check-ins to approve", says: "{name} checked in: {when}", approve: "Approve", reject: "Reject", failed: "That did not go through. Try again.",
+      here: "I'm here", sent: "Waiting for your coach", queued: "Saved. It is sent when you are online.", done: "Sent at {time}", refused: "Your last check-in was not accepted. Check this phone's clock and tell your coach.",
+      month: "Attendance this month", days: "Days: {n}",
     },
     claims: { title: "Waiting to join", who: "{email} used the link for {name}. Is this {name}?", yes: "Yes, link them", no: "No, reject", note: "Only approve people you know. Rejecting frees the link for the right person." },
     people: {
@@ -1241,10 +1247,10 @@ followers: {
       gone: "أوقف هذا الهاتف الإشعارات. فعّلها مرة أخرى.",
       unsupported: "هذا المتصفح لا يعرض إشعارات ERA Lab.",
       homeScreen: "على الآيفون، أضف ERA Lab إلى الشاشة الرئيسية أولًا (مشاركة ← إضافة إلى الشاشة الرئيسية)، وافتحه من هناك وفعّل الإشعارات من الإعدادات.",
-      kinds: { joined: "انضمام رامٍ", started: "بدء رامٍ الرمي", finished: "انتهاء جلسة رامٍ", plan: "خطة موسم جديدة", reminder: "تذكير بالتدريب" },
+      kinds: { joined: "انضمام رامٍ", started: "بدء رامٍ الرمي", finished: "انتهاء جلسة رامٍ", plan: "خطة موسم جديدة", reminder: "تذكير بالتدريب", checkin: "تسجيل حضور رامٍ", answer: "الرد على الحضور" },
       about: {
         joined: "عندما يستخدم رامٍ دعوتك", started: "عندما يبدأ رامٍ مرتبط جلسة على هاتفه", finished: "مع نتيجته وعدد أسهمه",
-        plan: "عندما يرسل لك مدربك خطة", reminder: "الساعة 7:00 في الأيام التي خطط فيها مدربك تدريبًا",
+        plan: "عندما يرسل لك مدربك خطة", checkin: "عندما يقول رامٍ مرتبط إنه في التدريب", answer: "عندما يؤكد مدربك حضورك أو لا", reminder: "الساعة 7:00 في الأيام التي خطط فيها مدربك تدريبًا",
       },
     },
     archerPlan: {
@@ -1295,6 +1301,12 @@ followers: {
         line: "اضغط واسحب على الفيديو.", arrow: "اضغط واسحب؛ يشير السهم إلى حيث ترفع إصبعك.", circle: "اضغط على المركز واسحب للخارج.",
         angle: "اضغط على طرف، ثم على الزاوية، ثم على الطرف الآخر. تظهر الزاوية عند رأسها.", pen: "ارسم بحرية على الفيديو.",
       },
+    },
+    att: {
+      title: "الحضور", today: "حضر {n} من {total} اليوم", none: "لم يُسجَّل أحد بعد", date: "التاريخ", mark: "سجّل حضوره", again: "أضف مرة أخرى", remove: "حذف", time: "وقت الوصول", dup: "مسجَّل بالفعل خلال هذه الساعة.", byArcher: "سجّله الرامي", empty: "أضف رامياً أولاً.",
+      waiting: "حضور بانتظار موافقتك", says: "{name} سجّل حضوره: {when}", approve: "موافقة", reject: "رفض", failed: "لم يتم ذلك. حاول من جديد.",
+      here: "أنا هنا", sent: "بانتظار مدربك", queued: "حُفظ. يُرسل عند اتصالك بالإنترنت.", done: "أُرسل الساعة {time}", refused: "لم يُقبل آخر تسجيل حضور. تأكد من ساعة هاتفك وأخبر مدربك.",
+      month: "الحضور هذا الشهر", days: "الأيام: {n}",
     },
     claims: { title: "بانتظار الانضمام", who: "استخدم {email} الرابط الخاص بـ {name}. هل هو {name}؟", yes: "نعم، اربطه", no: "لا، ارفض", note: "وافق على من تعرفهم فقط. الرفض يُعيد الرابط للشخص الصحيح." },
     people: {

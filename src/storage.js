@@ -13,6 +13,7 @@ const KEY = {
   exercises:     "racm_exercises",
   goalTemplates: "racm_goal_templates",
   settings:      "racm_settings",
+  attendance:    "racm_attendance",
   reviews:       "racm_reviews", // one short record per reviewed clip; the full labels stay next to the clip on disk
   range:         "racm_range", // {live: the session being shot, setups: {athleteId: last setup}}
 };
@@ -87,7 +88,7 @@ export const deleteAthlete = (id) => {
   exportBackup();
   const goalIds = new Set(getGoals().filter((g) => g.athleteId === id).map((g) => g.id));
   const theirs = (x) => x.athleteId === id || goalIds.has(x.goalId);
-  for (const k of ["sessions", "assessments", "goals", "progressLogs", "checkIns", "reviews"]) {
+  for (const k of ["sessions", "assessments", "goals", "progressLogs", "checkIns", "reviews", "attendance"]) {
     store(KEY[k], load(KEY[k], "[]").filter((x) => !theirs(x)));
   }
   // A plan made for this archer alone (named after them) goes; a plan others follow stays, without them.
@@ -103,6 +104,11 @@ export const deleteAthlete = (id) => {
 // ── Range (live session and each athlete's last setup) ─────────────────────
 export const getRange  = () => load(KEY.range, "{}");
 export const saveRange = (r) => store(KEY.range, r);
+
+// ── Attendance (rules in attendance.js) ──────────────────────────────────
+export const getAttendance = () => load(KEY.attendance, "[]");
+export const saveArrival = (a) => upsert(KEY.attendance, a);
+export const deleteArrival = (id) => store(KEY.attendance, getAttendance().filter((a) => a.id !== id));
 
 // ── Video reviews ─────────────────────────────────────────────────────────
 // An athlete's bare-shaft tests, newest first.

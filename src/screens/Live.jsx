@@ -1,7 +1,8 @@
 import { points } from "../match";
 import { MatchResult } from "../MatchViews";
 import FaceRings from "../FaceRings";
-import { placeAt, shotCount, shotIn } from "../range";
+import { placeAt, rings, RING_FILL, shotCount, shotIn } from "../range";
+import { dispersion } from "../overview";
 import { TuningVerdict } from "../TuningViews";
 import { useEffect, useRef, useState } from "react";
 import { getAthletes, getSessions, deleteSession } from "../storage";
@@ -47,6 +48,32 @@ function Face({ s: all }) {
       {ends.flatMap((e, k) => e.arrows.filter((a) => a.x != null).map((a) => (
         <circle key={`${k}-${a.arrow}`} className={k === last ? "live-new" : undefined} cx={a.x * 100} cy={-a.y * 100} r={k === last ? 5 : 3.2} {...(a.kind === "bare" ? BARE_DOT : { fill: k === last ? "#00e0c6" : "#fff", fillOpacity: k === last ? 1 : 0.55, stroke: "#000", strokeWidth: k === last ? 1.4 : 0.7 })} />
       )))}
+    </svg>
+  );
+}
+
+// The card's small target, kept plain: the last 3 ends and the oval around their group, which glides as arrows come in.
+function MiniFace({ s: all }) {
+  const place = placeAt(all), ends = place.ends.filter((e) => e.arrows.length).slice(-3);
+  const s = { ...place, ends }, { arrows, groups } = dispersion(s), last = ends.at(-1)?.end;
+  if (!arrows.length) return null; // scores typed on the pad have no place on a target
+  // Zoomed to the widest arrow, in steps so the face does not creep with every shot.
+  const reach = Math.max(...arrows.map((a) => Math.hypot(a.x, a.y))) * 100 + 8, zoom = 108 / ([45, 65, 85].find((h) => h >= reach) ?? 108);
+  const n = rings(s.context.face);
+  return (
+    <svg className="mini-face size-[clamp(72px,calc(100vw-290px),96px)]" viewBox="-108 -108 216 216" dir="ltr" aria-hidden="true">
+      <g className="mini-zoom" style={{ transform: `scale(${zoom})` }}>
+        {Array.from({ length: n }, (_, i) => <circle key={i} r={(100 * (n - i)) / n} fill={RING_FILL[10 - n + i]} />)}
+        {groups.map((g) => g.sdX != null && (
+          <g key={g.kind || "all"} className={`mini-group ${g.kind || ""}`} style={{ transform: `translate(${g.cx * 100}px, ${-g.cy * 100}px) scale(${Math.max(g.sdX * 200, 7)}, ${Math.max(g.sdY * 200, 7)})` }}>
+            <circle r="1" /><circle r="1" />
+          </g>
+        ))}
+        {arrows.map((a, i) => (
+          <circle key={`${a.end}-${a.arrow}`} className="mini-dot" cx={a.x * 100} cy={-a.y * 100} r={(a.end === last ? 5.5 : 4) / zoom} style={{ animationDelay: `${(i % 12) * 35}ms` }}
+            {...(a.kind === "bare" ? BARE_DOT : { fill: "#111", stroke: "#fff", strokeWidth: 1.6 / zoom, opacity: a.end === last ? 1 : 0.55 })} />
+        ))}
+      </g>
     </svg>
   );
 }
@@ -107,15 +134,21 @@ export default function LiveBoard({ tr, lang, onCopied, onPlot }) {
     return (
       <Button key={s.session_id} variant="outline" className={`h-auto w-full flex-col items-start gap-1.5 whitespace-normal rounded-xl p-4 text-start ${done ? "opacity-75" : ""} ${s.session_id === open ? "!border-primary bg-accent" : ""}`} onPress={() => setOpen(s.session_id)} aria-label={`${athlete.name}: ${sum.total} / ${sum.outOf}`}>
         <span className="flex w-full items-center gap-2"><b className="min-w-0 flex-1 truncate text-lg">{athlete.name}</b>{!done && <span className="live-dot" />}</span>
-        <Figure className="text-4xl leading-none"><CountUp value={sum.total} /><small className="text-xl font-semibold text-muted-foreground"> / {sum.outOf}</small></Figure>
-        <span className="text-xs text-muted-foreground">{done ? l.finishedAt.replace("{t}", new Date(s.end_ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) : `${l.end.replace("{n}", cur.end)}${cur.warmup ? ` · ${tr.range.warm}` : ""} · ${ago(updated, l)}`}</span>
-        {s.tuning && <span className="tn-tag">{tr.tuning.title}</span>}
-        {s.match && <span className="tn-tag">{tr.match.match} {points(s).me}–{points(s).them}</span>}
-        {!done && <EndStrip scores={cur.arrows.map((a) => a.score)} />}
+        <span className="flex w-full items-center gap-3">
+          <span className="mini-text flex min-w-0 flex-1 flex-col items-start gap-1.5">
+            <Figure className="text-4xl leading-none"><CountUp value={sum.total} /><small className="text-xl font-semibold text-muted-foreground"> / {sum.outOf}</small></Figure>
+            <span className="text-xs text-muted-foreground">{done ? l.finishedAt.replace("{t}", new Date(s.end_ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) : `${l.end.replace("{n}", cur.end)}${cur.warmup ? ` · ${tr.range.warm}` : ""} · ${ago(updated, l)}`}</span>
+            {s.tuning && <span className="tn-tag">{tr.tuning.title}</span>}
+            {s.match && <span className="tn-tag">{tr.match.match} {points(s).me}–{points(s).them}</span>}
+          </span>
+          {!done && <MiniFace s={s} />}
+        </span>
+        {/* one row under the score and target: a place for each arrow of the end, so cells keep their size as they land */}
+        {!done && <span className="mini-row w-full" style={{ "--n": Math.min(12, Math.max(s.context.arrows_per_end, cur.arrows.length)) }}><EndStrip scores={cur.arrows.map((a) => a.score)} /></span>}
       </Button>
     );
   };
-  const grid = (list) => <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>{list.map(mini)}</div>;
+  const grid = (list) => <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))" }}>{list.map(mini)}</div>;
   const board = (
     <div className="screen">
       <div className="flex flex-col gap-6 !max-w-[1280px]">

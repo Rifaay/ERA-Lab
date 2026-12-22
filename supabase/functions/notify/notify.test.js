@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { encrypt, vapidHeader, newVapidKeys, b64u, unb64u, send } from "./webpush.js";
-import { message, dueReminders, localNow } from "./messages.js";
+import { message, dueReminders, localNow, isOn } from "./messages.js";
 
 const S = crypto.subtle, te = new TextEncoder();
 const hkdf = async (salt, ikm, info, n) => new Uint8Array(await S.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, await S.importKey("raw", ikm, "HKDF", false, ["deriveBits"]), n * 8));
@@ -51,6 +51,14 @@ test("messages read naturally in both languages", () => {
   assert.equal(message("joined", { name: "سام" }, "ar").body, "انضم سام عبر دعوتك");
   assert.equal(message("started", {}).title, "– is shooting", "no name: a dash, never 'undefined'");
   assert.equal(message("plan", { year: 2027 }, "xx").title, "New season plan", "unknown language falls back to English");
+});
+
+test("check-in notifications show the reader's clock, and are on unless switched off", () => {
+  const args = { name: "Sam", at: "2027-03-10T05:00:00Z", ok: true };
+  assert.equal(message("checkin", args, "en", "Africa/Cairo").body, "Checked in at 07:00. Approve it in ERA Lab");
+  assert.equal(message("answer", args, "en", "Not/AZone").body, "Your coach confirmed your 05:00 check-in");
+  assert.equal(message("answer", { ...args, ok: false }).title, "Attendance not confirmed");
+  assert.deepEqual([isOn({}, "checkin"), isOn({ checkin: false }, "checkin"), isOn({}, "answer"), isOn({}, "joined")], [true, false, true, false]);
 });
 
 test("a training reminder goes at 07:00 on the archer's phone, only on a planned day", () => {

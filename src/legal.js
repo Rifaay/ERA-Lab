@@ -12,7 +12,7 @@ export const legal = {
         "Questions about your data go to the coach who uses ERA Lab with you, or to Ahmed Rifaay through github.com/Rifaay.",
       ]},
       { h: "What is kept", p: [
-        "Archer profiles (name, birth date, gender, discipline, stage, coach notes), training sessions with arrow scores and positions, assessments, plans, goals, check-ins and short video review records (clip name, verdict, faults, hold time).",
+        "Archer profiles (name, birth date, gender, discipline, stage, coach notes), training sessions with arrow scores and positions, assessments, plans, goals, check-ins, attendance (who came to practice and when) and short video review records (clip name, verdict, faults, hold time).",
         "Video files are never uploaded by ERA Lab. Clips filmed in ERA Lab are kept whole in the browser's storage on the coach's device until the coach saves or shares them; other footage stays in the coach's own folders. Deleting an archer deletes their clips on that device.",
       ]},
       { h: "Where it is kept", p: [
@@ -55,7 +55,7 @@ export const legal = {
         "للاستفسار عن بياناتك تواصل مع المدرب الذي يستخدم ERA Lab معك، أو مع أحمد رفاعي عبر github.com/Rifaay.",
       ]},
       { h: "ما الذي يُحفظ", p: [
-        "ملفات الرماة (الاسم، تاريخ الميلاد، الجنس، التخصص، المرحلة، ملاحظات المدرب)، وجلسات التدريب بنتائج الأسهم ومواضعها، والتقييمات والخطط والأهداف والمتابعات، وسجلات مختصرة لمراجعة الفيديو (اسم المقطع، الحكم، الأخطاء، زمن الثبات).",
+        "ملفات الرماة (الاسم، تاريخ الميلاد، الجنس، التخصص، المرحلة، ملاحظات المدرب)، وجلسات التدريب بنتائج الأسهم ومواضعها، والتقييمات والخطط والأهداف والمتابعات، وسجل الحضور (من حضر التدريب ومتى)، وسجلات مختصرة لمراجعة الفيديو (اسم المقطع، الحكم، الأخطاء، زمن الثبات).",
         "لا يرفع ERA Lab ملفات الفيديو أبداً. المقاطع المصوّرة في ERA Lab تُحفظ كاملة في تخزين المتصفح على جهاز المدرب حتى يحفظها أو يشاركها؛ وباقي اللقطات تبقى في مجلدات المدرب. حذف الرامي يحذف مقاطعه من ذلك الجهاز.",
       ]},
       { h: "أين تُحفظ", p: [
