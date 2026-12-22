@@ -17,4 +17,5 @@ test("a pointed element gives its path, and its text only if the app wrote it", 
   const box = el("DIV", "screen", "");
   assert.equal(describe(el("BUTTON", "btn-primary [x]:y", "Ali Hassan", box)), "div.screen > button.btn-primary");
   assert.equal(describe(el("SPAN", "", "Recurve with sight")), '"Recurve with sight" span');
+  assert.equal(describe(el("INPUT", "", "")), "input"); // the strings hold an empty one: it must not be quoted
 });
