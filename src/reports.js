@@ -1,6 +1,6 @@
 // Crashes and "report a problem" notes, sent to the maintainer (problem_reports, migrations/0023). No athlete data:
 // quoted text is cut from error messages, and a pointed-at element is described by its tags and the app's own words.
-// Reports wait on the device until there is a connection. Without a cloud project (the offline file) nothing is sent.
+// Reports wait on the device until there is a connection. Built without a cloud project, nothing is sent.
 /* global __APP_VERSION__ */
 import { configured, project } from "./sync.js";
 import { getUi, appRole } from "./ui.js";

@@ -5,6 +5,7 @@ import { configured } from "./sync.js";
 import { OPEN_EVENT } from "./reportEvent.js";
 
 const HOLD = 800, SLACK = 24; // milliseconds two fingers must rest, and how far they may drift (a pinch moves more)
+const OWN_TOUCH = ".rg-target, .lb-viewer, .lb-tl"; // the plotting target and the video labeller use two fingers themselves
 const T = {
   en: { pick: "Tap the thing that is wrong", skip: "No exact spot", note: "What happened?", ph: "What you expected, and what you saw. No names, please.", send: "Send", cancel: "Cancel", sent: "Thank you, the report will be sent." },
   ar: { pick: "المس الشيء الذي به المشكلة", skip: "لا يوجد مكان محدد", note: "ماذا حدث؟", ph: "ما الذي توقعته وما الذي رأيته. من فضلك دون أسماء.", send: "إرسال", cancel: "إلغاء", sent: "شكراً، سيُرسل البلاغ." },
@@ -25,7 +26,7 @@ export default function ProblemReport() {
     const cancel = () => clearTimeout(timer);
     const down = (e) => {
       cancel();
-      if (e.touches.length !== 2) return;
+      if (e.touches.length !== 2 || [...e.touches].some((x) => x.target.closest?.(OWN_TOUCH))) return;
       start = [...e.touches].map((x) => [x.clientX, x.clientY]);
       timer = setTimeout(() => { setSpot(null); setNote(""); setStep("pick"); }, HOLD);
     };

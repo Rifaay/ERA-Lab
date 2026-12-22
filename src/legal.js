@@ -23,7 +23,7 @@ export const legal = {
       { h: "Who else receives something", p: [
         "GitHub Pages hosts the app's code. It receives the visitor's internet address, as every website host does, and no archer data.",
         "Google Fonts provides the typefaces. It receives the device's internet address and which font is requested, and no archer data.",
-        "Supabase and Resend, only when the cloud copy is on, as described above.",
+        "Supabase and Resend when the cloud copy is on, as described above. Supabase also receives problem reports.",
         "Problem reports: when the app crashes, or when you send a report, ERA Lab sends its maker (stored on Supabase) the error, the screen, the spot you pointed at, the app version, the browser type and what you wrote. It adds no account name and no archer records, so please write no names in it.",
         "There is no advertising, no analytics and no selling or sharing of data with anyone else.",
       ]},
@@ -66,7 +66,7 @@ export const legal = {
       { h: "من يتلقى شيئاً آخر", p: [
         "تستضيف GitHub Pages شيفرة التطبيق، وتتلقى عنوان الإنترنت للزائر كأي استضافة، ولا تتلقى بيانات الرماة.",
         "توفر Google Fonts الخطوط، وتتلقى عنوان الإنترنت للجهاز والخط المطلوب، ولا تتلقى بيانات الرماة.",
-        "Supabase وResend فقط عند تفعيل النسخة السحابية كما سبق.",
+        "Supabase وResend عند تفعيل النسخة السحابية كما سبق. وتتلقى Supabase أيضاً بلاغات المشاكل.",
         "بلاغات المشاكل: عند تعطل التطبيق، أو عند إرسالك بلاغاً، يرسل ERA Lab إلى صانعه (ويُحفظ على Supabase) الخطأ والشاشة والمكان الذي أشرت إليه وإصدار التطبيق ونوع المتصفح وما كتبته. لا يضيف اسم الحساب ولا سجلات الرماة، فمن فضلك لا تكتب أسماء فيه.",
         "لا إعلانات ولا تحليلات، ولا بيع أو مشاركة للبيانات مع أي جهة أخرى.",
       ]},
