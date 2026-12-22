@@ -534,6 +534,18 @@ test("a coach can't write a waiting claim in someone else's name", async () => {
   await assert.rejects(as(A, "insert into invites (code, athlete_id, name, pending_by) values ('ABCDEFGH', 'a1', 'Sam', $1)", [R]), /row-level security/);
 });
 
+test("anyone can file a problem report, nobody can read or edit one, and the day is capped", async () => {
+  const add = "insert into problem_reports (kind, message) values ('feedback', 'x')";
+  for (const who of [null, A, R]) assert.equal((await as(who, add)).affectedRows, 1);
+  for (const sql of ["select * from problem_reports", "update problem_reports set message = 'y'", "delete from problem_reports",
+    "insert into problem_reports (kind, status) values ('crash', 'done')"]) {
+    await assert.rejects(as(null, sql), /permission denied/);
+    await assert.rejects(as(A, sql), /permission denied/);
+  }
+  await assert.rejects(as(null, "insert into problem_reports (kind) values ('other')"), /check constraint/);
+  await assert.rejects(as(null, "insert into problem_reports (kind) select 'crash' from generate_series(1, 501)"), /report limit/);
+});
+
 // ── Attendance (0022) ───────────────────────────────────────────────────────────────────────────────────
 const arrive = (at = "now()", { id = "c1", coach = A, athlete = "a1" } = {}) =>
   [`insert into arrivals (id, coach_id, athlete_id, at) values ('${id}', '${coach}', '${athlete}', ${at}) on conflict (archer_id, id) do nothing`];
