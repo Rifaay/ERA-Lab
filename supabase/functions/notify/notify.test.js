@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { encrypt, vapidHeader, newVapidKeys, b64u, unb64u, send } from "./webpush.js";
-import { message, dueReminders, localNow } from "./messages.js";
+import { message, dueReminders, localNow, isOn } from "./messages.js";
 
 const S = crypto.subtle, te = new TextEncoder();
 const hkdf = async (salt, ikm, info, n) => new Uint8Array(await S.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, await S.importKey("raw", ikm, "HKDF", false, ["deriveBits"]), n * 8));
@@ -53,12 +53,26 @@ test("messages read naturally in both languages", () => {
   assert.equal(message("plan", { year: 2027 }, "xx").title, "New season plan", "unknown language falls back to English");
 });
 
+test("check-in notifications show the reader's clock, and are on unless switched off", () => {
+  const args = { name: "Sam", at: "2027-03-10T05:00:00Z", ok: true };
+  assert.equal(message("checkin", args, "en", "Africa/Cairo").body, "Checked in at 07:00. Approve it in ERA Lab");
+  assert.equal(message("answer", args, "en", "Not/AZone").body, "Your coach confirmed your 05:00 check-in");
+  assert.equal(message("answer", { ...args, ok: false }).title, "Attendance not confirmed");
+  assert.deepEqual([isOn({}, "checkin"), isOn({ checkin: false }, "checkin"), isOn({}, "answer"), isOn({}, "joined")], [true, false, true, false]);
+});
+
 test("a training reminder goes at 07:00 on the archer's phone, only on a planned day", () => {
   const at = new Date("2027-03-10T05:00:00Z"); // 07:00 in Cairo (UTC+2), 05:00 in London
   const plans = [{ archer_id: "r1", year: 2027, data: { days: { "2027-03-10": { focus: "Back tension", arrows: 90 } } } }, { archer_id: "r2", year: 2027, data: { days: {} } }];
   const sub = (user_id, tz, lang = "en") => ({ user_id, tz, lang, endpoint: `https://p/${user_id}${tz}` });
   const due = dueReminders([sub("r1", "Africa/Cairo"), sub("r1", "Europe/London"), sub("r2", "Africa/Cairo"), sub("r1", "Not/AZone"), sub("r3", "Africa/Cairo")], plans, at);
   assert.deepEqual(due.map((d) => [d.sub.tz, d.msg.body]), [["Africa/Cairo", "Back tension · 90 arrows"]]);
-  assert.equal(dueReminders([sub("r1", "Africa/Cairo", "ar")], [{ ...plans[0], data: { days: { "2027-03-10": { note: "x" } } } }], at)[0].msg.body, "خطط مدربك لتدريب اليوم");
+  assert.equal(dueReminders([sub("r1", "Africa/Cairo", "ar")], [{ ...plans[0], data: { days: { "2027-03-10": { materials: "https://x.example" } } } }], at)[0].msg.body, "خطط مدربك لتدريب اليوم"); // nothing to say about it beyond that it is planned
+  const day = (d, lang = "en") => dueReminders([sub("r1", "Africa/Cairo", lang)], [{ archer_id: "r1", year: 2027, data: { days: { "2027-03-10": d } } }], at)[0].msg.body;
+  assert.equal(day({ focus: "Back tension", arrows: 90, note: "Slow draws,\n  hold 5 seconds,  no clicker", exercises: ["Band row", "Plank", "Wall hold", "Scap push-up", "Dead hang"] }),
+    "Back tension · 90 arrows\nHow: Slow draws, hold 5 seconds, no clicker\nDo: Band row, Plank, Wall hold +2 more");
+  assert.equal(day({ note: "Only a note" }), "How: Only a note");
+  assert.equal(day({ focus: "ظهر", arrows: 60, note: "سحب بطيء", exercises: ["شد المطاط"] }, "ar"), "ظهر · 60 سهمًا\nكيف: سحب بطيء\nالتمارين: شد المطاط");
+  assert.ok(day({ focus: "x".repeat(500), note: "y".repeat(500), exercises: ["z".repeat(500)] }).length < 330, "long text is cut so a notification stays short");
   assert.deepEqual(localNow("Africa/Cairo", at), { iso: "2027-03-10", year: 2027, hour: 7 });
 });

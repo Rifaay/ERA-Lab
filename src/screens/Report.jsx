@@ -103,7 +103,7 @@ export default function Report({ tr, lang, selectedId }) {
                 {SECTIONS.map((k) => <Chip key={k} isSelected={show.includes(k)} onChange={() => toggle(k)}>{show.includes(k) && <Icon name="check" size={14} />}{rp.sections[k]}</Chip>)}
               </div>
             </Fold>
-            <Button className="h-12 w-full gap-2 text-base font-bold" onPress={print} isDisabled={!d}><Icon name="download" size={20} />{rp.save}</Button>
+            <Button className="h-11 w-full gap-2 text-base font-bold" onPress={print} isDisabled={!d}><Icon name="download" size={20} />{rp.save}</Button>
             <p className="text-xs text-muted-foreground">{rp.saveHint}</p>
           </Box>
 

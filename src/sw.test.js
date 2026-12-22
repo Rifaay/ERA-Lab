@@ -4,14 +4,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const code = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
-const run = async ({ network, saved = {}, wait = 3000, mode = "no-cors" }) => {
+const run = async ({ network, saved = {}, wait = 3000, mode = "no-cors", url = "https://x.test/app.js" }) => {
   const on = {}, cache = new Map(Object.entries(saved));
   const caches = { match: async (r) => cache.get(r.url ?? r), open: async () => ({ put: async (r, v) => cache.set(r.url ?? r, v), match: async (r) => cache.get(r.url ?? r), delete: async (r) => cache.delete(r),
     addAll: async (files) => { for (const f of files) cache.set(f, await network(f)); } }) };
   new Function("self", "caches", "fetch", "location", "setTimeout", code)(
     { addEventListener: (k, f) => (on[k] = f) }, caches, network, { origin: "https://x.test" }, (f, ms) => setTimeout(f, ms * (wait / 3000)));
   let answer, after;
-  on.fetch({ request: { url: "https://x.test/app.js", method: "GET", mode }, respondWith: (p) => (answer = p), waitUntil: (p) => (after = p) });
+  on.fetch({ request: { url, method: "GET", mode }, respondWith: (p) => (answer = p), waitUntil: (p) => (after = p) });
   return { answer: await answer, after, cache };
 };
 const res = (body, ok = true) => ({ ok, body, clone() { return this; } });
@@ -53,10 +53,42 @@ test("a page is saved only with the files it names", async () => {
   assert.equal(bad.cache.get("https://x.test/app.js").body, "old page");
 });
 
-test("a new release removes the old script and stylesheet, and nothing else", async () => {
+test("a new release keeps the old files until the release after it, and on-demand files for good", async () => {
   const page = (js) => ({ ok: true, body: js, clone() { return this; }, text: async () => `<script src="./assets/${js}"></script>` });
-  const saved = { "https://x.test/app.js": page("index-old.js"), "./assets/index-old.js": res("old"), "./assets/jspdf-1.js": res("lazy") };
-  const r = await run({ mode: "navigate", saved, network: async (u) => (String(u).startsWith("https") ? page("index-new.js") : res("new")) });
+  let saved = { "./": page("index-1.js"), "./assets/index-1.js": res("one"), "./assets/jspdf-1.js": res("lazy") };
+  const release = async (js) => {
+    const r = await run({ mode: "navigate", url: "https://x.test/", saved, network: async (u) => (String(u).startsWith("https") ? page(js) : res("new")) });
+    await r.after;
+    saved = Object.fromEntries(r.cache);
+    return ["index-1.js", "index-2.js", "index-3.js", "jspdf-1.js"].filter((f) => r.cache.has("./assets/" + f));
+  };
+  assert.deepEqual(await release("index-2.js"), ["index-1.js", "index-2.js", "jspdf-1.js"]);
+  assert.deepEqual(await release("index-2.js"), ["index-1.js", "index-2.js", "jspdf-1.js"]);
+  assert.deepEqual(await release("index-3.js"), ["index-2.js", "index-3.js", "jspdf-1.js"]);
+});
+
+test("the app's page opens from the saved copy without waiting, whatever its query, and the new one is saved", async () => {
+  const page = (body) => ({ ok: true, body, clone() { return this; }, text: async () => "" });
+  const r = await run({ mode: "navigate", url: "https://x.test/?invite=abc", saved: { "./": page("old") }, network: later(page("new"), 40) });
+  assert.equal(r.answer.body, "old");
   await r.after;
-  assert.deepEqual([r.cache.has("./assets/index-old.js"), r.cache.has("./assets/jspdf-1.js"), r.cache.has("./assets/index-new.js")], [false, true, true]);
+  assert.deepEqual([r.cache.get("./").body, r.cache.has("https://x.test/?invite=abc")], ["new", false]);
+});
+
+test("a saved built file is used without asking the network, a new one is fetched and saved", async () => {
+  const url = "https://x.test/assets/index-a.js";
+  const hit = await run({ url, saved: { [url]: res("saved") }, network: async () => { throw new Error("asked the network"); } });
+  assert.equal(hit.answer.body, "saved");
+  const miss = await run({ url, network: async () => res("new") });
+  await miss.after;
+  assert.deepEqual([miss.answer.body, miss.cache.get(url).body], ["new", "new"]);
+});
+
+test("a new release fetches only the built files it does not have", async () => {
+  const page = (files) => ({ ok: true, body: "page", clone() { return this; }, text: async () => files.map((f) => `<link rel="offline" href="./assets/${f}">`).join("") });
+  const asked = [];
+  const r = await run({ mode: "navigate", saved: { "https://x.test/app.js": page(["a.js", "old.js"]), "./assets/a.js": res("a"), "./assets/old.js": res("old") },
+    network: async (u) => { if (String(u).startsWith("https")) return page(["a.js", "b.js"]); asked.push(u); return res("b"); } });
+  await r.after;
+  assert.deepEqual([asked, r.cache.has("./assets/old.js"), r.cache.has("./assets/a.js")], [["./assets/b.js"], true, true]);
 });

@@ -138,7 +138,7 @@ function ProgressPanel({ goal, tr, onUpdate }) {
       {pct != null && (
         <div className="flex items-center gap-3">
           <Progress aria-label={goal.name} value={pct} className="flex-1" />
-          <Figure className="text-xl" data-latin>{pct}%</Figure>
+          <Figure className="text-xl">{pct}%</Figure>
         </div>
       )}
       <div className="flex flex-col">
@@ -296,7 +296,7 @@ export default function GoalsTracker({ lang, tr, selectedId }) {
         <GoalForm athleteId={selectedId} existing={editing.name ? editing : null} templates={templates} tr={tr} onSaved={() => { refresh(); setEditing(null); }} onCancel={() => setEditing(null)} />
       )}
 
-      {!editing && <Button className="h-12 self-start px-6" onPress={() => setEditing({})}>{g.addGoal}</Button>}
+      {!editing && <Button className="h-11 self-start px-6" onPress={() => setEditing({})}>{g.addGoal}</Button>}
       </div>
     </div>
   );

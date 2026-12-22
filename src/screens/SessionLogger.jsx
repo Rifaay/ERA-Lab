@@ -74,13 +74,13 @@ export default function SessionLogger({ lang, tr, selectedId }) {
             <SwipeRow key={sess.id} className="swipe-card" label={tr.results.del} onDelete={async () => { if (!window.confirm(s.confirmDel)) return false; await handleDelete(sess.id); }}>
             <div className="flex flex-col gap-3 rounded-xl border border-border bg-background p-4">
               <div className="flex items-center gap-2">
-                <Button variant="ghost" className="h-auto min-h-14 flex-1 justify-between gap-3 whitespace-normal px-2 py-1 text-start" isDisabled={!sess.range} onPress={() => sess.range && setViewing(sess.range)}>
+                <Button variant="ghost" className="h-auto min-h-12 flex-1 justify-between gap-3 whitespace-normal px-2 py-1 text-start" isDisabled={!sess.range} onPress={() => sess.range && setViewing(sess.range)}>
                   <span className="flex min-w-0 flex-col">
                     <b className="text-base">{sess.date}</b>
                     <small className="text-muted-foreground">{[s.types[TYPES.indexOf(sess.type)] ?? sess.type, sess.duration && `${sess.duration} ${tr.common.min}`, sess.arrows && `${sess.arrows} ${tr.range.arrowsWord}`].filter(Boolean).join(" · ")}{sess.ramadan && <Icon name="moon" size={13} />}</small>
                   </span>
                   <span className="flex items-center gap-2">
-                    {sess.score && <Figure className="text-2xl" dir="ltr" data-latin>{sess.score}{sess.outOf ? <small className="text-sm font-semibold text-muted-foreground">/{sess.outOf}</small> : null}</Figure>}
+                    {sess.score && <Figure className="text-2xl">{sess.score}{sess.outOf ? <small className="text-sm font-semibold text-muted-foreground">/{sess.outOf}</small> : null}</Figure>}
                     {sess.range && <Icon name={lang === "ar" ? "prev" : "next"} size={18} />}
                   </span>
                 </Button>

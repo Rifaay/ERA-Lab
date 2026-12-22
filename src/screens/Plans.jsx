@@ -56,7 +56,7 @@ export default function Plans({ tr, onOpen }) {
             {[year, year + 1].map((y) => <ToggleGroupItem key={y} id={String(y)} className="h-11 flex-1 font-semibold data-selected:!bg-black data-selected:!text-white">{y}</ToggleGroupItem>)}
           </ToggleGroup>
         </div>
-        <Button className="h-12 w-full text-base" onPress={create} isDisabled={!form.name.trim()}>{p.create}</Button>
+        <Button className="h-11 w-full text-base" onPress={create} isDisabled={!form.name.trim()}>{p.create}</Button>
         <p className="text-xs text-muted-foreground">{p.afterCreate}</p>
       </Box>
     </div></div>

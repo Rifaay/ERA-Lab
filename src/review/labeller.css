@@ -95,3 +95,11 @@ select.lb-b { color: #fff; }
 .lb-pick { flex-basis: 100%; }
 .lb-pick .lb-next { flex: 1; }
 }
+.lb-link.lb-cmp { display: block; }
+.lb-link.lb-cmp:disabled { opacity: .4; }
+@media (max-width: 480px) { .lb-hd { gap: 6px; padding: 0 8px; } .lb-link { padding: 0 4px; font-size: 14px; white-space: nowrap; }
+  /* the name gets its own line: beside two text buttons it had room for four letters */
+  .lb-hd:has(.lb-link) { height: auto; min-height: 56px; flex-wrap: wrap; row-gap: 0; }
+  .lb-hd:has(.lb-link) .lb-title { order: 1; flex-basis: 100%; padding-bottom: 6px; }
+  .lb-hd .lb-title:empty { display: none; }
+  .lb-hd .lb-cmp { margin-inline-start: auto; } }

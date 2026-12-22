@@ -1,6 +1,7 @@
 import { fill } from "../fill.js";
 import { useEffect, useMemo, useState } from "react";
 import { useBackLayer } from "../Sheet";
+import { toTop } from "../entrance";
 import { getPlanById, savePlan, assignArchers, getSessions, getGoals, getExercises, deletePlan, uid } from "../storage";
 import { PHASES, COLORS, rulesOf, autoPlan, compsIn, short, weekStart, weekDays, ramadanWeeks, shotByDay, shotByWeek, warnings, dayFilled } from "../plan";
 import { isoDay, planWeek, addDays } from "../stats";
@@ -63,6 +64,7 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
   const [weekOpen, setWeekOpen] = useState(null); // the plan week open in the week view
   const [name, setName] = useState(null); // the plan's name while it is being changed
   useBackLayer(view === "season" ? null : "view", () => setView("season"));
+  useEffect(() => { toTop(); }, [view]); // a button low on the page must not open the next view half way down
   useEffect(() => { // data arrived from another device: show it without leaving the view or closing a sheet
     const reread = () => { const p = getPlanById(planId); setPlanState(p && upgrade(p, p.year)); };
     window.addEventListener("racm-synced", reread);
@@ -162,8 +164,8 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
         {ramadanLine}
         <Box title={<span className="flex items-center justify-between gap-3">{pl.cyc.title}<Help text={{ title: tr.common.help, body: pl.cyc.buildNote }} /></span>}>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Button className="h-12" onPress={() => setView("cal")}>{pl.cyc.planCal}</Button>
-            <Button variant="outline" className="h-12" onPress={() => { build(); setView("cal"); }}>{pl.cyc.fillAuto}</Button>
+            <Button className="h-11" onPress={() => setView("cal")}>{pl.cyc.planCal}</Button>
+            <Button variant="outline" className="h-11" onPress={() => { build(); setView("cal"); }}>{pl.cyc.fillAuto}</Button>
           </div>
           <Button variant="outline" className="h-11" onPress={() => setView("send")}>{pl.flow.archersSend}</Button>
         </Box>
@@ -200,7 +202,7 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
             </Box>
           </div>
         </div>
-        <Button className="h-12 w-full text-base" onPress={() => setView("send")}>{pl.flow.archersSend}</Button>
+        <Button className="h-11 w-full text-base" onPress={() => setView("send")}>{pl.flow.archersSend}</Button>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Button variant="outline" className="h-11" onPress={() => setView("comps")}>{pl.comps} ({comps.length})</Button>
           <Button variant="outline" className="h-11" onPress={() => setView("cal")}>{pl.cyc.title}</Button>
@@ -269,8 +271,8 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
 
       {["cal", "comps", "rules", "load"].includes(view) && (
         <div className="flex flex-wrap gap-3">
-          <Button className="h-12 flex-1 px-6" onPress={() => history.back()}>{pl.flow.done}</Button>
-          <Button variant="outline" className="h-12 px-4" onPress={() => setView("send")}>{pl.flow.archersSend}</Button>
+          <Button className="h-11 flex-1 px-6" onPress={() => history.back()}>{pl.flow.done}</Button>
+          <Button variant="outline" className="h-11 px-4" onPress={() => setView("send")}>{pl.flow.archersSend}</Button>
         </div>
       )}
 

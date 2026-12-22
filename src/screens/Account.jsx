@@ -135,7 +135,7 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
         <Field label={s.emailCode}>
           <span key={miss} className={miss ? "shake" : undefined}><Input className="text-center text-2xl tracking-widest" inputMode="numeric" autoComplete="one-time-code" dir="ltr" autoFocus value={code} onChange={(e) => setCode(digits(e.target.value, 8))} /></span>
         </Field>
-        <Button type="submit" className="h-12 w-full text-base font-bold" isDisabled={busy || code.length < 6}>{s.useCode}</Button>
+        <Button type="submit" className="h-11 w-full text-base font-bold" isDisabled={busy || code.length < 6}>{s.useCode}</Button>
         <p className="text-sm text-muted-foreground">{s.noEmail}</p>
         <div className="flex flex-wrap gap-3">
           <Button type="button" variant="outline" className="h-11 px-4" isDisabled={busy || wait > 0} onPress={resend}>{wait > 0 ? s.resendIn.replace("{n}", wait) : s.resend}</Button>
@@ -199,7 +199,7 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
           <label className="flex min-h-11 flex-row items-start gap-3 text-base font-normal text-foreground"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-black" checked={agree} onChange={(e) => setAgree(e.target.checked)} required /><span>{s.agree}{onLegal && <> <Button type="button" variant="ghost" className="h-11 px-2 text-primary" onPress={onLegal}>{s.readPolicy}</Button></>}</span></label>
           <label className="flex min-h-11 flex-row items-start gap-3 text-base font-normal text-foreground"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-black" checked={adult} onChange={(e) => setAdult(e.target.checked)} required /><span>{s.adult}</span></label>
         </>}
-        <Button type="submit" className="h-12 w-full text-base font-bold" isDisabled={busy || !email.includes("@") || (mode !== "reset" && !pw) || (mode === "up" && !(agree && adult))}>
+        <Button type="submit" className="h-11 w-full text-base font-bold" isDisabled={busy || !email.includes("@") || (mode !== "reset" && !pw) || (mode === "up" && !(agree && adult))}>
           {mode === "in" ? s.signIn : mode === "up" ? s.signUp : s.sendReset}
         </Button>
         {mode === "in" && <Button type="button" variant="ghost" className="h-11 px-2 text-primary" onPress={() => { setMode("reset"); setErr(""); }}>{s.forgot}</Button>}
@@ -217,7 +217,7 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
       {app?.qr && qr(app)}
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); run(async () => { await (app.qr ? verifyApp(app.id, code) : verifyAny(code)); setCode(""); await sameRole(); refresh(); report(await syncNow()); }); }}>
         {codeField}
-        <Button type="submit" className="h-12 w-full text-base font-bold" isDisabled={busy || !app || code.length !== 6}>{s.verify}</Button>
+        <Button type="submit" className="h-11 w-full text-base font-bold" isDisabled={busy || !app || code.length !== 6}>{s.verify}</Button>
         <Button type="button" variant="ghost" className="h-11 px-2 text-primary" onPress={() => run(() => out(false))}>{s.back}</Button>
         {!app?.qr && <p className="text-sm text-muted-foreground">{s.lostApp}</p>}
         {msgs}
@@ -252,7 +252,7 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
         <p className="font-semibold text-primary">✓ {s.twoStep}</p>
         <p className="text-sm text-muted-foreground">{lastSync() ? s.last.replace("{when}", new Date(lastSync()).toLocaleString()) : s.never}</p>
         <p className="text-sm text-muted-foreground">{s.minors}</p>
-        {paused() && <p className="font-semibold text-destructive" role="status">{s.paused} <Button type="button" variant="ghost" className="h-11 px-2 text-primary" isDisabled={busy} onPress={() => run(async () => { resumeSync(); report(await syncNow()); refresh(); })}>{s.resume}</Button></p>}
+        {paused() && <p className="font-semibold text-destructive" role="status">{paused() === "empty" ? s.pausedEmpty : s.paused} <Button type="button" variant="ghost" className="h-11 px-2 text-primary" isDisabled={busy} onPress={() => run(async () => { resumeSync(); report(await syncNow()); refresh(); })}>{s.resume}</Button></p>}
         {kept > 0 && <p className="text-sm text-muted-foreground">{s.conflicts.replace("{n}", kept)}</p>}
       </>}
       <div className="flex flex-wrap gap-3">

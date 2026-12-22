@@ -16,6 +16,36 @@ export function Figure({ className = "", ...props }) {
   return <bdi className={`num font-[family-name:var(--font-head)] font-extrabold ${className}`} {...props} />;
 }
 
+// One thing on a dashboard: a label, a big figure or a picture, and a line under it. The whole tile is the button.
+export function Tile({ label, value, sub, wide, className = "", children, ...props }) {
+  return (
+    <Button variant="ghost" className={`tile h-auto min-h-24 min-w-0 flex-col items-stretch justify-start gap-2 whitespace-normal rounded-xl bg-muted p-3 text-start ${wide ? "col-span-2" : ""} ${className}`} {...props}>
+      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
+      {value != null && <Figure className="text-4xl leading-none">{value}</Figure>}
+      {children}
+      {sub && <span className="text-xs font-normal text-muted-foreground">{sub}</span>}
+    </Button>
+  );
+}
+
+// Small columns in plain CSS: the chart library is too heavy for the first screen. `describe` says them in words.
+export function MiniColumns({ data, max, describe }) {
+  const top = Math.max(max || 0, 1, ...data.map((d) => d.n || 0));
+  return (
+    <>
+      <span className="viz-cols" aria-hidden="true">
+        {data.map((d) => (
+          <span key={d.key} className={`${d.n ? "" : "zero"} ${d.now ? "now" : ""}`}>
+            <b><i className="viz-col" style={d.n ? { height: `${Math.max(8, (100 * d.n) / top)}%` } : undefined} /></b>
+            {d.label != null && <small>{d.label}</small>}
+          </span>
+        ))}
+      </span>
+      {describe && <span className="sr-only">{data.map(describe).join(", ")}</span>}
+    </>
+  );
+}
+
 // A full-width row that is one button: what it is on the left, anything else after it.
 export function RowButton({ className = "", children, ...props }) {
   return <Button variant="ghost" className={`h-auto min-h-11 w-full justify-between gap-3 whitespace-normal px-0 py-1 text-start ${className}`} {...props}>{children}</Button>;

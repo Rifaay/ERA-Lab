@@ -15,7 +15,16 @@ export function useEntrance(key, skip = false) {
       duration: 280, delay: still ? 0 : (_, i) => Math.min(i, 4) * 35, ease: cubicBezier(0.16, 1, 0.3, 1),
       onComplete: (a) => a.revert(), // a leftover transform would trap the fixed sheets and pop-ups inside a card
     });
-    return () => { run.revert(); };
+    // Dashboard pictures play along: columns spring up, arrows drop onto the face one by one.
+    const play = ([sel, from, step]) => animate(document.querySelectorAll(sel), {
+      ...from, duration: 420, delay: (_, i) => 120 + Math.min(i, 16) * step, ease: cubicBezier(0.34, 1.56, 0.64, 1),
+      onComplete: (a) => a.revert(),
+    });
+    const extra = still ? [] : [
+      [".main-area .viz-col", { scaleY: { from: 0 } }, 30],
+      [".main-area .viz .tf-arrow", { translateY: { from: -16 }, opacity: { from: 0 } }, 40],
+    ].filter(([sel]) => document.querySelector(sel)).map(play);
+    return () => { run.revert(); extra.forEach((a) => a.revert()); };
   }, [key, skip]);
 }
 

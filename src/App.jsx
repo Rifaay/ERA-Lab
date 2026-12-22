@@ -2,10 +2,11 @@ import { I18nProvider } from "react-aria-components";
 import { useState, useMemo, useRef, useEffect, Fragment } from "react";
 import { configured, signedIn, syncNow } from "./sync";
 import { pullArchers, isLinked, liveOf } from "./archer";
-import { getUi, setUi } from "./ui";
+import { getUi, setUi, openOn } from "./ui";
+import useNewDay from "./useNewDay";
 import ArcherSelect from "./ArcherSelect";
 import LiveBoard from "./screens/Live";
-import { getAthletes, planFor } from "./storage";
+import { getAthletes, getRange, planFor } from "./storage";
 import { AppContext } from "./context";
 import Icon from "./icons";
 import { useEntrance, toTop } from "./entrance";
@@ -15,6 +16,7 @@ import { Box } from "./components/parts";
 import AthleteProfile    from "./screens/AthleteProfile";
 import Range             from "./screens/Range";
 import Review            from "./screens/Review";
+import Compare           from "./screens/Compare";
 import SessionLogger     from "./screens/SessionLogger";
 import useWide from "./useWide";
 import RubricAssessment  from "./screens/RubricAssessment";
@@ -24,6 +26,8 @@ import PeriodizationPlanner from "./screens/PeriodizationPlanner";
 import Plans             from "./screens/Plans";
 import CoachDashboard    from "./screens/CoachDashboard";
 import Roster            from "./screens/Roster";
+import Team              from "./screens/Team";
+import Attendance        from "./screens/Attendance";
 import Archer            from "./screens/Archer";
 import Report            from "./screens/Report";
 import Stats             from "./screens/Stats";
@@ -38,11 +42,11 @@ import "./motion.css";
 // (live scores from archers' phones, plotting for the rest), so it is the raised button in the middle. Everything about
 // one archer (progress, sessions, assessment, goals, report) lives in Archers, on that archer's own page.
 const STAGES = [
-  { key: "today",   icon: "home",     screens: ["dashboard", "settings", "legal"] },
+  { key: "today",   icon: "home",     screens: ["dashboard", "team", "attendance", "settings", "legal"] },
   { key: "archers", icon: "archer",   screens: ["roster", "archer", "session", "rubric", "goals", "stats", "report", "profile", "equipment"] },
   { key: "range",   icon: "target",   screens: ["live", "range"] },
   { key: "plan",    icon: "calendar", screens: ["plans", "planner", "exercises"] },
-  { key: "review",  icon: "clip",     screens: ["clips", "review"] },
+  { key: "review",  icon: "clip",     screens: ["clips", "review", "compare"] },
 ];
 const CENTER = "range";
 const HUB = ["archer", "session", "rubric", "goals"]; // one archer's page: one switch between its four views
@@ -51,15 +55,18 @@ const SCREENS = STAGES.flatMap((s) => s.screens);
 // New cloud data redraws the screen, so it shows what arrived, unless the coach has typed or tapped something on it.
 // These three never redraw: they save as work is done (Range, the planner and its day sheets, video review).
 const KEEPS_INPUT = ["range", "review", "planner"];
+// A new day starts at the dashboard, but never pulls the coach away from these.
+const STAYS = [...KEEPS_INPUT, "profile"];
 // Screens about one archer. With none chosen they show the list of archers instead of a dead end.
 const NEEDS_ARCHER = ["archer", "session", "equipment"]; // the rest work for every archer, or ask for one where it matters
 // Screens with no tabs of their own get a way back: screen → where "back" goes.
-const UP = { range: "live", profile: "archer", stats: "archer", report: "archer", equipment: "archer", settings: "dashboard", legal: "settings" };
+const UP = { team: "dashboard", attendance: "dashboard", range: "live", profile: "archer", stats: "archer", report: "archer", equipment: "archer", settings: "dashboard", legal: "settings" };
 
 export default function App({ tr, lang, setLang, open }) {
-  // The coach comes back to where they were: same screen, same archer.
-  const [screen, setScreen] = useState(() => open || (SCREENS.includes(getUi().screen) ? getUi().screen : "dashboard"));
-  const [selectedId, setSelectedId] = useState(() => getUi().selectedId || "");
+  // A new day or a new sign-in starts at the dashboard; a session being shot at the range. Otherwise the coach comes
+  // back to where they were: same screen, same archer.
+  const [screen, setScreen] = useState(() => open || openOn(SCREENS.includes(getUi().screen) ? getUi().screen : "", { home: "dashboard", live: getRange().live ? "range" : "" }));
+  const [selectedId, setSelectedId] = useState(() => getRange().live?.athlete_id || getUi().selectedId || "");
   const lastIn = useRef({}); // the screen last open in each stage: tapping a stage returns there
   const [planId, setPlanId] = useState(() => getUi().planId || null); // the plan open in the planner
   const [athletesTick, setAthletesTick] = useState(0); // bump to re-read after a save
@@ -99,6 +106,7 @@ export default function App({ tr, lang, setLang, open }) {
     return () => window.removeEventListener("popstate", back);
   }, []);
 
+  useNewDay(() => { if (!STAYS.includes(screen) && !getRange().live && !history.state?.layer) go("dashboard"); });
   const openArcher = (id) => { setSelectedId(id); go("archer"); };
   const openPlan = (id) => { setPlanId(id); setUi({ planId: id }); go(id ? "planner" : "plans"); };
   const newArcher = () => { setSelectedId(""); go("profile"); };
@@ -199,7 +207,9 @@ export default function App({ tr, lang, setLang, open }) {
                   <div className="btn-row" style={{ marginTop: 12 }}><button className="btn-primary" onClick={() => go("live")}>{tr.live.watch}</button></div></div>
               </div>
             )}
-            {screen === "dashboard" && <CoachDashboard   tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onPlan={openPlan} onGo={(id, to) => { setSelectedId(id); go(to); }} onNew={newArcher} onLive={() => go("live")} onClaimsChange={() => setAthletesTick((n) => n + 1)} onAll={() => go("roster")} />}
+            {screen === "dashboard" && <CoachDashboard   tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onPlan={openPlan} onPlans={() => go("plans")} onNew={newArcher} onLive={() => go("live")} onTeam={() => go("team")} onAttendance={() => go("attendance")} onClaimsChange={() => setAthletesTick((n) => n + 1)} />}
+            {screen === "attendance" && <Attendance tr={tr} lang={lang} />}
+            {screen === "team"      && <Team tr={tr} lang={lang} tick={athletesTick} onOpen={openArcher} onGo={(id, to) => { setSelectedId(id); go(to); }} />}
             {split && (
               <div className="split">
                 <div className="split-list"><Roster tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onNew={newArcher} activeId={selected ? selectedId : ""} /></div>
@@ -222,7 +232,8 @@ export default function App({ tr, lang, setLang, open }) {
             {screen === "profile"   && <AthleteProfile    lang={lang} tr={tr} selectedId={selectedId} onSelect={setSelectedId} onSaved={handleAthleteSaved} />}
             {screen === "range"     && (!selected || !linked) && <Range key={selectedId} tr={tr} lang={lang} selectedId={selectedId} />}
             {screen === "clips"     && <Clips key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={go} />}
-            {screen === "review"    && <Review selectedId={selectedId} tr={tr} onBack={() => go("clips")} />}
+            {screen === "review"    && <Review selectedId={selectedId} tr={tr} lang={lang} onBack={() => go("clips")} onGo={go} />}
+            {screen === "compare"   && <Compare tr={tr} lang={lang} onBack={() => go("review")} />}
             {!split && screen === "session" && selected && <SessionLogger key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />}
             {!split && screen === "rubric"    && <RubricAssessment key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />}
             {screen === "exercises" && <Exercises lang={lang} tr={tr} />}

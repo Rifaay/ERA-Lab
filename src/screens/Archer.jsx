@@ -7,6 +7,8 @@ import { readyText } from "../readinessText";
 import { reviewFacts } from "../review";
 import Icon from "../icons";
 import { isoDay as isoDayOf } from "../stats";
+import { daysIn } from "../attendance";
+import { getAttendance } from "../storage";
 import { ArcherLink } from "./Live";
 import { useState } from "react";
 import { OverviewScreen } from "../SessionOverview";
@@ -25,7 +27,7 @@ function Stand({ to, label, fact, sub, warn, fig, onGo }) {
           <span className="text-xs font-normal text-muted-foreground">{label}</span>
           {sub && <span className={`text-xs ${warn ? "font-semibold text-destructive" : "font-normal text-muted-foreground"}`}>{sub}</span>}
         </span>
-        <span className="flex items-center gap-3">{fig !== "" && fig != null && <Figure data-latin className="text-2xl">{fig}</Figure>}<Icon name="next" size={18} /></span>
+        <span className="flex items-center gap-3">{fig !== "" && fig != null && <Figure className="text-2xl">{fig}</Figure>}<Icon name="next" size={18} /></span>
       </RowButton>
     </li>
   );
@@ -85,14 +87,14 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
           <Button variant="outline" className="h-11 px-3" onPress={() => onGo("profile")}><Icon name="edit" size={18} />{a.edit}</Button>
         </div>
 
-        {lastRange && <Button className="h-12 w-full text-base font-bold" onPress={() => setViewing(lastRange)}><Icon name="target" size={20} />{tr.range.ov.openLast}</Button>}
+        {lastRange && <Button className="h-11 w-full text-base font-bold" onPress={() => setViewing(lastRange)}><Icon name="target" size={20} />{tr.range.ov.openLast}</Button>}
 
         <div className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-4">
           {tiles.map((x) => (
             <Button key={x.to} variant="ghost" onPress={() => onGo(x.to)}
               className={`h-auto min-w-0 flex-col items-start justify-between gap-1 whitespace-normal rounded-lg p-3 text-start ${x.dark ? "bg-black text-white hover:bg-black hover:text-white" : "bg-muted"}`}>
               <span className={`text-xs font-normal ${x.dark ? "" : "text-muted-foreground"}`}>{x.label}</span>
-              <Figure data-latin className={`text-3xl ${x.dark ? "text-[#ff0]" : ""}`}>{x.fig}</Figure>
+              <Figure className={`text-3xl ${x.dark ? "text-[#ff0]" : ""}`}>{x.fig}</Figure>
               <span className={`text-xs ${x.warn ? `font-semibold ${x.dark ? "text-[#ff0]" : "text-destructive"}` : `font-normal ${x.dark ? "" : "text-muted-foreground"}`}`}>{x.sub}</span>
             </Button>
           ))}
@@ -106,6 +108,7 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
                 sub={nextEvent ? fill(a.nextComp, { name: nextEvent.name, date: nextEvent.date }) : null} />
               <Stand onGo={onGo} to="stats" label={tr.readiness.label} fact={rt.head} sub={rt.weak || null}
                 warn={rd.score != null && rd.score < 50} fig={rd.score} />
+              <Stand onGo={onGo} to="attendance" label={tr.att.month} fact={fill(tr.att.days, { n: daysIn(getAttendance(), athlete.id, todayIso.slice(0, 7)) })} />
               <Stand onGo={onGo} to="equipment" label={tr.equip.title} fact={gearLine(athlete.gear?.at(-1), { lb: tr.equip.lb, in: tr.equip.in, mm: tr.equip.mm }) || tr.equip.none} />
               <Stand onGo={onGo} to="clips" label={a.review}
                 fact={!rv.count ? a.noReview : rv.count === 1 ? a.reviewOne : fill(a.reviewMany, { n: rv.count })}

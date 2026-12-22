@@ -22,8 +22,8 @@ export default function OtherAccount({ tr, lang, setLang, onDone }) {
         <h1>{t.title}</h1>
         <p>{t.body.replace("{email}", account())}</p>
         <div className="flex flex-col gap-4">
-          <Button className="h-12 w-full text-base font-bold" onPress={() => { exportBackup(); setSaved(true); }}>{t.backup}</Button>
-          <Button variant="destructive" className="h-12 w-full text-base font-bold" isDisabled={!saved || busy} onPress={erase}>{t.erase}</Button>
+          <Button className="h-11 w-full text-base font-bold" onPress={() => { exportBackup(); setSaved(true); }}>{t.backup}</Button>
+          <Button variant="destructive" className="h-11 w-full text-base font-bold" isDisabled={!saved || busy} onPress={erase}>{t.erase}</Button>
           <Button variant="ghost" className="h-11 text-primary" onPress={() => signOut(false).then(onDone)}>{t.cancel}</Button>
         </div>
       </div>

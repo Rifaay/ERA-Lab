@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&family=Changa:wght@600;700;800&family=Readex+Pro:wght@400;500;600;700&display=swap');
 @layer legacy {
 
 /* RACM design system, built on the owner's brand: black, blue, red, yellow, white.
@@ -127,7 +126,7 @@ input[type=checkbox] { width: 22px; min-height: 22px; accent-color: var(--blue);
 textarea { resize: vertical; min-height: 88px; }
 
 /* ── Buttons ──────────────────────────────────────────────────── */
-.btn-primary, .btn-ghost { min-height: var(--tap); display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r-md); font: 700 16px var(--font-head); text-transform: uppercase; letter-spacing: .06em; cursor: pointer; transition: background .12s, color .12s, border-color .12s, transform .18s var(--ease); }
+.btn-primary, .btn-ghost { min-height: var(--tap); display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r-md); font: 700 15px var(--font-head); text-transform: uppercase; letter-spacing: .06em; cursor: pointer; transition: background .12s, color .12s, border-color .12s, transform .18s var(--ease); }
 [dir=rtl] .btn-primary, [dir=rtl] .btn-ghost { letter-spacing: 0; font-size: 15px; }
 .btn-primary { padding: 0 20px; background: var(--blue); color: var(--white); border: 0; }
 .btn-primary:hover { background: var(--blue-press); }
@@ -237,7 +236,7 @@ button.row { cursor: pointer; }
 /* ── Wider screens: the stage bar becomes a rail on the leading side ── */
 @media (min-width: 900px) {
   .app-body { flex-direction: row-reverse; }
-  .stage-nav { width: var(--rail-w); height: auto; grid-template-columns: 1fr; grid-auto-rows: 84px; align-content: start; padding: 12px 0; }
+  .stage-nav { width: var(--rail-w); height: auto; grid-template-columns: 1fr; grid-auto-rows: minmax(52px, 84px); align-content: start; padding: 12px 0; min-height: 0; overflow-y: auto; }
   .stage-btn.go .disc { margin-top: 0; box-shadow: none; }
   .screen { padding: 32px 32px 48px; }
   .hero { padding: 24px 32px 32px; }
@@ -307,7 +306,8 @@ button.row { cursor: pointer; }
 
 /* Archer's own app */
 .stage-nav.three { grid-template-columns: repeat(3, 1fr); }
-.stage-nav.four { grid-template-columns: repeat(4, 1fr); }
+@media (min-width: 900px) { .stage-nav.three { grid-template-columns: 1fr; } }
+@media (min-width: 900px) and (max-height: 520px) { .stage-btn.go .disc { width: 32px; height: 32px; } } /* a phone on its side: the tabs are shorter */
 .send-state { font-size: 12px; font-weight: 600; color: var(--g300); white-space: nowrap; }
 .send-state.wait { color: var(--yellow); }
 .watching { display: inline-flex; color: var(--yellow); animation: live-pulse 2.4s ease-in-out infinite; }
@@ -326,6 +326,15 @@ button.row { cursor: pointer; }
 @keyframes live-pulse { 50% { opacity: .25; } }
 .live-body { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 14px; align-items: start; }
 .live-face { width: 100%; display: block; }
+.mini-row .endstrip { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } /* 13 arrows or more take a second row */
+.mini-row .endstrip .cell { min-width: 0; width: auto; padding-inline: 0; }
+.mini-face { flex: none; clip-path: circle(50%); } /* sized by a size- class: the Button shrinks any other svg to an icon */
+.mini-zoom, .mini-group { transition: transform var(--t-l) var(--ease-in-out); }
+.mini-group circle { vector-effect: non-scaling-stroke; fill: none; stroke: #000; stroke-width: 2.5px; }
+.mini-group circle + circle { stroke: #fff; stroke-width: 1px; }
+.mini-group.bare circle + circle { stroke: #ff5cb3; }
+.mini-dot { transform-box: fill-box; transform-origin: center; animation: dot-in var(--t-l) var(--ease-out) both; transition: r var(--t-l), opacity var(--t-l); }
+@media (prefers-reduced-motion: reduce) { .mini-dot { animation: none; } .mini-zoom, .mini-group { transition: none; } }
 .live-total { font: 800 44px var(--font-head); line-height: 1; }
 .live-total small { font-size: 20px; color: var(--g500); }
 .live-end { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; flex-wrap: wrap; }
@@ -411,7 +420,7 @@ button.row { cursor: pointer; }
 .pz-sheet-wrap { position: fixed; inset: 0; z-index: 70; }
 .pz-scrim { position: absolute; inset: 0; border: 0; background: rgba(0,0,0,.45); cursor: pointer; animation: fade-in var(--t-s) var(--ease-out); }
 .pz-sheet { position: absolute; inset-inline: 0; bottom: 0; max-height: 88vh; overflow-y: auto; background: var(--white); border-radius: 16px 16px 0 0; padding: 8px 16px calc(24px + env(safe-area-inset-bottom)); animation: rise-small var(--t-m) var(--ease-out); }
-.grip { display: block; position: sticky; top: 0; z-index: 4; height: 44px; margin: -8px 0 -8px; background: var(--white); touch-action: none; cursor: grab; }
+.grip { display: block; position: sticky; top: 0; z-index: 4; height: 44px; margin: -8px 0 0; background: var(--white); touch-action: none; cursor: grab; }
 .grip::after { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--g200); margin: 12px auto 0; }
 .rg-sheet > .grip { margin-top: -16px; }
 @media (min-width: 900px) { .pz-sheet > .grip { height: 8px; margin: 0; cursor: auto; pointer-events: none; } .pz-sheet > .grip::after { display: none; } }
@@ -441,7 +450,7 @@ button.row { cursor: pointer; }
 /* The way on stays reachable under a season of 52 weeks. */
 /* Bare-shaft test (TuningViews.jsx): two large choices at the thumb; fletched is a dot, bare a ring, as on the face. */
 .tn-pick > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.tn-pick button { min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--white); color: var(--black); border: 2px solid var(--edge); border-radius: var(--r-md); font: 700 16px var(--font-head); text-transform: uppercase; cursor: pointer; }
+.tn-pick button { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--white); color: var(--black); border: 2px solid var(--edge); border-radius: var(--r-md); font: 700 16px var(--font-head); text-transform: uppercase; cursor: pointer; }
 .tn-pick button.on { border-color: var(--black); background: var(--yellow); }
 .tn-pick i { width: 14px; height: 14px; border-radius: 50%; background: #00b8a3; border: 1.5px solid #000; }
 .tn-pick .bare i { background: transparent; border: 3px solid #e0007a; }
@@ -465,7 +474,8 @@ button.row { cursor: pointer; }
 .rg-startbar { position: sticky; bottom: 0; z-index: 20; display: grid; justify-items: center; padding: 8px 0; background: var(--white); border-top: 1px solid var(--g200); }
 .rg-startbar p { font-size: 13px; color: var(--g600); text-align: center; margin-bottom: 4px; }
 .rg-session-actions { position: sticky; bottom: 0; z-index: 25; display: grid; grid-template-columns: repeat(2, minmax(140px, 220px)); justify-content: center; gap: 8px; width: 100%; padding: 10px 8px calc(10px + env(safe-area-inset-bottom)); margin-top: 12px; background: var(--white); border-top: 1px solid var(--g200); box-shadow: 0 -8px 20px rgba(0, 0, 0, .06); }
-.rg-session-actions > button { width: 100%; min-height: 48px; }
+.rg-session-actions > button { width: 100%; min-height: var(--tap); }
+.rg-plot .rg-session-actions { position: static; box-shadow: none; } /* while plotting it sits after the sections, never over the target or its buttons */
 
 /* ── Range: plotting ──────────────────────────────────────────── */
 .screen.rg-plot { padding-top: 8px; }
@@ -484,8 +494,8 @@ button.row { cursor: pointer; }
   .rg-plot .rg-hint { min-height: 0; margin: 4px 2px; font-size: 13px; }
   .rg-plot .rg-hint.how { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
   .rg-plot .rg-face { display: none; } /* the drawing carries the same name for screen readers */
-  .rg-plot .rg-arrows { min-height: 46px; }
-  .rg-plot .rg-arrow { width: 40px; height: 38px; }
+  .rg-plot .rg-arrows { min-height: 46px; gap: 2px; padding-inline: 4px; } /* six 44px arrows fit one row at 320px */
+  .rg-plot .rg-arrow { width: var(--tap); height: var(--tap); }
   .rg-plot .rg-target { max-width: min(440px, max(210px, calc(100dvh - 420px))); }
   .rg-plot .rg-target.spots { max-width: 440px; }
   .rg-plot .rg-target.spots > svg:first-of-type { height: max(210px, calc(100dvh - 420px)); }
@@ -509,7 +519,7 @@ button.row { cursor: pointer; }
 .chip, .btn-ghost, .subnav button { box-shadow: var(--sh); }
 .subnav button { min-height: 44px; }
 .seg, .tabs { gap: 2px; padding: 2px; background: var(--black); border-radius: var(--r-md); box-shadow: var(--sh); } /* the black gaps are the dividers, so a wrapped row keeps them too */
-.seg button, .tabs .tab { min-height: 48px; padding: 6px 4px; border-radius: calc(var(--r-md) - 2px); background: var(--white); color: var(--black); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.seg button, .tabs .tab { min-height: var(--tap); padding: 6px 4px; border-radius: calc(var(--r-md) - 2px); background: var(--white); color: var(--black); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
 .seg button:hover, .tabs .tab:hover { background: var(--g100); }
 .seg button.active, .tabs .tab.active { background: var(--black); color: var(--white); }
 .seg button .icon { flex: none; }
@@ -653,7 +663,7 @@ button.row { cursor: pointer; }
 .rg-end.warm { color: var(--g500); }
 .rg-bale { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 40px 0; }
 .rg-bale > div { display: grid; gap: 12px; }
-.rg-bale .chip { min-width: 56px; min-height: 48px; justify-content: center; font: 700 18px var(--font-head); }
+.rg-bale .chip { min-width: 56px; min-height: var(--tap); justify-content: center; font: 700 18px var(--font-head); }
 .rg-bale p { margin: 0; display: grid; justify-items: center; gap: 4px; text-align: center; }
 .rg-bale p b { font: 800 96px/1 var(--font-head); font-variant-numeric: tabular-nums; }
 .rg-bale p span { color: var(--g600); font-size: 14px; }
@@ -690,3 +700,15 @@ button.row { cursor: pointer; }
 .mt-list b { font: 800 20px var(--font-head); font-variant-numeric: tabular-nums; }
 .card-title + .seg { margin-top: 10px; }
 }
+
+/* Dashboard tiles and their pictures */
+.tile:active { scale: .97; }
+.viz-cols { display: flex; align-items: stretch; gap: 4px; height: 72px; width: 100%; }
+.viz-cols > span { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.viz-cols b { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.viz-cols i { display: block; width: 100%; max-width: 28px; border-radius: 4px 4px 0 0; background: var(--blue); transform-origin: bottom; }
+.viz-cols .now i { background: var(--black); }
+.viz-cols .zero i { height: 3px; background: var(--g300); }
+.viz-cols small { font-size: 11px; line-height: 1.2; color: var(--g500); white-space: nowrap; }
+.viz-cols .now small { color: var(--black); font-weight: 700; }
+.viz-rings { position: absolute; inset-inline-end: -28px; top: 50%; translate: 0 -50%; width: 128px; height: 128px; opacity: .35; pointer-events: none; }

@@ -1,7 +1,7 @@
 // ERA Lab statistics for one archer over one period (a week, a month, a training block from the plan, or everything).
 // Every figure compares the archer with their own arrows, at their own distances and faces; nothing here ranks them
 // against other people. Pure functions over the stored records, so the screen stays thin and the rules are testable.
-import { volumeOf, scoreValue, scoreOf, faceRadiusCm } from "./range.js";
+import { volumeOf, scoreValue, scoreOf, faceRadiusCm, summary, shotIn } from "./range.js";
 
 const DAY = 86400000;
 const pad = (n) => String(n).padStart(2, "0");
@@ -277,3 +277,10 @@ export function findings(st, prev) {
   if (busiest?.arrows && st.weeks.length > 1) out.push({ kind: "busiest", from: busiest.from, arrows: busiest.arrows });
   return out;
 }
+
+// Scored arrows per day ({"2026-05-01": 36}), sessions and bare-shaft tests alike.
+export const arrowsByDay = (sessions) => sessions.reduce((out, s) => {
+  const r = shotIn(s);
+  if (r) { const d = isoDay(new Date(r.start_ms)); out[d] = (out[d] || 0) + summary(r).arrows; }
+  return out;
+}, {});

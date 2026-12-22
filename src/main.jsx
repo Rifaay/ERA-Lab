@@ -6,6 +6,7 @@ import { LockGate } from './DeviceLock'
 import Root from './Root.jsx'
 import { exportBackup } from './storage'
 import { recordError } from './errors'
+import ProblemReport from './ProblemReport.jsx'
 
 class ErrorBoundary extends Component {
   state = { failed: false }
@@ -29,6 +30,8 @@ class ErrorBoundary extends Component {
 window.addEventListener('error', (e) => recordError(e, 'page'))
 window.addEventListener('unhandledrejection', (e) => recordError(e, 'promise'))
 
+document.getElementById('fonts').media = 'all' // see index.html
+
 // iOS shows a button's pressed state on touch-down only when something listens for touches.
 document.addEventListener('touchstart', () => {}, { passive: true })
 
@@ -44,6 +47,7 @@ createRoot(document.getElementById('root')).render(
       <ErrorBoundary>
         <Root />
       </ErrorBoundary>
+      <ProblemReport />
     </LockGate>
   </StrictMode>,
 )

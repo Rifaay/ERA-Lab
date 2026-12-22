@@ -50,7 +50,7 @@ export default function Roster({ tr, tick, live = [], onOpen, onNew, activeId = 
                       {f.reasons.length > 0 && <span className="text-xs font-semibold text-destructive">{reason(f.reasons[0])}</span>}
                       {shooting.has(f.athlete.id) && <span className="text-xs font-semibold text-destructive">{r.live}</span>}
                     </span>
-                    {f.avg != null && <Figure data-latin className={`flex items-center gap-1 text-xl ${f.trend === "down" ? "text-destructive" : ""}`}>{f.avg.toFixed(2)}{f.trend === "down" && <Icon name="fall" size={16} label={h.down} />}</Figure>}
+                    {f.avg != null && <Figure className={`flex items-center gap-1 text-xl ${f.trend === "down" ? "text-destructive" : ""}`}>{f.avg.toFixed(2)}{f.trend === "down" && <Icon name="fall" size={16} label={h.down} />}</Figure>}
                   </RowButton>
                 </li>
               );

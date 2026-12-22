@@ -15,6 +15,10 @@
 /* Only redesigned files are scanned: old class names such as "grow" would otherwise turn into utilities. Add each as it moves. */
 @source "./components";
 @source "./screens/CoachDashboard.jsx";
+@source "./screens/Team.jsx";
+@source "./screens/Attendance.jsx";
+@source "./CheckInButton.jsx";
+@source "./screens/ArcherHome.jsx";
 @source "./screens/Roster.jsx";
 @source "./screens/Archer.jsx";
 @source "./screens/Plans.jsx";
@@ -25,6 +29,7 @@
 @source "./screens/SeasonCalendar.jsx";
 @source "./screens/PlanSend.jsx";
 @source "./screens/Clips.jsx";
+@source "./review/ComparePick.jsx";
 @source "./QuickTag.jsx";
 @source "./RangePickers.jsx";
 @source "./screens/Range.jsx";

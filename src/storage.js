@@ -1,4 +1,5 @@
 import { download } from "./download.js";
+import { unpack } from "./pack.js";
 import { deleteClipsOf, clearClips } from "./clipStore.js";
 
 const KEY = {
@@ -12,6 +13,7 @@ const KEY = {
   exercises:     "racm_exercises",
   goalTemplates: "racm_goal_templates",
   settings:      "racm_settings",
+  attendance:    "racm_attendance",
   reviews:       "racm_reviews", // one short record per reviewed clip; the full labels stay next to the clip on disk
   range:         "racm_range", // {live: the session being shot, setups: {athleteId: last setup}}
 };
@@ -22,12 +24,23 @@ const DAMAGED = "racm_damaged";
 export const damaged = () => { try { return JSON.parse(localStorage.getItem(DAMAGED)) || []; } catch { return []; } };
 export const repaired = (kind) => { if (damaged().includes(kind)) localStorage.setItem(DAMAGED, JSON.stringify(damaged().filter((x) => x !== kind))); };
 
+// Unpacking costs tens of milliseconds on a long history and screens read the same list several times, so the last
+// text of each key is kept. The parse stays per call: callers change what they are given.
+const unpacked = new Map(); // key → [raw, text]
+const textOf = (k, raw) => {
+  const last = unpacked.get(k);
+  if (last?.[0] === raw) return last[1];
+  const text = unpack(raw);
+  unpacked.set(k, [raw, text]);
+  return text;
+};
+
 const load = (k, def) => {
   const raw = localStorage.getItem(k);
   const fallback = JSON.parse(def);
   if (raw == null) return fallback;
   try {
-    const v = JSON.parse(raw);
+    const v = JSON.parse(textOf(k, raw));
     if (!v || typeof v !== "object" || Array.isArray(v) !== Array.isArray(fallback)) throw new Error("wrong shape");
     return v;
   } catch (e) {
@@ -75,7 +88,7 @@ export const deleteAthlete = (id) => {
   exportBackup();
   const goalIds = new Set(getGoals().filter((g) => g.athleteId === id).map((g) => g.id));
   const theirs = (x) => x.athleteId === id || goalIds.has(x.goalId);
-  for (const k of ["sessions", "assessments", "goals", "progressLogs", "checkIns", "reviews"]) {
+  for (const k of ["sessions", "assessments", "goals", "progressLogs", "checkIns", "reviews", "attendance"]) {
     store(KEY[k], load(KEY[k], "[]").filter((x) => !theirs(x)));
   }
   // A plan made for this archer alone (named after them) goes; a plan others follow stays, without them.
@@ -91,6 +104,11 @@ export const deleteAthlete = (id) => {
 // ── Range (live session and each athlete's last setup) ─────────────────────
 export const getRange  = () => load(KEY.range, "{}");
 export const saveRange = (r) => store(KEY.range, r);
+
+// ── Attendance (rules in attendance.js) ──────────────────────────────────
+export const getAttendance = () => load(KEY.attendance, "[]");
+export const saveArrival = (a) => upsert(KEY.attendance, a);
+export const deleteArrival = (id) => store(KEY.attendance, getAttendance().filter((a) => a.id !== id));
 
 // ── Video reviews ─────────────────────────────────────────────────────────
 // An athlete's bare-shaft tests, newest first.

@@ -1,0 +1,23 @@
+/* Compare shots: sits on the Labeller's black stage and reuses its header and buttons (review/labeller.css). */
+.cmp-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.cmp-panes { flex: 1 0 auto; min-height: 280px; display: flex; flex-direction: column; gap: 2px; background: #111; }
+.cmp-pane { flex: 1 1 0; min-height: 140px; margin: 0; display: flex; flex-direction: column; background: #000; }
+.cmp-pane video { flex: 1 1 0; min-height: 0; width: 100%; object-fit: contain; background: #111; }
+.cmp-pane figcaption { flex: none; padding: 6px 12px; font-size: 13px; color: #ddd; }
+.cmp-pane figcaption small { display: block; color: #9a9a9a; font-size: 12px; }
+@media (orientation: landscape) and (min-width: 700px) { .cmp-panes { flex-direction: row; } .cmp-pane { min-height: 0; } }
+@media (min-width: 1000px) { .cmp-panes { flex-direction: row; min-height: 360px; } .cmp-pane { min-height: 0; } }
+.cmp-foot { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); background: #000; border-top: 1px solid #222; }
+.cmp-scrub { display: flex; align-items: center; gap: 12px; }
+.cmp-scrub input[type="range"] { flex: 1; min-height: 44px; accent-color: #ffff00; }
+.cmp-read { flex: none; min-width: 108px; text-align: end; font-size: 13px; color: #ccc; font-variant-numeric: tabular-nums; }
+.cmp .lb-b:active, .cmp .lb-seg button:active { filter: brightness(1.4); }
+.cmp-timing { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.cmp-timing caption { text-align: start; color: #9a9a9a; font-size: 12px; padding-bottom: 4px; }
+.cmp-timing th, .cmp-timing td { padding: 4px 8px; text-align: start; border-top: 1px solid #222; }
+.cmp-timing thead th { color: #9a9a9a; font-weight: 600; font-size: 12px; border-top: 0; }
+.cmp-note { margin: 0; font-size: 13px; color: #ffe27a; }
+.cmp-tag { display: inline-block; margin-inline-end: 6px; padding: 0 6px; border-radius: 4px; background: #333; font-weight: 700; }
+.cmp .lb-seg button { min-height: 44px; min-width: 44px; }
+/* The transport runs left to right in Arabic too, like the scrubber, so its arrows are not mirrored. */
+.cmp .lb-row .icon-prev, .cmp .lb-row .icon-next { transform: none; }

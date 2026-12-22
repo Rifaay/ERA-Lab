@@ -62,7 +62,7 @@ function LockScreen({ onOpen }) {
           <Input type="password" inputMode="numeric" autoComplete="off" autoFocus dir="ltr" aria-label="PIN · الرمز" className="text-center text-2xl tracking-widest"
             value={pin} onChange={(e) => setPinText(digits(e.target.value, 12))} disabled={secs > 0} />
         </span>
-        <Button type="submit" className="h-12 w-full text-base font-bold" isDisabled={busy || secs > 0 || pin.length < 6}>Unlock · افتح</Button>
+        <Button type="submit" className="h-11 w-full text-base font-bold" isDisabled={busy || secs > 0 || pin.length < 6}>Unlock · افتح</Button>
         {secs > 0 ? <p className="font-semibold text-destructive" role="alert">Too many wrong PINs. Try again in {secs} s · محاولات خاطئة كثيرة. حاول بعد {secs} ث</p>
           : wrong && <p className="font-semibold text-destructive" role="alert">Wrong PIN · رمز خاطئ</p>}
         <Button variant="ghost" className="h-11 text-primary" onPress={forgot}>Forgot PIN? · نسيت الرمز؟</Button>
