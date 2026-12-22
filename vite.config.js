@@ -46,6 +46,7 @@ const offlineFiles = () => ({
 export default defineConfig(({ mode }) => {
   const supabase = loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL;
   return {
+    define: { __APP_VERSION__: JSON.stringify((process.env.GITHUB_SHA || 'local').slice(0, 7)) },
     base: './', // relative paths: the same build works at a site root, in a sub-folder and from a file
     build: { cssCodeSplit: false }, // one stylesheet: screens that load later cannot change the order of its rules
     worker: { format: 'es' }, // the body tracker's worker loads its engines on demand

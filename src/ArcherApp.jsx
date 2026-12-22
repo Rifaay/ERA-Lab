@@ -14,6 +14,8 @@ import EquipmentView from "./EquipmentView";
 import { gearOf, gearLine } from "./gear";
 import Notifications from "./screens/Notifications";
 import Legal from "./screens/Legal";
+import { openReport } from "./reportEvent";
+import { configured } from "./sync";
 import Account from "./screens/Account";
 import { LockSettings } from "./DeviceLock";
 import { hasPin } from "./lock";
@@ -125,9 +127,10 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
                 <Box><ul className="list-none">
                   {[["coach", w.coachLink, left ? w.waiting.replace("{n}", left) : w.sentLong], ["notify", tr.push.title, m.notifySub],
                     ["gear", tr.equip.title, gearLine(gearOf(link.athlete_id).at(-1), { lb: tr.equip.lb, in: tr.equip.in, mm: tr.equip.mm }) || tr.equip.none], ["lock", tr.lock.title, hasPin() ? m.lockOn : m.lockOff], ["account", w.account, account()], ["legal", tr.settings.legal, m.privacySub],
+                    ...(configured ? [["report", tr.settings.reportBtn, tr.settings.reportHint]] : []),
                     ["delete", m.del, m.delSub]].map(([k, name, line]) => (
                     <li key={k} className="border-b border-border last:border-b-0">
-                      <RowButton className="min-h-16" onPress={() => setMe(k)}>
+                      <RowButton className="min-h-16" onPress={() => (k === "report" ? openReport() : setMe(k))}>
                         <span className="flex min-w-0 flex-col"><b className={k === "delete" ? "text-destructive" : ""}>{name}</b><span className="text-sm text-muted-foreground">{line}</span></span>
                         <Icon name="next" size={18} />
                       </RowButton>
