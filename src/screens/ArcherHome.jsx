@@ -5,6 +5,8 @@ import { dispersion } from "../overview";
 import { isoDay, addDays, planWeek, planWeekStart, arrowsByDay } from "../stats";
 import { dayFilled } from "../plan";
 import useSharedPlans from "../useSharedPlans";
+import CheckInButton from "../CheckInButton";
+import { myLink } from "../archer";
 import TargetFace from "../TargetFace";
 import FaceRings from "../FaceRings";
 import { Button } from "@/components/ui/button";
@@ -38,6 +40,7 @@ export default function ArcherHome({ tr, lang, selectedId, onGo }) {
     <div className="screen">
       <div className="mx-auto flex w-full !max-w-3xl flex-col gap-4">
         <h2 className="mb-0">{new Date().toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long" })}</h2>
+        {myLink() && <CheckInButton tr={tr} />}
         <div className="grid grid-cols-2 gap-3">
           <Tile wide label={d.last} onPress={() => onGo("results")}
             sub={!last ? d.noSession : !pattern.arrows.length ? d.scoresOnly : `${new Date(last.start_ms).toLocaleDateString(loc, { day: "numeric", month: "short" })} · ${last.context.distance_m} m`}>

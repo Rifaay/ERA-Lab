@@ -35,7 +35,7 @@ for (const m of readdirSync(new URL("./migrations/", import.meta.url)).filter((f
   await db.exec(readFileSync(new URL(`./migrations/${m}`, import.meta.url), "utf8").replace(/^create extension .*$/gm, ""));
 
 // Every test starts from an empty table with both coaches present, even if an earlier one failed midway.
-test.beforeEach(() => db.exec(`delete from link_requests; delete from rate_log; update profiles set username = null; delete from claim_attempts; delete from net.calls; delete from push_subs; delete from shared_plans; delete from archer_sessions; delete from invites; delete from records; insert into auth.users values ('${A}', null), ('${B}', '{"role":"coach"}'), ('${R}', '{"role":"archer"}'), ('${R2}', '{"role":"archer"}') on conflict do nothing`));
+test.beforeEach(() => db.exec(`delete from link_requests; delete from rate_log; update profiles set username = null; delete from claim_attempts; delete from net.calls; delete from push_subs; delete from shared_plans; delete from archer_sessions; delete from arrivals; delete from invites; delete from records; insert into auth.users values ('${A}', null), ('${B}', '{"role":"coach"}'), ('${R}', '{"role":"archer"}'), ('${R2}', '{"role":"archer"}') on conflict do nothing`));
 
 // Each call runs as the given visitor and is rolled back, so tests can't leak into each other.
 const as = async (who, sql, params, aal = "aal2") => {
@@ -544,4 +544,93 @@ test("anyone can file a problem report, nobody can read or edit one, and the day
   }
   await assert.rejects(as(null, "insert into problem_reports (kind) values ('other')"), /check constraint/);
   await assert.rejects(as(null, "insert into problem_reports (kind) select 'crash' from generate_series(1, 501)"), /report limit/);
+});
+
+// ── Attendance (0022) ───────────────────────────────────────────────────────────────────────────────────
+const arrive = (at = "now()", { id = "c1", coach = A, athlete = "a1" } = {}) =>
+  [`insert into arrivals (id, coach_id, athlete_id, at) values ('${id}', '${coach}', '${athlete}', ${at}) on conflict (archer_id, id) do nothing`];
+const checkIn = (who, at, opt) => as(who, ...arrive(at, opt), [], "aal1");
+// Unlike `as`, this keeps what it did. The insert trigger needs a signed-in archer, so rows are seeded this way too.
+const commit = async (who, sql, params, aal = "aal2") => {
+  try {
+    await db.exec("begin");
+    await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: who, aal })]);
+    await db.exec("set local role authenticated");
+    const r = await db.query(sql, params);
+    await db.exec("commit");
+    return r;
+  } catch (e) { await db.exec("rollback"); throw e; }
+};
+const waitingRow = () => commit(R, ...arrive(), [], "aal1");
+
+test("attendance records are accepted", async () => {
+  await as(A, `insert into records (kind, id, data) values ('attendance', 't1', '{"athleteId":"a1"}')`);
+});
+
+test("only a linked archer checks in, only to their own coach and profile, with a believable time", async () => {
+  await invite();
+  await assert.rejects(checkIn(R), /row-level security/, "not linked yet");
+  await link();
+  await checkIn(R);
+  await checkIn(R, "now() - interval '6 days'");
+  await assert.rejects(checkIn(R, "now() - interval '8 days'"), /row-level security/);
+  await assert.rejects(checkIn(R, "now() + interval '1 hour'"), /row-level security/);
+  await assert.rejects(checkIn(R, "now()", { coach: B }), /row-level security/);
+  await assert.rejects(checkIn(R, "now()", { athlete: "a2" }), /row-level security/);
+  await assert.rejects(checkIn(R2), /row-level security/);
+  await assert.rejects(checkIn(null), /permission denied/);
+});
+
+test("a waiting check-in is seen by that archer and by that coach with both steps, and nobody can change it", async () => {
+  await invite(); await link(); await waitingRow();
+  const count = async (who, aal) => (await as(who, "select * from arrivals", [], aal)).rows.length;
+  assert.equal(await count(A), 1);
+  assert.equal(await count(R, "aal1"), 1);
+  assert.equal(await count(A, "aal1"), 0);
+  assert.equal(await count(B), 0);
+  assert.equal(await count(R2, "aal1"), 0);
+  await assert.rejects(as(R, "update arrivals set at = now()", [], "aal1"), /permission denied/);
+  assert.equal((await as(B, "delete from arrivals")).affectedRows, 0);
+  assert.equal((await as(A, "delete from arrivals", [], "aal1")).affectedRows, 0);
+  assert.equal((await as(A, "delete from arrivals")).affectedRows, 1, "Delete cloud copy");
+});
+
+test("the coach is told of a check-in once, and the archer of the answer", async () => {
+  await invite(); await link(); await phone(A); await phone(R);
+  const at = new Date().toISOString();
+  await commit(R, ...arrive(`'${at}'`), [], "aal1");
+  await commit(R, ...arrive(`'${at}'`), [], "aal1"); // the phone sends it again
+  await commit(A, "select decide_arrival($1, 'c1', true)", [R]);
+  assert.equal((await db.query("select * from arrivals")).rows.length, 0);
+  const sent = await calls();
+  assert.deepEqual(sent.map((b) => [b.kind, b.to]), [["checkin", A], ["answer", R]]);
+  assert.equal(sent[0].args.name, "Sam");
+  assert.equal(sent[1].args.ok, true);
+});
+
+test("only that coach, with both steps, can answer a check-in", async () => {
+  await invite(); await link(); await waitingRow();
+  const decide = (who, aal) => as(who, "select decide_arrival($1, 'c1', true)", [R], aal);
+  await assert.rejects(decide(B), /nothing waiting/);
+  await assert.rejects(decide(A, "aal1"), /coaches only/);
+  await assert.rejects(decide(R, "aal1"), /coaches only/);
+  await assert.rejects(decide(null), /permission denied/);
+});
+
+test("check-ins are limited: 20 waiting, and 20 sent a day", async () => {
+  await invite(); await link();
+  await db.query(`insert into rate_log (user_id, kind) select $1, 'checkin' from generate_series(1, 20)`, [R]);
+  await assert.rejects(checkIn(R), /too many tries/);
+  await db.exec("delete from rate_log");
+  const many = Array.from({ length: 21 }, (_, i) => [R, ...arrive("now()", { id: `m${i}` }), [], "aal1"]);
+  await assert.rejects(seq(many), /too many waiting/);
+});
+
+test("deleting either account removes its waiting check-ins", async () => {
+  for (const who of [R, A]) {
+    await db.exec(`delete from invites; insert into auth.users values ('${A}', null), ('${R}', '{"role":"archer"}') on conflict do nothing`);
+    await invite(); await link(); await waitingRow();
+    await db.query("delete from auth.users where id = $1", [who]);
+    assert.equal((await db.query("select * from arrivals")).rows.length, 0);
+  }
 });

@@ -1,6 +1,6 @@
 import { fill } from "../fill.js";
 import { useEffect, useMemo, useState } from "react";
-import { getAthletes, getSessions, getAssessments, getPlans } from "../storage";
+import { getAthletes, getSessions, getAssessments, getPlans, getAttendance } from "../storage";
 import { isoDay, addDays } from "../stats";
 import { dayFilled, shotByDay } from "../plan";
 import { readinessBoard } from "../readiness";
@@ -13,6 +13,8 @@ import { Box, Figure, Tile, MiniColumns } from "../components/parts";
 import { pendingClaims, decideClaim, refreshInvites } from "../archer";
 import { signedIn, configured } from "../sync";
 import { Requests } from "../PeopleViews";
+import { CheckIns } from "./Attendance";
+import { arrivalsOn } from "../attendance";
 
 // Someone used an archer's invite link and is waiting. The coach says whether it is really that archer.
 function Claims({ tr, onChange }) {
@@ -42,8 +44,9 @@ function Claims({ tr, onChange }) {
 
 // Today: the coach's first screen. Who is shooting now and who is waiting to be let in, then one tile each for today's
 // session, the team's readiness and arrows, every archer's latest arrow pattern, and the next competition.
-export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onPlan, onPlans, onNew, onLive, onTeam, onClaimsChange }) {
+export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onPlan, onPlans, onNew, onLive, onTeam, onAttendance, onClaimsChange }) {
   const h = tr.home, t = tr.today, d = tr.dash;
+  const [, setArrivals] = useState(0); // a check-in was answered: count again
   const { total, ready, week, shot, patterns, plans, comp, days7 } = useMemo(() => {
     const athletes = getAthletes(), sessions = getSessions();
     const today = isoDay(new Date()), year = +today.slice(0, 4);
@@ -86,6 +89,8 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onPl
 
   const plan = plans[0], day = plan?.days?.[days7[0]];
   const planned = dayFilled(day) ? [day.focus, +day.arrows ? fill(t.arrows, { n: day.arrows }) : ""].filter(Boolean).join(" · ") || day.note : plan ? t.rest : d.none;
+  const names = new Set(getAthletes().map((a) => a.id));
+  const here = new Set(arrivalsOn(getAttendance(), days7[0]).map((x) => x.athleteId).filter((id) => names.has(id))).size;
   const average = ready.length ? Math.round(ready.reduce((s, x) => s + x.n, 0) / ready.length) : "–";
   const left = comp && Math.round((Date.parse(comp.date) - Date.parse(days7[0])) / 864e5);
   const words = (x) => `${weekday(x.iso)} ${x.n}`;
@@ -96,6 +101,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onPl
         <h2 className="mb-0">{date}</h2>
 
         <Claims tr={tr} onChange={onClaimsChange} />
+        <CheckIns tr={tr} lang={lang} onChange={() => setArrivals((n) => n + 1)} />
         {configured && signedIn() && <Requests tr={tr} mode="coach" onChange={onClaimsChange} />}
         {live.length > 0 && (
           <button className="today-live mt-0" onClick={onLive}>
@@ -111,6 +117,7 @@ export default function CoachDashboard({ tr, lang, tick, live = [], onOpen, onPl
             <Figure className="text-2xl">{planned}</Figure>
             {plan && <MiniColumns data={dayBars(days7, (iso) => +plan.days?.[iso]?.arrows || 0)} describe={words} />}
           </Tile>
+          <Tile wide label={tr.att.title} value={here} onPress={onAttendance} sub={here ? fill(tr.att.today, { n: here, total }) : tr.att.none} />
           <Tile label={d.readiness} value={average} onPress={onTeam} sub={ready.length ? null : tr.readiness.none}>
             <MiniColumns max={100} data={ready.slice(0, 12).map((x, i) => ({ key: i, n: x.n, name: x.name }))} describe={(x) => `${x.name} ${x.n}`} />
           </Tile>

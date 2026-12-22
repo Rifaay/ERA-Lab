@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useApp } from "../context";
-import { pushSupported, needsHomeScreen, pushState, turnOn, turnOff, setKind, kindsFor } from "../push";
+import { pushSupported, needsHomeScreen, pushState, turnOn, turnOff, setKind, kindsFor, isOn } from "../push";
 import { Button } from "@/components/ui/button";
 import { Tick } from "../components/parts";
 
@@ -25,7 +25,7 @@ export default function Notifications({ tr }) {
   </>;
   return <>
     {kindsFor().map((k) => (
-      <Tick key={k} checked={Boolean(state.prefs?.[k])} disabled={busy} onChange={(e) => run(() => setKind(k, e.target.checked, lang))}>
+      <Tick key={k} checked={Boolean(isOn(state.prefs, k))} disabled={busy} onChange={(e) => run(() => setKind(k, e.target.checked, lang))}>
         <span>{n.kinds[k]}<br /><small className="text-muted-foreground">{n.about[k]}</small></span>
       </Tick>
     ))}

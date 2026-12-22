@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import Welcome from './Welcome.jsx'
 import { t } from './i18n'
-import { account, loadRole, finishLinkSignIn, configured, awayTooLong, markSeen, signOut, signedIn, otherAccount } from './sync'
+import { account, loadRole, finishLinkSignIn, configured, awayTooLong, markSeen, signOut, signedIn, otherAccount, needsName, resetting } from './sync'
 import OtherAccount from './OtherAccount.jsx'
 import { myLink, inviteFrom } from './archer'
 import { getUi, setUi, appRole } from './ui'
@@ -54,17 +54,18 @@ export default function Root() {
   useEffect(() => { // signed out (here, on another device, or the session ran out): back to the sign-in page
     window.addEventListener('racm-signed-out', again)
     window.addEventListener('racm-owner', again) // a sync found another account's records here
-    return () => { window.removeEventListener('racm-signed-out', again); window.removeEventListener('racm-owner', again) }
+    window.addEventListener('racm-account', again) // signed up or finished the second step inside an app
+    return () => { window.removeEventListener('racm-signed-out', again); window.removeEventListener('racm-owner', again); window.removeEventListener('racm-account', again) }
   }, [])
-  const [needName, setNeedName] = useState(false) // signed in but no username yet: asked once per visit, and "Not now" is allowed
+  const [needName, setNeedName] = useState(false) // signed in but no username yet. New accounts must pick one; older ones may say "Not now"
   const who0 = appRole(configured), signed = (who0 === 'archer' && Boolean(account())) || (who0 === 'coach' && signedIn())
   useEffect(() => {
-    if (!ready || !configured || !signed || sessionStorage.getItem('racm_name_later')) return
+    if (!ready || !configured || !signed || resetting() || (!needsName() && sessionStorage.getItem('racm_name_later'))) return
     myUsername().then((n) => setNeedName(!n)).catch(() => {}) // offline: ask next time
   }, [ready, signed])
   if (!ready) return null
   const tr = t[lang], who = who0
-  if (needName && signed) return <UsernamePrompt tr={tr} onDone={() => setNeedName(false)} onLater={() => { sessionStorage.setItem('racm_name_later', '1'); setNeedName(false) }} />
+  if (needName && signed && !resetting()) return <UsernamePrompt tr={tr} required={needsName()} onDone={() => setNeedName(false)} onLater={() => { sessionStorage.setItem('racm_name_later', '1'); setNeedName(false) }} />
   if (who === 'archer') {
     return account() && myLink()
       ? <Suspense><ArcherApp tr={tr} lang={lang} setLang={setLang} onLeft={again} /></Suspense>

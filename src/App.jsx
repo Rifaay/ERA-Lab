@@ -27,6 +27,7 @@ import Plans             from "./screens/Plans";
 import CoachDashboard    from "./screens/CoachDashboard";
 import Roster            from "./screens/Roster";
 import Team              from "./screens/Team";
+import Attendance        from "./screens/Attendance";
 import Archer            from "./screens/Archer";
 import Report            from "./screens/Report";
 import Stats             from "./screens/Stats";
@@ -41,7 +42,7 @@ import "./motion.css";
 // (live scores from archers' phones, plotting for the rest), so it is the raised button in the middle. Everything about
 // one archer (progress, sessions, assessment, goals, report) lives in Archers, on that archer's own page.
 const STAGES = [
-  { key: "today",   icon: "home",     screens: ["dashboard", "team", "settings", "legal"] },
+  { key: "today",   icon: "home",     screens: ["dashboard", "team", "attendance", "settings", "legal"] },
   { key: "archers", icon: "archer",   screens: ["roster", "archer", "session", "rubric", "goals", "stats", "report", "profile", "equipment"] },
   { key: "range",   icon: "target",   screens: ["live", "range"] },
   { key: "plan",    icon: "calendar", screens: ["plans", "planner", "exercises"] },
@@ -59,7 +60,7 @@ const STAYS = [...KEEPS_INPUT, "profile"];
 // Screens about one archer. With none chosen they show the list of archers instead of a dead end.
 const NEEDS_ARCHER = ["archer", "session", "equipment"]; // the rest work for every archer, or ask for one where it matters
 // Screens with no tabs of their own get a way back: screen → where "back" goes.
-const UP = { team: "dashboard", range: "live", profile: "archer", stats: "archer", report: "archer", equipment: "archer", settings: "dashboard", legal: "settings" };
+const UP = { team: "dashboard", attendance: "dashboard", range: "live", profile: "archer", stats: "archer", report: "archer", equipment: "archer", settings: "dashboard", legal: "settings" };
 
 export default function App({ tr, lang, setLang, open }) {
   // A new day or a new sign-in starts at the dashboard; a session being shot at the range. Otherwise the coach comes
@@ -206,7 +207,8 @@ export default function App({ tr, lang, setLang, open }) {
                   <div className="btn-row" style={{ marginTop: 12 }}><button className="btn-primary" onClick={() => go("live")}>{tr.live.watch}</button></div></div>
               </div>
             )}
-            {screen === "dashboard" && <CoachDashboard   tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onPlan={openPlan} onPlans={() => go("plans")} onNew={newArcher} onLive={() => go("live")} onTeam={() => go("team")} onClaimsChange={() => setAthletesTick((n) => n + 1)} />}
+            {screen === "dashboard" && <CoachDashboard   tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onPlan={openPlan} onPlans={() => go("plans")} onNew={newArcher} onLive={() => go("live")} onTeam={() => go("team")} onAttendance={() => go("attendance")} onClaimsChange={() => setAthletesTick((n) => n + 1)} />}
+            {screen === "attendance" && <Attendance tr={tr} lang={lang} />}
             {screen === "team"      && <Team tr={tr} lang={lang} tick={athletesTick} onOpen={openArcher} onGo={(id, to) => { setSelectedId(id); go(to); }} />}
             {split && (
               <div className="split">
