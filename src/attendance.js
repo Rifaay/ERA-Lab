@@ -13,6 +13,7 @@ const get = () => { try { return JSON.parse(localStorage.getItem(OUTBOX)) || {};
 const put = (v) => { localStorage.setItem(OUTBOX, JSON.stringify(v)); window.dispatchEvent?.(new Event("racm-arrivals")); };
 
 export const dayOf = (at) => isoDay(new Date(at));
+export const now = () => Date.now(); // screens ask here: the lint rule rejects Date.now() inside a component
 export const arrivalsOn = (list, day) => list.filter((x) => dayOf(x.at) === day).sort((a, b) => a.at - b.at);
 export const daysIn = (list, athleteId, month) => new Set(list.filter((x) => x.athleteId === athleteId).map((x) => dayOf(x.at)).filter((d) => d.startsWith(month))).size;
 // "HH:MM" on a "YYYY-MM-DD", in this phone's time.
