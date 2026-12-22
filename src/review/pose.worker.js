@@ -8,7 +8,7 @@ import { boxFrom, wholeBox, toTensor, decodeSimcc, sane, COCO_TO_MP, IN_W, IN_H 
 const mpModel = (size) => `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${size}/float16/1/pose_landmarker_${size}.task`;
 let run = null, last = null; // the engine's frame → points function; the points of the last frame
 
-async function mediapipe(base, size) {
+async function mediapipe(base, size, fps) {
   const { FilesetResolver, PoseLandmarker } = await import("@mediapipe/tasks-vision");
   const files = await FilesetResolver.forVisionTasks(`${base}vendor/mediapipe`, true); // the module build: workers like this one can't importScripts
   const make = (delegate) => PoseLandmarker.createFromOptions(files, {
@@ -17,8 +17,8 @@ async function mediapipe(base, size) {
     minPoseDetectionConfidence: 0.4, minPosePresenceConfidence: 0.4, minTrackingConfidence: 0.4,
   });
   const model = await make("GPU").catch(() => make("CPU"));
-  let ms = 0; // video mode wants times that only go up; the worker is new on every run
-  return async (bmp) => model.detectForVideo(bmp, (ms += 33)).landmarks?.[0]?.map((p) => ({ x: p.x, y: p.y, s: p.visibility ?? 1 })) || null;
+  // video mode smooths by time, so each frame carries the time it has in the clip (they only go up)
+  return async (bmp, f) => model.detectForVideo(bmp, Math.round((f * 1000) / fps)).landmarks?.[0]?.map((p) => ({ x: p.x, y: p.y, s: p.visibility ?? 1 })) || null;
 }
 
 async function rtm(base) {
@@ -56,10 +56,10 @@ async function handle(m) {
   try {
     if (m.type === "init") {
       last = null;
-      run = await (m.engine === "rtm" ? rtm(m.base) : mediapipe(m.base, m.engine === "fast" ? "full" : "heavy"));
+      run = await (m.engine === "rtm" ? rtm(m.base) : mediapipe(m.base, m.engine === "fast" ? "full" : "heavy", m.fps));
       self.postMessage({ type: "ready" });
     } else if (m.type === "frame") {
-      const pts = await run(m.bmp);
+      const pts = await run(m.bmp, m.f);
       m.bmp.close();
       last = pts;
       self.postMessage({ type: "pose", f: m.f, pts });

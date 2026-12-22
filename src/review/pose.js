@@ -130,7 +130,7 @@ export function trackPose({ vid, fps, frames, full = true, engine = "mediapipe",
       else if (m.type === "error") { failed(new Error(m.message)); for (const w of waiting.values()) w.rej(new Error(m.message)); }
       else if (m.type === "pose") { seen[m.f] = m.pts && m.pts.map((p) => ({ x: p.x, y: p.y, visibility: p.s })); waiting.get(m.f)?.res(); waiting.delete(m.f); }
     };
-    worker.postMessage({ type: "init", engine, base: new URL("./", document.baseURI).href });
+    worker.postMessage({ type: "init", engine, fps, base: new URL("./", document.baseURI).href });
     await started;
     onReady?.();
     const pending = [];
