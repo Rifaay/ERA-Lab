@@ -46,7 +46,7 @@ select.lb-b { color: #fff; }
 .lb-tools, .lb-colors { display: inline-flex; gap: 4px; }
 .lb-tools button { width: 44px; height: 44px; border: 0; border-radius: 8px; background: #222; display: grid; place-items: center; cursor: pointer; }
 .lb-tools button.on { background: #ffff00; color: #000 !important; }
-.lb-colors button { width: 44px; height: 44px; border-radius: 50%; border: 7px solid transparent; background-clip: padding-box; cursor: pointer; }
+.lb-colors button { width: 44px; height: 44px; border-radius: 50%; border: 7px solid transparent; background-clip: padding-box !important; cursor: pointer; } /* the colour is set inline, which would reset the clip */
 .lb-colors button.on { outline: 2px solid #fff; outline-offset: -4px; }
 .lb-hint { flex-basis: 100%; margin: 0; color: #9a9a9a; font-size: 13px; }
 .lb-busy { flex: 1; color: #ccc; font-variant-numeric: tabular-nums; }
