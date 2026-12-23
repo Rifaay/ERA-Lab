@@ -49,18 +49,35 @@ export default function Welcome({ tr, lang, setLang, onDone }) {
     catch (x) { setErr(x.code === "bad_invite" ? w.badCode : /already linked/.test(x.message) ? w.already : navigator.onLine === false || x instanceof TypeError ? tr.sync.offline : x.message); }
     setBusy(false);
   };
+  // The code box waits for the server to say this account has no coach yet: shown while still asking, or after the
+  // question failed, it sent linked archers looking for a code until they reopened the app.
+  const [answer, setAnswer] = useState(null); // { who, ok } from the last time the server was asked
+  const [tries, setTries] = useState(0);
+  const link = answer?.who !== account() ? "checking" : answer.ok ? "none" : "failed";
   useEffect(() => {
-    if (!signedArcher || myLink()) return;
+    if (!signedArcher) return;
+    if (myLink()) return finish("archer");
     let live = true;
+    const who = account();
     loadLink().then(async (l) => {
       if (!live) return;
       if (l) return finish("archer");
-      const st = await claimStatus().catch(() => ({}));
+      const st = await claimStatus(); // failing counts as not knowing: an archer awaiting approval isn't asked again
       if (!live) return;
+      setAnswer({ who, ok: true });
       if (st.state === "waiting") setWaiting(st.name); else if (INVITE_RE.test(invited)) join(); // came by link: ask to join straight away
-    }).catch(() => {});
+    }).catch((e) => {
+      if (!live) return;
+      setAnswer({ who, ok: false });
+      if (!(e instanceof TypeError) && navigator.onLine !== false) import("./errors.js").then((m) => m.recordError(e, "link")).catch(() => {}); // no signal is not a fault
+    });
     return () => { live = false; };
-  }, [signedArcher]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [signedArcher, tries]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { // asks again by itself
+    if (!signedArcher || link !== "failed") return;
+    const t = setTimeout(() => setTries((n) => n + 1), 3000);
+    return () => clearTimeout(t);
+  }, [signedArcher, link, answer]);
   useEffect(() => { // while waiting, check every few seconds whether the coach has approved
     if (!waiting) return;
     const t = setInterval(() => loadLink().then(async (l) => { if (l) finish("archer"); else if (!(await claimStatus()).state) { setWaiting(""); setCode(""); setErr(w.badCode); } }).catch(() => {}), 5000); // rejected: back to the code box
@@ -99,7 +116,13 @@ export default function Welcome({ tr, lang, setLang, onDone }) {
           <Box><p><b>{w.waitFor.replace("{name}", waiting)}</b></p><p className="text-muted-foreground">{w.waitBody}</p></Box>
           <Button variant="outline" className="h-11 self-start px-4" onPress={() => { setWaiting(""); setCode(""); }}>{w.waitTry}</Button>
         </>}
-        {signedArcher && !waiting && <>
+        {signedArcher && !waiting && link !== "none" && <>
+          <h1 role="status">{link === "failed" ? w.linkFailed : w.linkCheck}</h1>
+          {link === "failed" && <Button className="h-11 w-full text-base font-bold" onPress={() => { setAnswer(null); setTries((n) => n + 1); }}>{w.linkRetry}</Button>}
+          <p className="text-sm text-muted-foreground">{tr.sync.signedIn.replace("{email}", account())}</p>
+          <Button variant="outline" className="h-11 self-start px-4" onPress={() => turnOff().then(signOut).then(() => setTick((n) => n + 1))}>{w.otherAccount}</Button>
+        </>}
+        {signedArcher && !waiting && link === "none" && <>
           <h1>{w.codeTitle}</h1>
           <p className="text-muted-foreground">{w.codeIntro}</p>
           <form onSubmit={join}><Box>
