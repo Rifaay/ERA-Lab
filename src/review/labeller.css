@@ -71,6 +71,24 @@ select.lb-b { color: #fff; }
 .lb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lb-chips button { min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1.5px solid #767676; background: #fff; color: #000 !important; font-weight: 600 !important; font-size: 14px !important; cursor: pointer; }
 .lb-chips button.on { background: #000; color: #fff !important; border-color: #000; }
+.lb-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.lb-tiles > div { background: #f4f4f5; border-radius: 10px; padding: 8px 10px; min-width: 0; }
+.lb-tiles dt { font-size: 12px; color: #555; }
+.lb-tiles dd { margin: 2px 0 0; font: 700 26px/1.1 "Barlow Condensed", sans-serif; font-variant-numeric: tabular-nums; }
+.lb-tiles small { font-size: 11px; color: #606060; }
+.lb-strip { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 4px; }
+.lb-strip button { flex: none; padding: 0; border: 0; background: none; color: #000 !important; cursor: pointer; scroll-snap-align: start; }
+.lb-strip img { display: block; height: 108px; border-radius: 8px; background: #000; }
+.lb-strip span { display: block; font-size: 12px; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.lb-chart { margin: 0 0 8px; }
+.lb-chart figcaption { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 600; color: #333; }
+.lb-chart figcaption b { font-size: 16px; font-variant-numeric: tabular-nums; color: #000; }
+.lb-chart svg { display: block; width: 100%; height: auto; background: #f4f4f5; border-radius: 10px; touch-action: none; cursor: crosshair; }
+.lb-chart path { fill: none; stroke: #2a78d6; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.lb-chart .mark { stroke: #c9c9cf; stroke-width: 1; }
+.lb-chart .rel { stroke: #000; stroke-width: 1; stroke-dasharray: 3 3; }
+.lb-chart .now { stroke: #000; stroke-width: 2; }
+.lb-chart-range { display: block; font-size: 12px; color: #606060; }
 .lb-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: #333; }
 .lb-field textarea, .lb-field select { font: 15px Inter, sans-serif; border: 1.5px solid #767676; border-radius: 4px; padding: 10px 12px; min-height: 48px; background: #fff; color: #000; }
 .lb-kept { margin: 0; color: #606060; font-size: 13px; }

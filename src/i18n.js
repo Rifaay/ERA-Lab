@@ -569,13 +569,13 @@ followers: {
     },
     lab: {
       tools: "Video tools", points: "Body points", nextPoint: "Next point", colour: "Colour",
-      line: "Line", arrow: "Arrow", circle: "Circle", angle: "Angle", pen: "Draw",
+      line: "Line", arrow: "Arrow", circle: "Circle", angle: "Angle", pen: "Draw", level: "Level line", plumb: "Plumb line",
       undo: "Undo", clear: "Clear", confirmClear: "Remove every drawing on this clip?",
       exportVideo: "Video with marks", exportSkeleton: "Skeleton video", exportNeedsPoints: "For the skeleton video, track the body first (Points › AI).", exporting: "Making the video… {p}%", videoReady: "Your video", saveVideo: "Save video", exportUnsupported: "This browser can't make MP4 videos. Try an up-to-date Chrome or Safari.", exportFail: "Couldn't make the video.", exportNoSound: "The video was made without sound.",
       snapshot: "Snapshot", download: "Download picture", toReport: "Add to report", close: "Close",
       snapAdded: "Added to this archer's report.", snapFull: "Couldn't keep the snapshot: this device's storage is full.", noArcher: "Choose an archer first to add it to their report.",
       viewLabel: "Camera view", viewUnset: "Not set", views: { side: "Side on", line: "Along the shooting line", close: "Close-up" }, viewReading: "Reading the camera view… or tap one now.", viewGuess: "This looks filmed: {v}. Tap to confirm, or pick another.", viewPick: "Where was the camera? Tap one.",
-      slowLabel: "Slow motion", slowOff: "Off", slowBy: "{n}× slower", guessTag: "guess", checkTag: "check this", weakArm: "The bow arm was lost on many frames. The Sharper tracker often does better from this angle.", trySharper: "Track with Sharper", startsAt: "Clip starts at", starts: { stance: "Full shot", draw: "The draw", anchor: "The anchor", hold: "The hold" },
+      shot: "This shot", times: { draw: "Draw", hold: "Hold", total: "Whole shot" }, sec: "{n} s", strip: "The release", angles: "Arms through the shot", bowArm: "Bow elbow (180° is straight)", elbowHeight: "Draw forearm (0° is level)", range: "from {a} to {b} degrees", anglesNote: "Press or slide a chart to move the clip. The dashed line is the release.", anglesNeed: "Track the body (Points › AI) to chart the arms.", anglesView: "Arm angles need a side-on view.", slowLabel: "Slow motion", slowOff: "Off", slowBy: "{n}× slower", guessTag: "guess", checkTag: "check this", weakArm: "The bow arm was lost on many frames. The Sharper tracker often does better from this angle.", trySharper: "Track with Sharper", startsAt: "Clip starts at", starts: { stance: "Full shot", draw: "The draw", anchor: "The anchor", hold: "The hold" },
       notices: "ERA Lab notices ({n})", learned: "From your {n} saved reviews of this archer. Each review you save makes these better.",
       movesTitle: "Movement around the release", moves: { steady: "Bow hand while aiming", bowArm: "Bow hand after release", elbow: "Draw elbow after release", head: "Head" }, usualGood: "usual on good shots", movesNote: "Share of the bow arm's length. Compare only clips filmed from the same place.",
       voice: { title: "Voice notes", record: "Record a voice note", stop: "Stop and keep", delete: "Delete", confirm: "Delete this voice note?", note: "Voice note, {s} seconds", denied: "The microphone is blocked. Allow it in the browser's settings for this site.", failed: "Couldn't record on this device.", full: "Couldn't keep the note: this device's storage is full.", kept: "Stays on this device with the clip. The archer does not hear it." },
@@ -603,7 +603,7 @@ followers: {
       hints: {
         points: "Tap the video to place the point named on the button; it moves on to the next point. Tap the button to skip to another.",
         line: "Press and drag on the video.", arrow: "Press and drag; the arrow points where you lift.", circle: "Press the centre and drag out.",
-        angle: "Tap one end, then the corner, then the other end. The angle shows at the corner.", pen: "Draw freely on the video.",
+        angle: "Tap one end, then the corner, then the other end. The angle shows at the corner.", pen: "Draw freely on the video.", level: "Tap the video to lay a level line; drag to move it up or down.", plumb: "Tap the video to drop a plumb line; drag to move it sideways.",
       },
     },
     att: {
@@ -1275,13 +1275,13 @@ followers: {
     },
     lab: {
       tools: "أدوات الفيديو", points: "نقاط الجسم", nextPoint: "النقطة التالية", colour: "اللون",
-      line: "خط", arrow: "سهم", circle: "دائرة", angle: "زاوية", pen: "رسم حر",
+      line: "خط", arrow: "سهم", circle: "دائرة", angle: "زاوية", pen: "رسم حر", level: "خط أفقي", plumb: "خط رأسي",
       undo: "تراجع", clear: "امسح", confirmClear: "إزالة كل الرسوم على هذا المقطع؟",
       exportVideo: "فيديو بالعلامات", exportSkeleton: "فيديو الهيكل", exportNeedsPoints: "لفيديو الهيكل، تتبّع الجسم أولاً (النقاط ‹ الذكاء الاصطناعي).", exporting: "جارٍ صنع الفيديو… {p}%", videoReady: "الفيديو الخاص بك", saveVideo: "احفظ الفيديو", exportUnsupported: "هذا المتصفح لا يستطيع صنع فيديو MP4. جرّب نسخة حديثة من Chrome أو Safari.", exportFail: "تعذّر صنع الفيديو.", exportNoSound: "صُنع الفيديو بدون صوت.",
       snapshot: "لقطة", download: "نزّل الصورة", toReport: "أضف إلى التقرير", close: "إغلاق",
       snapAdded: "أُضيفت إلى تقرير هذا الرامي.", snapFull: "تعذّر حفظ اللقطة: مساحة هذا الجهاز ممتلئة.", noArcher: "اختر رامياً أولاً لإضافتها إلى تقريره.",
       viewLabel: "زاوية الكاميرا", viewUnset: "غير محددة", views: { side: "من الجانب", line: "على خط الرماية", close: "لقطة قريبة" }, viewReading: "قراءة زاوية الكاميرا… أو اختر الآن.", viewGuess: "يبدو التصوير: {v}. اضغط للتأكيد أو اختر غيره.", viewPick: "أين كانت الكاميرا؟ اختر.",
-      slowLabel: "التصوير البطيء", slowOff: "إيقاف", slowBy: "أبطأ {n}×", guessTag: "تخمين", checkTag: "راجِعها", weakArm: "فُقدت ذراع القوس في إطارات كثيرة. المتتبّع «أدق» يؤدي أفضل غالباً من هذه الزاوية.", trySharper: "تتبّع بالأدق", startsAt: "يبدأ المقطع من", starts: { stance: "الرمية كاملة", draw: "السحب", anchor: "الارتكاز", hold: "التثبيت" },
+      shot: "هذه الرمية", times: { draw: "السحب", hold: "التثبيت", total: "الرمية كاملة" }, sec: "{n} ث", strip: "لحظة الإفلات", angles: "حركة الذراعين خلال الرمية", bowArm: "مرفق ذراع القوس (180° مستقيم)", elbowHeight: "ساعد السحب (0° أفقي)", range: "من {a} إلى {b} درجة", anglesNote: "اضغط أو اسحب على الرسم لتحريك المقطع. الخط المتقطع هو الإفلات.", anglesNeed: "تتبّع الجسم (النقاط ‹ الذكاء الاصطناعي) لرسم الذراعين.", anglesView: "زوايا الذراعين تحتاج تصويراً من الجانب.", slowLabel: "التصوير البطيء", slowOff: "إيقاف", slowBy: "أبطأ {n}×", guessTag: "تخمين", checkTag: "راجِعها", weakArm: "فُقدت ذراع القوس في إطارات كثيرة. المتتبّع «أدق» يؤدي أفضل غالباً من هذه الزاوية.", trySharper: "تتبّع بالأدق", startsAt: "يبدأ المقطع من", starts: { stance: "الرمية كاملة", draw: "السحب", anchor: "الارتكاز", hold: "التثبيت" },
       notices: "ملاحظات ERA Lab ({n})", learned: "من {n} مراجعة محفوظة لهذا الرامي. كل مراجعة تحفظها تحسّنها.",
       movesTitle: "الحركة حول الإطلاق", moves: { steady: "يد القوس أثناء التصويب", bowArm: "يد القوس بعد الإطلاق", elbow: "مرفق السحب بعد الإطلاق", head: "الرأس" }, usualGood: "المعتاد في الرميات الجيدة", movesNote: "نسبة من طول ذراع القوس. قارن فقط المقاطع المصورة من المكان نفسه.",
       voice: { title: "ملاحظات صوتية", record: "سجّل ملاحظة صوتية", stop: "أوقف واحفظ", delete: "احذف", confirm: "حذف هذه الملاحظة الصوتية؟", note: "ملاحظة صوتية، {s} ثانية", denied: "الميكروفون محظور. اسمح به من إعدادات المتصفح لهذا الموقع.", failed: "تعذّر التسجيل على هذا الجهاز.", full: "تعذّر حفظ الملاحظة: مساحة هذا الجهاز ممتلئة.", kept: "تبقى على هذا الجهاز مع المقطع. لا يسمعها الرامي." },
@@ -1309,7 +1309,7 @@ followers: {
       hints: {
         points: "اضغط على الفيديو لوضع النقطة المكتوبة على الزر؛ ينتقل بعدها إلى النقطة التالية. اضغط الزر للانتقال إلى غيرها.",
         line: "اضغط واسحب على الفيديو.", arrow: "اضغط واسحب؛ يشير السهم إلى حيث ترفع إصبعك.", circle: "اضغط على المركز واسحب للخارج.",
-        angle: "اضغط على طرف، ثم على الزاوية، ثم على الطرف الآخر. تظهر الزاوية عند رأسها.", pen: "ارسم بحرية على الفيديو.",
+        angle: "اضغط على طرف، ثم على الزاوية، ثم على الطرف الآخر. تظهر الزاوية عند رأسها.", level: "اضغط على الفيديو لرسم خط أفقي، واسحب لتحريكه لأعلى أو أسفل.", plumb: "اضغط على الفيديو لرسم خط رأسي، واسحب لتحريكه يميناً أو يساراً.", pen: "ارسم بحرية على الفيديو.",
       },
     },
     att: {
