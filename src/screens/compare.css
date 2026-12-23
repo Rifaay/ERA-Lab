@@ -24,7 +24,7 @@
 .cmp-over { display: flex; align-items: center; gap: 12px; }
 .cmp-over input { flex: 1; min-height: 44px; accent-color: #ffff00; }
 .cmp-help { margin: 0; font-size: 13px; color: #9a9a9a; }
-.cmp-panes.over { position: relative; overflow: hidden; min-height: 55vh; touch-action: none; cursor: grab; }
+.cmp-panes.over { position: relative; overflow: hidden; min-height: 55vh; touch-action: pinch-zoom; cursor: grab; }
 .over .cmp-pane { position: absolute; inset: 0; background: transparent; }
 .over .cmp-pane video { background: transparent; transform-origin: 0 0; pointer-events: none; }
 .over .cmp-pane + .cmp-pane video { opacity: var(--mix); }

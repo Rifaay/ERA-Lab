@@ -21,7 +21,8 @@ function Filmstrip({ src, at, slow, l, onSeek, seen }) {
       for (const d of STRIP) {
         const t = at + d * slow;
         if (!alive || t < 0 || t > v.duration) continue;
-        await new Promise((res) => { v.addEventListener("seeked", res, { once: true }); v.currentTime = t + 0.001; });
+        // a seek that never answers must not hang the rest
+        await new Promise((res) => { const done = () => { clearTimeout(wait); v.removeEventListener("seeked", done); res(); }; const wait = setTimeout(done, 1500); v.addEventListener("seeked", done); v.currentTime = t + 0.001; });
         c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
         out.push({ d, t, url: c.toDataURL("image/jpeg", 0.8) });
         if (alive) setShots([...out]);

@@ -80,3 +80,9 @@ test("a quick move doesn't show before it happens", () => {
   const xs = Array.from({ length: 20 }, (_, i) => (i < 10 ? 0.3 : 0.5)), out = smooth(xs, 30);
   assert.ok(out[9] < 0.31 && out[10] > 0.49, `${out[9]} ${out[10]}`);
 });
+
+test("a held point shakes no more than a plain average would", () => {
+  const xs = Array.from({ length: 60 }, (_, i) => 0.5 + 0.004 * Math.sin(i * 2.3)), out = smooth(xs, 30);
+  const reach = Math.max(...out.slice(5, -5)) - Math.min(...out.slice(5, -5));
+  assert.ok(reach < 0.004, String(reach));
+});

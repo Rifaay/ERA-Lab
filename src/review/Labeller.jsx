@@ -292,7 +292,10 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     paint();
     for (const b of chips.current?.children || []) {
       const on = +b.dataset.i === k;
-      if (on && !b.classList.contains("on")) b.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (on && !b.classList.contains("on")) { // the row only: scrollIntoView can move the whole page on iPhone
+        const row = chips.current.getBoundingClientRect(), r = b.getBoundingClientRect();
+        chips.current.scrollLeft += r.left < row.left ? r.left - row.left : Math.max(0, r.right - row.right);
+      }
       b.classList.toggle("on", on);
     }
   };
@@ -449,7 +452,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       else if (s.tray === "draw" && s.tool !== "angle") { g.mode = "draw"; vid.current.pause(); const a = pic(g.x0, g.y0).map((v) => +v.toFixed(4)); g.shape = across(s.tool, a) ? { t: "line", c: s.color, p: across(s.tool, a) } : { t: s.tool, c: s.color, p: [a, a] }; g.tool = s.tool; }
       else if (Z.current.k > 1) { g.mode = "pan"; g.px = g.x0; g.py = g.y0; }
       // a sideways slide on the picture moves through the clip; the Points and Draw tools keep the finger for themselves
-      else if (s.tray !== "points" && s.tray !== "draw" && Math.abs(e.clientX - g.x0) > Math.abs(e.clientY - g.y0)) { g.mode = "scrub"; vid.current.pause(); g.t = vid.current.currentTime; g.px = e.clientX; }
+      else if (s.tray !== "points" && s.tray !== "draw" && g.x0 > 24 && g.x0 < innerWidth - 24 && Math.abs(e.clientX - g.x0) > Math.abs(e.clientY - g.y0)) { g.mode = "scrub"; vid.current.pause(); g.t = vid.current.currentTime; g.px = e.clientX; }
       else g.mode = "none";
     }
     if (g.mode === "scrub") {
@@ -656,7 +659,8 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     const v = vid.current, L0 = L.current, n = Math.round(v.duration * fps.current);
     if (L0.camera_angle === "close") { say(l.closeView); return; }
     setWeak(false);
-    try { localStorage.setItem("racm_ai_engine", use); } catch { /* storage full */ }
+    // a one-off "try Sharper" isn't the new default
+    try { if (use === engine) localStorage.setItem("racm_ai_engine", use); } catch { /* storage full */ }
     v.pause(); setBusy("ai"); setMsg(l.aiStarting);
     const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, engine: use, onReady: () => setMsg(l.aiRunning), onProgress: (d, t) => setMsg(fill(l.tracking, { d, t })) });
     stopRun.current = run.stop;
@@ -826,7 +830,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
                 <button className={`lb-b ${path ? "y" : ""}`} aria-pressed={path} onClick={() => showPath(!path, selPt)} disabled={!ready}>{l.path}</button>
                 <button className="lb-b" onClick={followPoints} disabled={!ready}>{l.follow}</button>
                 <button className="lb-b" onClick={() => aiTrack()} disabled={!ready}>{l.ai}</button>
-                {weak && <><p className="lb-hint" role="status">{l.weakArm}</p><button className="lb-b y wide" onClick={() => { setEngine("rtm"); aiTrack("rtm"); }}>{l.trySharper}</button></>}
+                {weak && <><p className="lb-hint" role="status">{l.weakArm}</p><button className="lb-b y wide" onClick={() => aiTrack("rtm")}>{l.trySharper}</button></>}
                 <p className="lb-hint">{l.gestures}</p>
               </>}
               {tray === "draw" && <>

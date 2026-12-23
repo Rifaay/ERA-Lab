@@ -94,7 +94,7 @@ select.lb-b { color: #fff; }
 .lb-chart { margin: 0 0 8px; }
 .lb-chart figcaption { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 600; color: #333; }
 .lb-chart figcaption b { font-size: 16px; font-variant-numeric: tabular-nums; color: #000; }
-.lb-chart svg { display: block; width: 100%; height: auto; background: #f4f4f5; border-radius: 10px; touch-action: none; cursor: crosshair; }
+.lb-chart svg { display: block; width: 100%; height: auto; background: #f4f4f5; border-radius: 10px; touch-action: pan-y pinch-zoom; cursor: crosshair; }
 .lb-chart path { fill: none; stroke: #2a78d6; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .lb-chart .mark { stroke: #c9c9cf; stroke-width: 1; }
 .lb-chart .rel { stroke: #000; stroke-width: 1; stroke-dasharray: 3 3; }

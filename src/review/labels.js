@@ -82,7 +82,7 @@ export const applySuggested = (phases, sugg, conf, fps) => {
 export function fromBody(phases, points, ar, fps, rate = fps) {
   const get = (key) => phases.find((p) => p.key === key), rel = get("release")?.start_frame;
   if (rel == null) return false;
-  const gap = Math.max(2, Math.round(rate / 4));
+  const gap = Math.max(2, Math.round(fps / 4)); // the same hole the charts and movement numbers fill
   const far = (a, b, f) => { const p = ptAt(points, a, f, gap), q = ptAt(points, b, f, gap); return p && q ? Math.hypot((p[0] - q[0]) * ar, p[1] - q[1]) : null; };
   const sep = (f) => far("draw_wrist", "bow_wrist", f), face = (f) => far("draw_wrist", "head", f);
   const usual = (fn) => { const xs = []; for (let f = rel - Math.round(rate / 2); f < rel; f++) { const v = fn(f); if (v != null) xs.push(v); } return xs.length >= rate / 4 ? xs.sort((a, b) => a - b)[xs.length >> 1] : null; };
