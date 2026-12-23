@@ -1,7 +1,7 @@
 // Compare shots: the logic behind lining two clips up at their release. No screen in it, so it can be tested.
 // A "side" is { rel, dur }: the release time and the length of one clip, in seconds.
 import { shape } from "./review/learn.js";
-import { slowOf, ptAt } from "./review/labels.js";
+import { measured, slowOf, ptAt } from "./review/labels.js";
 
 const REACH_BEFORE = 2, REACH_AFTER = 1; // how far the scrubber reaches either side of the release, in seconds
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -68,7 +68,11 @@ export function overlayFit(a, b, box, arA, arB) {
 
 // Hold and draw time of two clips, and how far apart they are (b minus a). A value either clip lacks stays null.
 export function timingRow(a, b) {
-  const x = shape(phasesOf(a), slowOf(a.labels)), y = shape(phasesOf(b), slowOf(b.labels));
+  const side = (c) => shape(phasesOf({ labels: { phases: measured(c.labels?.phases) } }), slowOf(c.labels));
+  const x = side(a), y = side(b);
   const diff = (k) => (x[k] != null && y[k] != null ? +(y[k] - x[k]).toFixed(3) : null);
   return { a: x, b: y, diff: { hold: diff("hold"), draw: diff("draw") } };
 }
+
+// Whether a time rests on a mark nobody has confirmed.
+export const isGuess = (clip, keys) => !!clip.labels?.phases?.some((p) => keys.includes(p.key) && p.source === "auto");

@@ -1,3 +1,4 @@
+import { fromTracked } from "./labels.js";
 import { useEffect, useRef, useState } from "react";
 import { fill } from "../fill.js";
 import { timings, jointSeries } from "./series.js";
@@ -109,7 +110,9 @@ export default function ShotPanel({ phases, points, fps, slow, ar, view, src, vi
   const at = Object.fromEntries(phases.map((p) => [p.key, p]));
   const release = at.release?.start_s ?? null, t = timings(phases, slow);
   const guessed = (a, b) => [a, b].some((k) => at[k]?.source === "auto");
-  const tiles = [["draw", t.draw, guessed("draw", "anchor")], ["hold", t.hold, guessed("anchor", "release")], ["total", t.total, guessed(at.raise?.start_s != null ? "raise" : "draw", "release")]];
+  const tiles = [["draw", t.draw, guessed("draw", "anchor")], ["hold", t.hold, guessed("anchor", "release")], ["total", t.total, guessed("draw", "release")]];
+  // a time held back because only motion placed its marks: say what would earn it
+  const held = release != null && (t.draw == null || t.hold == null) && ["draw", "anchor"].some((k) => at[k]?.source === "auto" && !fromTracked(at[k]));
   // from just before the draw to just after the release: the arms hanging at rest would squash the part that matters
   const rate = fps * slow, rel = at.release?.start_frame ?? null, drawn = at.draw?.start_frame ?? (rel == null ? null : rel - 2 * rate);
   const from = rel == null ? null : Math.max(0, Math.round(Math.min(drawn, rel - rate) - 0.3 * rate)), to = rel == null ? null : Math.round(rel + 0.4 * rate);
@@ -122,6 +125,12 @@ export default function ShotPanel({ phases, points, fps, slow, ar, view, src, vi
       <dl className="lb-tiles">
         {tiles.map(([k, v, g]) => <div key={k}><dt>{l.times[k]}</dt><dd><bdi dir="ltr">{v == null ? "—" : fill(l.sec, { n: v.toFixed(2) })}</bdi></dd>{v != null && g && <small>{l.guessTag}</small>}</div>)}
       </dl>
+      {held && (
+        <>
+          <p className="lb-hint" role="status">{tracking || l.timesNeed}</p>
+          {tracking == null && view !== "close" && view !== "line" && !Object.keys(points.draw_wrist || {}).length && <button className="lb-b y" onClick={onTrack}>{l.ai}</button>}
+        </>
+      )}
       <Filmstrip src={src} at={release} slow={slow} l={l} onSeek={onSeek} seen={seen} />
       {/* folded away until asked for: the verdict and faults below are what a coach comes here for */}
       <details className="lb-arms">

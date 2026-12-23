@@ -1,12 +1,12 @@
 // The numbers behind a shot's summary and charts. No screen in it, so it can be tested.
-import { ptAt } from "./labels.js";
+import { measured, ptAt } from "./labels.js";
 import { angleOf } from "./draw.js";
 
-// Draw, hold and the whole shot in real seconds; null where a mark is missing or out of order.
+// Draw, hold and draw-to-release in real seconds; null where a mark is missing, only guessed or out of order.
 export function timings(phases, slow = 1) {
-  const at = Object.fromEntries((phases || []).map((p) => [p.key, p.start_s]));
+  const at = Object.fromEntries(measured(phases).map((p) => [p.key, p.start_s]));
   const span = (a, b) => (a != null && b != null && b > a ? (b - a) / slow : null);
-  return { draw: span(at.draw, at.anchor), hold: span(at.anchor, at.release), total: span(at.raise ?? at.draw, at.release) };
+  return { draw: span(at.draw, at.anchor), hold: span(at.anchor, at.release), total: span(at.draw, at.release) };
 }
 
 // Per frame from..to: the bow arm's elbow angle (180 is straight) and the draw forearm's tilt from level, the elbow
