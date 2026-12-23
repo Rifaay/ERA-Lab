@@ -8,6 +8,7 @@ import { reviewFromLabels, mergeReview } from "../review";
 import { FAULTS, arrowChoices } from "../clips";
 import { PHASES, POINTS, BONES, blank, ptAt, pathOf, phaseAt, enforceOrder, applySuggested, mergeTracked, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape } from "./labels";
 import { adjust, timing, getStart, setStart, STARTS, notice } from "./learn";
+import { MOVES, releaseMoves, usualMoves } from "./moves";
 import { blendCorrection } from "./markers";
 import { readMotion, followMarks } from "./reading";
 import { trackPose } from "./pose";
@@ -155,7 +156,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     x.labelled_at = new Date().toISOString(); x.clip = clipId; x.playback_fps = fps.current;
     try {
       await updateClip(clipId, { labels: JSON.parse(JSON.stringify(x)) });
-      const next = reviewFromLabels(x, { sessions: getSessions(), athletes: getAthletes(), selectedId: athleteId, clipStart: getStart(clipId) });
+      const next = reviewFromLabels(x, { sessions: getSessions(), athletes: getAthletes(), selectedId: athleteId, clipStart: getStart(clipId), aspect: vid.current && vid.current.videoWidth / vid.current.videoHeight });
       saveReview(mergeReview(getReviews().find((r) => r.id === clipId), next));
     } catch { say(l.saveFail); }
   };
@@ -547,6 +548,8 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const at = x ? Object.fromEntries(x.phases.filter((p) => p.start_s != null).map((p) => [p.key, p.start_s])) : null;
   const seen = x && athleteId ? notice(getReviews(), athleteId, at, clipId) : null;
   const set = (k, v) => { x[k] = v; edited(); };
+  const moves = x && at?.release != null && vid.current?.videoWidth ? releaseMoves(x.points, at.release, fps.current, vid.current.videoWidth / vid.current.videoHeight) : null;
+  const usual = moves && athleteId ? usualMoves(getReviews(), athleteId, clipId) : null;
   // Leaving this screen drops an edit still waiting for its save, so keep everything first.
   const openCompare = async () => { clearTimeout(saveTimer.current); await keep(); setPicking(true); };
 
@@ -579,6 +582,11 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
           {choices.map((a) => <option key={keyOf(a)} value={keyOf(a)}>{a.date} · {fill(l.endArrow, { end: a.end, n: a.arrow })} ({a.score})</option>)}
         </select>
       </label>
+      {moves && <div className="lb-seen">
+        <b>{l.movesTitle}</b>
+        {MOVES.filter((m) => moves[m.key] != null).map((m) => <p key={m.key}>{l.moves[m.key]}: <bdi dir="ltr">{moves[m.key]}%</bdi>{usual?.[m.key] != null && <> · {l.usualGood} <bdi dir="ltr">{usual[m.key]}%</bdi></>}</p>)}
+        <p className="lb-hint">{l.movesNote}</p>
+      </div>}
       <p className="lb-kept">{l.kept}</p>
     </div>
   );
