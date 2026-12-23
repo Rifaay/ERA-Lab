@@ -8,7 +8,7 @@ import { saveFilmed } from "../saveFilmed";
 import Recorder from "../Recorder";
 import Sheet, { afterSheet } from "../Sheet";
 import { Who } from "../RangePickers";
-import { listClips, listSnaps, getClip, putClip, deleteClip, updateClip, hasClipStore } from "../clipStore";
+import { listClips, assignExtras, getClip, putClip, deleteClip, updateClip, hasClipStore } from "../clipStore";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import Scorecard from "./Scorecard";
@@ -144,7 +144,7 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
     await updateClip(clip.id, { athleteId: a.id, free: false });
     const { free: _, ...rest } = rv || quickReview({ id: clip.id, athlete: a, at: clip.recordedAt }); // eslint-disable-line no-unused-vars
     saveReview({ ...rest, athleteId: a.id, athlete: a.name, savedAt: new Date().toISOString() });
-    for (const snap of await listSnaps()) if (snap.clipId === clip.id) await updateClip(snap.id, { athleteId: a.id }); // stills taken from it, for their report
+    await assignExtras(clip.id, a.id); // stills (for their report) and voice notes
     if (free) { setUi({ openClip: clip.id }); showWhose(a.id); return; }
     await load();
   };
