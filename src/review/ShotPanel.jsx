@@ -1,3 +1,4 @@
+import { fromTracked } from "./labels.js";
 import { useEffect, useRef, useState } from "react";
 import { fill } from "../fill.js";
 import { timings, jointSeries } from "./series.js";
@@ -111,7 +112,7 @@ export default function ShotPanel({ phases, points, fps, slow, ar, view, src, vi
   const guessed = (a, b) => [a, b].some((k) => at[k]?.source === "auto");
   const tiles = [["draw", t.draw, guessed("draw", "anchor")], ["hold", t.hold, guessed("anchor", "release")], ["total", t.total, guessed("draw", "release")]];
   // a time held back because only motion placed its marks: say what would earn it
-  const held = release != null && (t.draw == null || t.hold == null) && ["draw", "anchor"].some((k) => at[k]?.source === "auto" && !at[k].body);
+  const held = release != null && (t.draw == null || t.hold == null) && ["draw", "anchor"].some((k) => at[k]?.source === "auto" && !fromTracked(at[k]));
   // from just before the draw to just after the release: the arms hanging at rest would squash the part that matters
   const rate = fps * slow, rel = at.release?.start_frame ?? null, drawn = at.draw?.start_frame ?? (rel == null ? null : rel - 2 * rate);
   const from = rel == null ? null : Math.max(0, Math.round(Math.min(drawn, rel - rate) - 0.3 * rate)), to = rel == null ? null : Math.round(rel + 0.4 * rate);

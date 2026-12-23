@@ -78,7 +78,9 @@ export const applySuggested = (phases, sugg, conf, fps) => {
 
 // Motion alone can put the raise, draw or anchor seconds out, so no time is measured from them until the tracked body
 // or the coach has placed them. The release is heard and seen well enough.
-export const measured = (phases) => (phases || []).filter((p) => !(p.source === "auto" && !p.body && ["raise", "draw", "anchor"].includes(p.key)));
+// Clips saved before the body flag are told by fromBody's confidence, which motion never gives.
+export const fromTracked = (p) => p.body ?? p.confidence === 0.6;
+export const measured = (phases) => (phases || []).filter((p) => !(p.source === "auto" && !fromTracked(p) && ["raise", "draw", "anchor"].includes(p.key)));
 
 // Draw and anchor read off the tracked body, side on: the draw starts where the two hands begin to come apart, the
 // anchor where the draw hand settles by the head. Motion alone only guesses these. Only the app's own marks move.

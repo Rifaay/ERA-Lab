@@ -23,3 +23,8 @@ test("no draw or hold time from marks only motion placed", () => {
   assert.equal(timings([guess[0], p("anchor", 2, "auto", true), guess[2]]).hold, 2);
   assert.equal(timings([p("draw", 1, "coach"), p("anchor", 2, "coach"), guess[2]]).total, 3);
 });
+
+test("a body-read mark saved before the flag existed still counts", () => {
+  const p = (key, start_s, confidence) => ({ key, start_s, source: "auto", confidence });
+  assert.equal(timings([p("draw", 1, 0.6), p("anchor", 2, 0.6), p("release", 4, 0.8)]).draw, 1);
+});
