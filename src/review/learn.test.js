@@ -52,3 +52,17 @@ test("faults and notes from similar past shots are offered; nothing on too littl
   const p = rv(9, 0.8).phases; p.draw -= 0.2; // marked a little differently from the past shots
   assert.deepEqual(notice(past, "a1", p, "9").faults.map((x) => x.fault), ["Short hold / snap"], "a small difference elsewhere doesn't hide it");
 });
+
+test("the app's own unconfirmed guesses are never learned from", () => {
+  const guessed = ["draw", "anchor", "hold", "release", "follow"];
+  assert.equal(timing([1, 2, 3].map((i) => rv(i, 2, { guessed })), "a1"), null);
+  const m = timing([1, 2, 3].map((i) => rv(i, 2, { guessed: ["anchor"] })), "a1");
+  assert.equal(m.at.anchor, undefined);
+  assert.equal(+m.at.follow.toFixed(2), 0.3);
+});
+
+test("shots that are all guesses are no comparison for a fault hint", () => {
+  const all = ["draw", "anchor", "hold", "release", "follow"];
+  const reviews = [1, 2, 3].map((i) => rv(i, 2, { faults: ["Creeping"] })).concat([4, 5, 6, 7, 8].map((i) => rv(i, 2, { guessed: all })));
+  assert.deepEqual(notice(reviews, "a1", rv(9, 2).phases, "9").faults, []);
+});

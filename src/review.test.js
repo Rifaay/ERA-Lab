@@ -49,3 +49,8 @@ test("analysing a free clip does not hand it to the archer on screen", () => {
   const m = mergeReview(prev, { id: "c.mp4", athleteId: "a1", athlete: "Test Archer", faults: [], notes: "", verdict: null, shot: null });
   assert.deepEqual([m.athleteId, m.athlete, m.free], ["", "", true]);
 });
+
+test("a review says which phases are still the app's guesses", () => {
+  const r = reviewFromLabels({ clip: "c", phases: [{ key: "anchor", start_s: 1, source: "auto" }, { key: "release", start_s: 3, source: "coach" }] }, { sessions: [], athletes: [] });
+  assert.deepEqual(r.guessed, ["anchor"]);
+});
