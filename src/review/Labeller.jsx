@@ -288,7 +288,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     const t = v.currentTime, d = v.duration || 1, f = frameNow(), k = phaseAt(x.phases, t);
     if (head.current) head.current.style.transform = `translateX(${(t / d) * (tlBox.current?.clientWidth || 0)}px)`;
     const rel = x.phases.find((p) => p.key === "release")?.start_s, off = rel == null ? null : (t - rel) / slowOf(x); // real seconds from the release
-    if (hud.current) hud.current.textContent = `${off == null ? `${t.toFixed(2)} s` : fill(l.fromRelease, { n: `${off > 0.005 ? "+" : ""}${off.toFixed(2)}` })} · ${l.frame} ${f}${k >= 0 ? " · " + l.phases[PHASES[k].key] : ""}`;
+    if (hud.current) hud.current.textContent = `${off == null ? fill(l.sec, { n: t.toFixed(2) }) : fill(l.fromRelease, { n: `${off > 0.005 ? "+" : ""}${off.toFixed(2)}` })} · ${l.frame} ${f}${k >= 0 ? " · " + l.phases[PHASES[k].key] : ""}`;
     paint();
     for (const b of chips.current?.children || []) {
       const on = +b.dataset.i === k;
@@ -398,7 +398,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   };
   const tap = (g) => {
     const s = S.current, x = L.current, f = frameNow(), at = pic(g.x0, g.y0);
-    if (g.hit?.kind === "pt") { setSelPt(POINTS.findIndex((p) => p.k === g.hit.k)); say(l.pts[g.hit.k]); return; }
+    if (g.hit?.kind === "pt" && s.tray !== "play") { setSelPt(POINTS.findIndex((p) => p.k === g.hit.k)); say(l.pts[g.hit.k]); return; }
     if (at[0] < 0 || at[0] > 1 || at[1] < 0 || at[1] > 1) return;
     if (s.tray === "points") {
       const k = POINTS[s.selPt].k;
@@ -448,11 +448,12 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     const s = S.current, far = Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > SLOP;
     if (g.mode === "press" && far) {
       clearTimeout(g.timer);
-      if (g.hit) g.mode = "flick";
+      // a sideways slide moves through the clip, on a point too: they cover the archer. Points and Draw keep the finger.
+      const scrubs = s.tray !== "points" && s.tray !== "draw" && Z.current.k === 1 && g.x0 > 24 && g.x0 < innerWidth - 24 && Math.abs(e.clientX - g.x0) > Math.abs(e.clientY - g.y0);
+      if (scrubs) { g.mode = "scrub"; vid.current.pause(); g.t = vid.current.currentTime; g.px = e.clientX; }
+      else if (g.hit) g.mode = "flick";
       else if (s.tray === "draw" && s.tool !== "angle") { g.mode = "draw"; vid.current.pause(); const a = pic(g.x0, g.y0).map((v) => +v.toFixed(4)); g.shape = across(s.tool, a) ? { t: "line", c: s.color, p: across(s.tool, a) } : { t: s.tool, c: s.color, p: [a, a] }; g.tool = s.tool; }
       else if (Z.current.k > 1) { g.mode = "pan"; g.px = g.x0; g.py = g.y0; }
-      // a sideways slide on the picture moves through the clip; the Points and Draw tools keep the finger for themselves
-      else if (s.tray !== "points" && s.tray !== "draw" && g.x0 > 24 && g.x0 < innerWidth - 24 && Math.abs(e.clientX - g.x0) > Math.abs(e.clientY - g.y0)) { g.mode = "scrub"; vid.current.pause(); g.t = vid.current.currentTime; g.px = e.clientX; }
       else g.mode = "none";
     }
     if (g.mode === "scrub") {
@@ -741,7 +742,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
         {x.phases.map((p, i) => (
           <li key={p.key}><button className={i === selPhase ? "on" : ""} onClick={() => { setSelPhase(i); if (p.start_s != null) { vid.current.pause(); vid.current.currentTime = p.start_s; } }}>
             <i style={{ background: PHASES[i].c }} /><span>{l.phases[p.key]}{i === selPhase && p.start_s == null ? ` · ${l.nextToMark}` : ""}{p.source === "auto" && <em>{p.confidence < 0.5 ? l.checkTag : l.guessTag}</em>}</span>
-            <b>{p.start_s == null ? "—" : `${p.start_s.toFixed(2)} s`}</b>
+            <b>{p.start_s == null ? "—" : fill(l.sec, { n: p.start_s.toFixed(2) })}</b>
           </button></li>
         ))}
       </ol>

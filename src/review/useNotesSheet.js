@@ -16,7 +16,7 @@ export function useNotesSheet() {
     let g = null;
     const start = (e) => {
       // a touch on a text box, a list or a player is for that, not for the sheet
-      if (now.current === "closed" || e.touches.length > 1 || e.target.closest("input, textarea, select, audio") || matchMedia("(min-width: 1000px)").matches) { g = null; return; }
+      if (now.current === "closed" || e.touches.length > 1 || e.target.closest("input, textarea, select, audio, .lb-chart, .lb-strip") || matchMedia("(min-width: 1000px)").matches) { g = null; return; }
       const y = e.touches[0].clientY;
       g = { y, t: e.timeStamp, h: el.offsetHeight, grip: !!e.target.closest(".lb-grip"), drag: null, dy: 0 };
     };
