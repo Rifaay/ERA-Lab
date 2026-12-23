@@ -1,18 +1,49 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { blendCorrection } from "./markers.js";
+import { steer, trackedIn } from "./markers.js";
+import { snapTo } from "./sheetSnap.js";
 
-test("one fix by the coach carries to the tracked frames on either side", () => {
-  const m = { 0: [.1, .1, "m"], 1: [.2, .1, "t"], 2: [.3, .1, "t"], 3: [.4, .1, "t"], 4: [.5, .1, "t"], 5: [.6, .1, "t"], 6: [.9, .9, "m"] };
-  blendCorrection(m, 3, .4, .2); // the coach says frame 3 is 0.1 lower
-  assert.deepEqual(m[3], [.4, .2, "m"]);
-  assert.deepEqual(m[0], [.1, .1, "m"], "the earlier mark stays");
-  assert.ok(Math.abs(m[1][1] - (.1 + .1 / 3)) < 1e-4 && Math.abs(m[2][1] - (.1 + .2 / 3)) < 1e-4, "frames before lean in");
-  assert.ok(Math.abs(m[4][1] - (.1 + .1 * 2 / 3)) < 1e-4 && Math.abs(m[5][1] - (.1 + .1 / 3)) < 1e-4, "frames after lean out");
-  assert.deepEqual(m[6], [.9, .9, "m"], "the later mark stays");
-  const ai = { 0: [.1, .1, "t"], 1: [.2, .1, "t"], 2: [.3, .1, "t"] }; // AI points: found frame by frame, no coach marks
-  blendCorrection(ai, 1, .2, .3);
-  assert.deepEqual([ai[0], ai[2]], [[.1, .1, "t"], [.3, .1, "t"]], "with no mark on a side, that side is left alone");
-  const fresh = {}; blendCorrection(fresh, 4, .5, .5);
-  assert.deepEqual(fresh, { 4: [.5, .5, "m"] }, "a new point is just placed");
+test("the notes sheet rests closed, half or full, and a flick carries it on", () => {
+  assert.equal(snapTo(400, 0, 800), "half");
+  assert.equal(snapTo(650, 0, 800), "full");
+  assert.equal(snapTo(150, 0, 800), "closed");
+  assert.equal(snapTo(350, -1.5, 800), "full");
+  assert.equal(snapTo(350, 1.5, 800), "closed");
+});
+
+const path = (n, at) => Object.fromEntries(Array.from({ length: n }, (_, f) => [f, [...at(f), "t"]]));
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-4, `${a} is not ${b}`);
+
+test("a correction is carried forward along the tracker's path and can be changed or taken back", () => {
+  const tracked = { wrist: path(20, (f) => [0.2 + f * 0.001, 0.5]) };
+  const shown = steer({ wrist: { 5: [0.305, 0.6, "m"] } }, tracked, 30);
+  near(shown.wrist[4][0], 0.204); // before the mark: the tracker's own
+  assert.deepEqual(shown.wrist[5], [0.305, 0.6, "m"]);
+  near(shown.wrist[19][0], 0.319); near(shown.wrist[19][1], 0.6);
+  assert.deepEqual(steer(shown, tracked, 30), shown, "running it again adds nothing");
+  delete shown.wrist[5];
+  assert.deepEqual(steer(shown, tracked, 30).wrist, tracked.wrist, "without the mark the tracker's path is back");
+});
+
+test("two marks blend their offsets; the offset fades once the tracker jumps onto the corrected path", () => {
+  const still = { p: path(11, () => [0.5, 0.5]) };
+  const two = steer({ p: { 0: [0.6, 0.5, "m"], 10: [0.5, 0.7, "m"] } }, still, 30);
+  near(two.p[5][0], 0.55); near(two.p[5][1], 0.6);
+  const jumps = { p: path(30, (f) => (f < 10 ? [0.3, 0.5] : [0.4, 0.5])) };
+  const fixed = steer({ p: { 2: [0.4, 0.5, "m"] } }, jumps, 30);
+  near(fixed.p[9][0], 0.4);
+  assert.ok(fixed.p[10][0] < 0.5, "not doubled once the tracker is right");
+  near(fixed.p[20][0], 0.4);
+});
+
+test("a mark with no tracking near it stays on its own frame", () => {
+  const shown = steer({ p: { 100: [0.1, 0.1, "m"] } }, { p: path(5, () => [0.5, 0.5]) }, 30);
+  near(shown.p[4][0], 0.5);
+});
+
+test("opening points saved in the old form moves none of them", () => {
+  const old = { p: { 0: [0.1, 0.1, "m"], 1: [0.2, 0.2, "f"], 2: [0.5, 0.5, "f"], 3: [0.9, 0.9, "m"], 4: [0.8, 0.8, "f"] }, q: { 7: [0.3, 0.3, "m"] } };
+  const tracked = trackedIn(old);
+  assert.deepEqual(steer(old, tracked, 30), old);
+  assert.deepEqual(tracked.q, {});
 });

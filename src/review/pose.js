@@ -5,7 +5,7 @@
 // The points come back in the Labeller's own form, so placing, correcting and saving work as before.
 import { frames as readFrames } from "./frames.js";
 
-const SURE = 0.5, UNSURE = 0.2; // sure points are drawn solid; unsure ones are kept but faded; below that, left out
+const SURE = 0.5, UNSURE = 0.2; // only sure points are drawn; unsure ones still help tell left from right
 // (short holes are drawn in between their neighbours by the Labeller's ptAt, so they aren't filled here)
 
 // MediaPipe's numbers for the person's left side; the right side is the next number.
@@ -63,14 +63,16 @@ export function unswap(frames) {
   });
 }
 
-// A point that leaps away for one frame and comes straight back is a wrong guess, not movement: it becomes a hole,
-// which the Labeller fills from the frames around it. lim: the leap, as a fraction of the picture.
-export function despike(list, lim) {
-  return list.map((q, i) => {
-    const a = list[i - 1], b = list[i + 1];
-    if (!q || !a || !b || Math.hypot(a.x - b.x, a.y - b.y) > lim / 2) return q;
-    return Math.hypot(q.x - (a.x + b.x) / 2, q.y - (a.y + b.y) / 2) > lim ? null : q;
-  });
+// A point that leaps away and comes back within `run` frames is a wrong guess, not movement: those frames become a hole,
+// which the Labeller fills from the frames around it. A real move goes and stays. lim: the leap, as a fraction of the picture.
+export function despike(list, lim, run = 1) {
+  const out = list.slice(), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) > lim;
+  for (let i = 1; i < out.length; i++) {
+    const a = out[i - 1];
+    if (!a || !out[i] || !far(a, out[i])) continue;
+    for (let j = i + 1; j <= i + run && j < out.length; j++) if (out[j] && !far(a, out[j])) { out.fill(null, i, j); break; }
+  }
+  return out;
 }
 // How tall the archer stands in the picture (median over the clip of the sure points' spread), for despike's limit.
 const bodyHeight = (frames) => {
@@ -96,24 +98,22 @@ export function toPoints(frames, rate, full = true) {
     const e = EARS.map((i) => p[i]).sort((a, b) => (b.visibility ?? 1) - (a.visibility ?? 1))[0];
     return (e.visibility ?? 1) >= UNSURE ? e : null;
   }) };
-  for (const [k, i] of Object.entries(map)) series[k] = frames.map((p) => (p && (p[i].visibility ?? 1) >= UNSURE ? p[i] : null));
+  for (const [k, i] of Object.entries(map)) series[k] = frames.map((p) => (p ? p[i] : null));
   const out = {};
   for (const [k, raw] of Object.entries(series)) {
-    // Only sure points steer the smoothing; an unsure guess is shown faded where it is, unless it leaps off the body.
-    const sure = despike(raw.map((q) => (q && (q.visibility ?? 1) >= SURE ? q : null)), lim), unsure = despike(raw, lim);
+    // A point the model isn't sure of is left out: a hole reads better than a dot in the wrong place.
+    const sure = despike(raw.map((q) => (q && (q.visibility ?? 1) >= SURE ? q : null)), lim, Math.round(rate / 5));
     const xs = smooth(sure.map((q) => q?.x ?? null), rate), ys = smooth(sure.map((q) => q?.y ?? null), rate), m = {};
-    raw.forEach((q, f) => {
-      if (sure[f]) m[f] = [+xs[f].toFixed(5), +ys[f].toFixed(5), "t"];
-      else if (q && unsure[f]) m[f] = [+q.x.toFixed(5), +q.y.toFixed(5), "i"];
-    });
+    sure.forEach((q, f) => { if (q) m[f] = [+xs[f].toFixed(5), +ys[f].toFixed(5), "t"]; });
     if (Object.keys(m).length) out[k] = m;
   }
   return out;
 }
 
-// Tracks the whole clip. Returns { stop(), done: Promise<points> }. Two frames are in flight at once: the next one
+// Tracks the whole clip, or with `only` (rising frame numbers) reads just those and gives the model's own points back.
+// Returns { stop(), done: Promise<points> }. Two frames are in flight at once: the next one
 // is being read while the worker reads the body in this one.
-export function trackPose({ vid, blob, fps, frames, from = 0, full = true, engine = "mediapipe", onProgress, onReady }) {
+export function trackPose({ vid, blob, fps, frames, from = 0, only, full = true, engine = "mediapipe", onProgress, onReady }) {
   const ctl = { stopped: false };
   let worker = null;
   const done = (async () => {
@@ -134,7 +134,8 @@ export function trackPose({ vid, blob, fps, frames, from = 0, full = true, engin
     await started;
     onReady?.();
     const pending = [];
-    for await (const { f, bmp } of readFrames(copy, fps, from, frames, ctl, blob)) {
+    async function* picked() { for (const k of only) yield* readFrames(copy, fps, k, k + 1, ctl); } // sought: decoding everything between them would take longer
+    for await (const { f, bmp } of only ? picked() : readFrames(copy, fps, from, frames, ctl, blob)) {
       const p = new Promise((res, rej) => waiting.set(f, { res, rej }));
       p.catch(() => {}); // a failure is reported once, by the frame awaited first; the others mustn't surface as unhandled
       pending.push(p);
@@ -143,7 +144,7 @@ export function trackPose({ vid, blob, fps, frames, from = 0, full = true, engin
       if (f % 5 === 0) onProgress?.(f, frames);
     }
     await Promise.all(pending);
-    return toPoints(seen, fps, full);
+    return only ? only.map((k) => seen[k]) : toPoints(seen, fps, full);
   })().finally(() => worker?.terminate());
   return { stop: () => { ctl.stopped = true; }, done };
 }

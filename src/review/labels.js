@@ -25,11 +25,11 @@ export const blank = (clip, fps = 30, duration = null) => ({
 // A body point on frame f: the mark itself, else a straight line between the nearest marks up to `gap` frames apart
 // (kind "i", drawn faded), else nothing. Keep gap short (a quarter second): a line across a fast release leaves the arm.
 export function ptAt(points, k, f, gap = 8) {
-  const m = points?.[k];
+  const m = points?.[k], ok = (q) => q && q[2] !== "i"; // "i" saved by earlier versions were low-confidence guesses
   if (!m) return null;
-  if (m[f]) return m[f];
+  if (ok(m[f])) return m[f];
   let a = null, b = null;
-  for (const s in m) { const i = +s; if (i < f && (a == null || i > a)) a = i; if (i > f && (b == null || i < b)) b = i; }
+  for (const s in m) { const i = +s; if (!ok(m[s])) continue; if (i < f && (a == null || i > a)) a = i; if (i > f && (b == null || i < b)) b = i; }
   if (a != null && b != null && b - a <= gap) { const u = (f - a) / (b - a), A = m[a], B = m[b]; return [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, "i"]; }
   return null;
 }
@@ -104,13 +104,13 @@ export function finishMotion(raw, fps) {
   return { fps, values: sm.map((x) => +(x / mx).toFixed(4)) };
 }
 
-// Follow points: the AI says how each body part moves after frame f0, and the coach's mark keeps its own offset from
-// it, so a point can't wander off the body. The AI names the bow and draw sides for itself and can disagree with the
-// coach: the sides are swapped only when all the marks together clearly say so, since at set-up the two hands touch.
-// A later mark of the coach's sets the offset again from there. Returns the keys the AI couldn't see near the mark on
-// f0, left as they are. draw_hand moves with the wrist where the AI gives no hand.
+// Follow points: which path of the AI's belongs to each point the coach has on frame f0. The AI names the bow and draw
+// sides for itself and can disagree with the coach: the sides are swapped only when all the marks together clearly say
+// so, since at set-up the two hands touch. Returns { paths, missed }: the AI's own path from f0 on for each point, and
+// the keys it couldn't see near the mark. draw_hand moves with the wrist where the AI gives no hand. The coach's offset
+// from the path is added by steer (markers.js), the one place that adds offsets.
 export function followBody(points, pose, keys, f0) {
-  const missed = [], in01 = (v) => +Math.min(1, Math.max(0, v)).toFixed(5);
+  const missed = [], paths = {};
   const twin = (k) => k.replace(/^(bow|draw)_/, (_, s) => (s === "bow" ? "draw_" : "bow_"));
   const track = (k) => pose[k] || pose[k.replace("_hand", "_wrist")];
   const far = (k, p) => (p?.[f0] ? Math.hypot(p[f0][0] - points[k][f0][0], p[f0][1] - points[k][f0][1]) : Infinity);
@@ -121,17 +121,11 @@ export function followBody(points, pose, keys, f0) {
   }
   const swapped = other < same / 2;
   for (const k of keys) {
-    const m = points[k], p = track(swapped ? twin(k) : k);
-    if (!(far(k, p) < 0.12)) { missed.push(k); continue; }
-    let dx = m[f0][0] - p[f0][0], dy = m[f0][1] - p[f0][1];
-    const seen = Object.keys(p).map(Number).filter((f) => f > f0).sort((a, b) => a - b), end = seen.at(-1) ?? f0;
-    for (const f in m) if (+f > f0 && +f <= end && m[f][2] !== "m") delete m[f]; // an earlier run's guesses
-    for (const f of seen) {
-      if (m[f]) { dx = m[f][0] - p[f][0]; dy = m[f][1] - p[f][1]; }
-      else m[f] = [in01(p[f][0] + dx), in01(p[f][1] + dy), p[f][2] === "i" ? "i" : "f"];
-    }
+    const p = track(swapped ? twin(k) : k);
+    if (!(far(k, p) < 0.12)) missed.push(k);
+    else paths[k] = Object.fromEntries(Object.entries(p).filter(([f]) => +f >= f0));
   }
-  return missed;
+  return { paths, missed };
 }
 
 // A clip that begins at full draw (a close-up, or filming started late) has no raise or draw to find. Its one sign is a
@@ -153,25 +147,82 @@ export function suggestPhases(values, f, change, start = "stance") {
   const n = values.length;
   const held = change && start !== "draw" ? heldRelease(values, change, f) : null;
   if (held != null) return { held: true, sugg: { ...(start === "anchor" && { anchor: 0 }), hold: 0, release: held, follow: Math.min(n - 1, held + Math.max(2, Math.round(0.08 * f))) }, conf: { ...(start === "anchor" && { anchor: 0.3 }), hold: 0.3, release: 0.7, follow: 0.5 } };
+  const { v, quiet, runs } = quietRuns(values);
+  const hold = runs.filter((r) => r[1] - r[0] >= 0.4 * f && r[1] < n - 2).sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0];
+  return hold ? around(v.length, quiet, f, hold) : null;
+}
+
+// Movement smoothed over five frames, and the stretches where almost nothing moves.
+function quietRuns(values) {
+  const n = values.length;
   const v = values.map((_, i) => { const w = values.slice(Math.max(0, i - 2), i + 3).sort((a, b) => a - b); return w[w.length >> 1]; });
   const srt = [...v].sort((a, b) => a - b), lo = srt[Math.floor(n * 0.1)], hi = srt[Math.floor(n * 0.9)], thr = lo + 0.18 * (hi - lo);
   const quiet = (i) => v[i] < thr;
   const runs = []; let s = -1;
   for (let i = 0; i <= n; i++) { if (i < n && quiet(i)) { if (s < 0) s = i; } else if (s >= 0) { runs.push([s, i - 1]); s = -1; } }
-  const hold = runs.filter((r) => r[1] - r[0] >= 0.4 * f && r[1] < n - 2).sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0];
-  if (!hold) return null;
+  return { v, quiet, runs, thr };
+}
+
+// The phases round one hold, looking back no further than frame `from` (where this shot's part of the clip starts).
+function around(n, quiet, f, hold, from = 0) {
   const rel = Math.min(n - 1, hold[1] + 1), h0 = hold[0], sugg = { release: rel }, conf = { release: 0.8 };
   sugg.follow = Math.min(n - 1, rel + Math.max(2, Math.round(0.08 * f))); conf.follow = 0.55;
-  if (h0 <= 2) { sugg.hold = 0; conf.hold = 0.3; return { sugg, conf }; }
+  if (h0 <= from + 2) { sugg.hold = from; conf.hold = 0.3; return { sugg, conf }; }
   sugg.anchor = h0; conf.anchor = 0.55;
   sugg.hold = Math.min(rel - 1, h0 + Math.max(2, Math.min(Math.round(0.3 * f), Math.round((rel - h0) / 3)))); conf.hold = 0.35;
-  let i = h0 - 1; while (i > 0 && !quiet(i)) i--; sugg.draw = i + 1; conf.draw = 0.45;
-  let j = i; while (j > 0 && quiet(j)) j--;
-  if (j > 0) {
-    let k = j; while (k > 0 && !quiet(k)) k--; sugg.raise = k + 1; conf.raise = 0.4;
-    if (k > 0) { sugg.stance = 0; conf.stance = 0.5; sugg.hook = Math.max(0, Math.round(k * 0.6)); conf.hook = 0.2; }
+  let i = h0 - 1; while (i > from && !quiet(i)) i--; sugg.draw = i + 1; conf.draw = 0.45;
+  let j = i; while (j > from && quiet(j)) j--;
+  if (j > from) {
+    let k = j; while (k > from && !quiet(k)) k--; sugg.raise = k + 1; conf.raise = 0.4;
+    if (k > from) { sugg.stance = from; conf.stance = 0.5; sugg.hook = Math.max(from, Math.round(from + (k - from) * 0.6)); conf.hook = 0.2; }
   }
   return { sugg, conf };
+}
+
+// ---- several arrows in one clip ----
+// A hold ends in a burst. So does the wait between arrows, so each of these still has to be checked for a full draw.
+export function holdsIn(values, f) {
+  const { v, runs, thr } = quietRuns(values);
+  return runs.filter((r) => r[1] - r[0] >= f && r[1] < v.length - 2 && Math.max(...v.slice(r[1] + 1, r[1] + 1 + Math.round(f / 2))) > 3 * thr);
+}
+
+// The tracker's 33 points (MediaPipe numbering) at full draw: one arm straight and level, the other hand at the face.
+// Confidence is not asked: a silhouette against the sky reads near zero and still lands in the right place.
+export function fullDraw(p, ar) {
+  if (!p) return false;
+  const d = (a, b) => Math.hypot((a.x - b.x) * ar, a.y - b.y);
+  return [[0, 1], [1, 0]].some(([s, o]) => {
+    const S = p[11 + s], E = p[13 + s], W = p[15 + s], arm = d(S, E) + d(E, W);
+    return arm > 0 && d(S, W) > 0.85 * arm && Math.abs(W.y - S.y) < 0.7 * arm && d(p[15 + o], p[0]) < 0.75 * arm;
+  });
+}
+
+// One { sugg, conf } for each confirmed hold, in order, each kept to its own part of the clip. A second still stretch
+// within 8 s of a release is the same shot's follow-through, not another arrow.
+export function shotsFrom(values, f, holds) {
+  const { v, quiet } = quietRuns(values, f), out = [];
+  let from = 0, last = -Infinity;
+  for (const h of holds) {
+    if (h[0] - last < 8 * f) continue;
+    const s = around(v.length, quiet, f, h, from);
+    out.push({ ...s, from });
+    last = s.sugg.release; from = Math.min(v.length - 1, s.sugg.follow + f);
+  }
+  return out;
+}
+
+// Gives the new shots the earlier run's phases wherever the release is within 3 s, so the coach's marks stay on their
+// arrow. An arrow the coach marked that was not found again is kept. Returns lists of phases, in clip order.
+export function arrowsFrom(old, shots, f) {
+  const rel = (ph) => ph.find((p) => p.key === "release")?.start_s ?? ph.find((p) => p.start_s != null)?.start_s ?? null;
+  const left = old.filter((ph) => rel(ph) != null);
+  const made = shots.map((s) => {
+    const t = s.sugg.release / f, i = left.findIndex((ph) => Math.abs(rel(ph) - t) < 3);
+    const phases = i >= 0 ? left.splice(i, 1)[0] : blank("").phases;
+    return applySuggested(phases, s.sugg, s.conf, f);
+  });
+  const marked = left.filter((ph) => ph.some((p) => p.source && p.source !== "auto"));
+  return [...made, ...marked].sort((a, b) => rel(a) - rel(b));
 }
 
 // ---- touch ----

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ptAt, enforceOrder, finishMotion, suggestPhases, isSwipeDown, hitPoint, hitShape, moveShape, phaseAt, blank, applySuggested, mergeTracked, pathOf, followBody } from "./labels.js";
+import { ptAt, enforceOrder, finishMotion, suggestPhases, isSwipeDown, hitPoint, hitShape, moveShape, phaseAt, blank, applySuggested, mergeTracked, pathOf, followBody, holdsIn, shotsFrom, arrowsFrom, fullDraw } from "./labels.js";
+import { steer } from "./markers.js";
 
 test("a point between two marks is drawn on the line between them, faded", () => {
   const pts = { head: { 0: [0, 0, "m"], 10: [1, 1, "m"] } };
@@ -82,25 +83,63 @@ test("a clip that starts at full draw gets no raise or draw, only hold, release 
   assert.ok(!suggestPhases(values, f, change)?.held);
 });
 
-test("followed points move with the body and keep the coach's offset", () => {
-  const points = { head: { 0: [0.5, 0.5, "m"], 1: [0.9, 0.9, "f"], 3: [0.7, 0.5, "m"] }, draw_hand: { 0: [0.2, 0.2, "m"] } };
-  const pose = { head: { 0: [0.4, 0.5, "t"], 1: [0.42, 0.5, "t"], 2: [0.44, 0.5, "i"], 3: [0.46, 0.5, "t"], 4: [0.48, 0.5, "t"] } };
-  assert.deepEqual(followBody(points, pose, ["head", "draw_hand"], 0), ["draw_hand"]);
-  assert.deepEqual(points.head, { 0: [0.5, 0.5, "m"], 1: [0.52, 0.5, "f"], 2: [0.54, 0.5, "i"], 3: [0.7, 0.5, "m"], 4: [0.72, 0.5, "f"] });
+// Follow as the screen does it: the AI's paths become the tracked ones, and the coach's marks are laid over them.
+const follow = (points, pose, keys, f0) => {
+  const { paths, missed } = followBody(points, pose, keys, f0);
+  return { shown: steer(points, paths, 30), paths, missed };
+};
+const near = (q, x, y) => assert.ok(Math.abs(q[0] - x) < 1e-4 && Math.abs(q[1] - y) < 1e-4, `${q} is not ${x}, ${y}`);
+
+test("following keeps the coach's offset once, with one mark or two", () => {
+  const pose = { head: Object.fromEntries([0, 1, 2, 3, 4].map((f) => [f, [0.4 + f * 0.02, 0.5, "t"]])) };
+  const one = follow({ head: { 0: [0.5, 0.5, "m"] } }, pose, ["head", "draw_hand"], 0);
+  assert.deepEqual(one.missed, ["draw_hand"]);
+  near(one.shown.head[4], 0.58, 0.5);
+  const two = follow({ head: { 0: [0.5, 0.5, "m"], 4: [0.52, 0.5, "m"] } }, pose, ["head"], 0);
+  near(two.shown.head[2], 0.51, 0.5); // half way between +0.10 and +0.04
 });
 
 test("a point follows the arm under the coach's mark, whichever side the AI called it, and never a far-off one", () => {
   const points = { draw_wrist: { 0: [0.7, 0.5, "m"] }, head: { 0: [0.1, 0.1, "m"] } };
   const pose = { draw_wrist: { 0: [0.3, 0.5, "t"], 1: [0.2, 0.5, "t"] }, bow_wrist: { 0: [0.7, 0.5, "t"], 1: [0.8, 0.5, "t"] }, head: { 0: [0.5, 0.5, "t"] } };
-  assert.deepEqual(followBody(points, pose, ["draw_wrist", "head"], 0), ["head"]);
-  assert.deepEqual(points.draw_wrist[1], [0.8, 0.5, "f"]);
+  const r = follow(points, pose, ["draw_wrist", "head"], 0);
+  assert.deepEqual(r.missed, ["head"]);
+  near(r.shown.draw_wrist[1], 0.8, 0.5);
 });
 
 test("hands touching at set-up don't flip one point to the other arm; a clear mix-up of both still does", () => {
   const pose = { draw_wrist: { 0: [0.5, 0.6, "t"], 1: [0.3, 0.5, "t"] }, bow_wrist: { 0: [0.52, 0.6, "t"], 1: [0.9, 0.5, "t"] },
     draw_elbow: { 0: [0.3, 0.7, "t"], 1: [0.2, 0.5, "t"] }, bow_elbow: { 0: [0.6, 0.7, "t"], 1: [0.8, 0.5, "t"] } };
   const marks = { draw_wrist: { 0: [0.52, 0.6, "m"] }, draw_elbow: { 0: [0.3, 0.7, "m"] }, draw_hand: { 0: [0.5, 0.6, "m"] } };
-  assert.deepEqual(followBody(marks, pose, ["draw_wrist", "draw_elbow", "draw_hand"], 0), []);
-  assert.deepEqual(marks.draw_wrist[1], [0.32, 0.5, "f"]);
-  assert.deepEqual(marks.draw_hand[1], [0.3, 0.5, "f"]);
+  const r = follow(marks, pose, ["draw_wrist", "draw_elbow", "draw_hand"], 0);
+  assert.deepEqual(r.missed, []);
+  near(r.shown.draw_wrist[1], 0.32, 0.5);
+  near(r.shown.draw_hand[1], 0.3, 0.5);
+});
+
+test("several arrows: each full draw gets its own phases, and the coach's marks stay on their arrow", () => {
+  const f = 30, v = [];
+  const add = (sec, level) => { for (let i = 0; i < sec * f; i++) v.push(level); };
+  for (let k = 0; k < 2; k++) { add(12, 0.001); add(2, 0.05); add(4, 0.002); add(1, 0.2); } // wait, draw, hold, release
+  add(3, 0.001);
+  const holds = holdsIn(v, f);
+  assert.equal(holds.length, 4); // the two waits and the two holds
+  const shots = shotsFrom(v, f, [holds[1], holds[3]]);
+  assert.deepEqual(shots.map((s) => Math.round(s.sugg.release / f)), [18, 37]);
+  assert.ok(shots[1].from >= shots[0].sugg.follow);
+  const arrows = arrowsFrom([], shots, f);
+  Object.assign(arrows[1][6], { start_s: 36, start_frame: 1080, source: "coach" });
+  const again = arrowsFrom(arrows, shots, f);
+  assert.equal(again.length, 2);
+  assert.equal(again[1][6].start_s, 36);
+});
+
+test("full draw is a straight level arm with the other hand at the face", () => {
+  const p = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.9 }));
+  const at = (i, x, y) => (p[i] = { x, y });
+  at(0, 0.5, 0.3); at(11, 0.55, 0.4); at(13, 0.65, 0.4); at(15, 0.75, 0.4); at(16, 0.5, 0.33);
+  assert.equal(fullDraw(p, 1), true);
+  at(15, 0.56, 0.6); at(13, 0.57, 0.5); // arm down
+  assert.equal(fullDraw(p, 1), false);
+  assert.equal(fullDraw(null, 1), false);
 });

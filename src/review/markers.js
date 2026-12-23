@@ -1,22 +1,44 @@
-// Correcting tracked points. A plain function, tested in Node (markers.test.js).
+// The coach's corrections laid over the tracker's points. A plain function, tested in Node (markers.test.js).
 
-// The coach moved a tracked point on frame f. The frames tracked since the previous mark of the coach's lean towards
-// the correction (none at that mark, all of it at f), and the frames after f up to the next mark lean back out of it,
-// so one fix repairs the drift around it. m: { frame: [x, y, kind] }; kind "m" is the coach's, others are tracked.
-export function blendCorrection(m, f, x, y) {
-  const old = m[f], frames = Object.keys(m).map(Number).sort((a, b) => a - b);
-  m[f] = [x, y, "m"];
-  if (!old || old[2] === "m") return m;
-  const ex = x - old[0], ey = y - old[1];
-  const prev = frames.filter((g) => g < f && m[g][2] === "m").pop();
-  const next = frames.find((g) => g > f && m[g][2] === "m");
-  const run = (g) => m[g] && m[g][2] !== "m";
-  const near = (from, to, step) => { const out = []; for (let g = from; g !== to && run(g); g += step) out.push(g); return out; }; // tracked frames touching f
-  const before = near(f - 1, prev ?? -1, -1), after = near(f + 1, next ?? Infinity, 1);
-  const shift = (g, w) => { m[g] = [+(m[g][0] + ex * w).toFixed(5), +(m[g][1] + ey * w).toFixed(5), m[g][2]]; };
-  // Only towards a side that has a mark of the coach's: with none (AI tracking finds each frame on its own), the
-  // other frames were found independently and stay as they are.
-  if (prev != null) before.forEach((g) => shift(g, (g - prev) / (f - prev)));
-  if (next != null) after.forEach((g) => shift(g, (next - g) / (next - f)));
-  return m;
+const AGREE = 0.02; // of the picture: the tracker is back on the corrected path
+
+// points: { key: { frame: [x, y, kind] } } as shown, of which only the coach's marks (kind "m") are read; tracked: the
+// same shape, the tracker's own output, never changed. Returns the points to show. A correction is carried forward as an
+// offset from the tracker's path; between two marks it blends from one offset to the next; after the last one it lasts
+// until the tracker jumps onto the corrected path by itself, then fades out over a fifth of a second.
+export function steer(points, tracked, fps) {
+  const out = {};
+  for (const k of new Set([...Object.keys(points), ...Object.keys(tracked || {})])) {
+    const raw = tracked?.[k] || {}, marks = Object.entries(points[k] || {}).filter(([, q]) => q[2] === "m").map(([f, q]) => [+f, q]);
+    const m = (out[k] = { ...raw });
+    if (marks.length) {
+      const frames = Object.keys(raw).map(Number).sort((a, b) => a - b);
+      marks.sort((a, b) => a[0] - b[0]);
+      // how far each mark is from where the tracker had the point, on that frame or one right beside it
+      const off = marks.map(([f, q]) => {
+        const g = frames.reduce((n, i) => (n == null || Math.abs(i - f) < Math.abs(n - f) ? i : n), null);
+        return g != null && Math.abs(g - f) <= fps / 4 ? [q[0] - raw[g][0], q[1] - raw[g][1]] : null;
+      });
+      let i = -1, prev = null, fading = null;
+      for (const f of frames) {
+        while (i + 1 < marks.length && marks[i + 1][0] <= f) { i++; prev = null; fading = null; }
+        if (i < 0 || !off[i]) continue;
+        const next = off[i + 1], u = next ? (f - marks[i][0]) / (marks[i + 1][0] - marks[i][0]) : 0;
+        let dx = off[i][0] + (next ? (next[0] - off[i][0]) * u : 0), dy = off[i][1] + (next ? (next[1] - off[i][1]) * u : 0);
+        if (!next) {
+          if (fading == null && prev && Math.hypot(dx, dy) > 2 * AGREE && Math.hypot(raw[f][0] - prev[0] - dx, raw[f][1] - prev[1] - dy) < AGREE) fading = f;
+          if (fading != null) { const w = Math.max(0, 1 - (f - fading + 1) / (0.2 * fps)); dx *= w; dy *= w; }
+        }
+        prev = raw[f];
+        m[f] = [+(raw[f][0] + dx).toFixed(5), +(raw[f][1] + dy).toFixed(5), raw[f][2]];
+      }
+    }
+    for (const [f, q] of marks) m[f] = q;
+  }
+  return out;
 }
+
+// The tracked path behind points saved before the two were kept apart. A mark sitting in such a path counts as part of
+// it, so its offset is nothing and no saved point moves on opening. A point that was only ever placed by hand has none.
+export const trackedIn = (points) => Object.fromEntries(Object.entries(points).map(([k, m]) => [k, Object.values(m).some((q) => q[2] !== "m")
+  ? Object.fromEntries(Object.entries(m).map(([f, q]) => [f, q[2] === "m" ? [q[0], q[1], "f"] : q])) : {}]));
