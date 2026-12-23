@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { steer, trackedIn } from "./markers.js";
+import { steer, trackedIn, marksOnly } from "./markers.js";
 import { snapTo } from "./sheetSnap.js";
 
 test("the notes sheet rests closed, half or full, and a flick carries it on", () => {
@@ -46,4 +46,8 @@ test("opening points saved in the old form moves none of them", () => {
   const tracked = trackedIn(old);
   assert.deepEqual(steer(old, tracked, 30), old);
   assert.deepEqual(tracked.q, {});
+});
+
+test("on a close-up only the coach's own points are left", () => {
+  assert.deepEqual(marksOnly({ head: { 1: [0.1, 0.2, "f"], 2: [0.3, 0.4, "m"] } }), { head: { 2: [0.3, 0.4, "m"] } });
 });

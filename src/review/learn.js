@@ -9,11 +9,14 @@ export const STARTS = ["stance", "draw", "anchor", "hold"];
 const median = (xs) => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const MIN = 3; // reviews needed before a learned value is used
 
+// A review's phases without the app's own unconfirmed guesses, so it never learns from itself.
+const known = (r) => Object.fromEntries(Object.entries(r.phases || {}).filter(([k]) => !r.guessed?.includes(k)));
+
 // Seconds from each phase's start to the release, per phase, from reviews that marked the release.
 const offsets = (reviews) => {
   const out = {};
   for (const r of reviews) {
-    const p = r.phases, rel = p?.release;
+    const p = known(r), rel = p.release;
     if (rel == null) continue;
     for (const k of PHASE_KEYS) if (k !== "release" && p[k] != null) (out[k] ||= []).push(p[k] - rel);
   }
@@ -22,8 +25,8 @@ const offsets = (reviews) => {
 
 // The archer's timing if they have enough reviews, else every archer's, else nothing. `n` is how many reviews it rests on.
 export const timing = (reviews, athleteId) => {
-  const own = reviews.filter((r) => r.athleteId === athleteId && r.phases?.release != null);
-  const pool = own.length >= MIN ? own : reviews.filter((r) => r.phases?.release != null);
+  const own = reviews.filter((r) => r.athleteId === athleteId && known(r).release != null);
+  const pool = own.length >= MIN ? own : reviews.filter((r) => known(r).release != null);
   if (pool.length < MIN) return null;
   const o = offsets(pool), at = {};
   for (const k in o) if (o[k].length >= MIN) at[k] = median(o[k]);
@@ -71,7 +74,7 @@ export const notice = (reviews, athleteId, phases, clipId) => {
   if (!feats.length || past.length < MIN) return { faults: [], similar: [], n: past.length };
   const usual = {}, spread = {};
   for (const k of feats) {
-    const xs = past.map((r) => shape(r.phases)[k]).filter((x) => x != null);
+    const xs = past.map((r) => shape(known(r))[k]).filter((x) => x != null);
     if (xs.length < MIN) continue;
     usual[k] = median(xs);
     // a robust "typical difference", never below 0.2 s: a coach's marks differ by a few frames even on identical shots
@@ -88,14 +91,16 @@ export const notice = (reviews, athleteId, phases, clipId) => {
   for (const [f, with_] of Object.entries(tags)) {
     if (with_.length < MIN) continue;
     const without = past.filter((r) => !(r.faults || []).includes(f));
-    const near = median(with_.map((r) => dist(z(shape(r.phases)))));
-    const far = without.length ? median(without.map((r) => dist(z(shape(r.phases))))) : Infinity;
+    const near = median(with_.map((r) => dist(z(shape(known(r))))));
+    // shots with no confirmed marks have no distance; if that leaves nothing to compare with, hint nothing
+    const rest = without.map((r) => dist(z(shape(known(r))))).filter(Number.isFinite);
+    const far = without.length ? median(rest) : Infinity; // NaN when rest is empty, so near < far fails
     if (near < 1.2 && near < far) faults.push({ fault: f, times: with_.length, of: past.length });
   }
   faults.sort((a, b) => b.times - a.times);
 
   const similar = past.filter((r) => r.notes?.trim())
-    .map((r) => ({ id: r.id, date: r.date, notes: r.notes.trim(), d: dist(z(shape(r.phases))) }))
+    .map((r) => ({ id: r.id, date: r.date, notes: r.notes.trim(), d: dist(z(shape(known(r)))) }))
     .filter((x) => x.d < 1.5).sort((a, b) => a.d - b.d).slice(0, 2);
 
   return { faults: faults.slice(0, 3), similar, n: past.length, hold: now.hold, usualHold: usual.hold ?? null };

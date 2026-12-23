@@ -38,6 +38,9 @@ export function steer(points, tracked, fps) {
   return out;
 }
 
+// The coach's own marks alone, for a view where the tracker's points can't be trusted (a close-up).
+export const marksOnly = (points) => Object.fromEntries(Object.entries(points).map(([k, m]) => [k, Object.fromEntries(Object.entries(m).filter(([, q]) => q[2] === "m"))]));
+
 // The tracked path behind points saved before the two were kept apart. A mark sitting in such a path counts as part of
 // it, so its offset is nothing and no saved point moves on opening. A point that was only ever placed by hand has none.
 export const trackedIn = (points) => Object.fromEntries(Object.entries(points).map(([k, m]) => [k, Object.values(m).some((q) => q[2] !== "m")

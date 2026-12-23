@@ -12,6 +12,9 @@ export function archerOf(labels, { sessions, athletes, selectedId }) {
   return named ? named.id : selectedId || "";
 }
 
+// Phases that are still the app's own guess: saved and shown like any other, but never learned from.
+export const guessedIn = (phases) => (phases || []).filter((p) => p.source === "auto" && p.start_s != null).map((p) => p.key);
+
 export function reviewFromLabels(labels, ctx) {
   const at = Object.fromEntries((labels.phases || []).map((p) => [p.key, p.start_s]));
   const hold = at.release != null && at.anchor != null ? +(at.release - at.anchor).toFixed(3) : null;
@@ -22,6 +25,7 @@ export function reviewFromLabels(labels, ctx) {
     moves: releaseMoves(labels.points, at.release, labels.playback_fps, ctx.aspect, labels.camera_angle),
     holdS: hold, phasesMarked: Object.values(at).filter((t) => t != null).length,
     phases: Object.fromEntries(Object.entries(at).filter(([, t]) => t != null).map(([k, t]) => [k, +(+t).toFixed(3)])),
+    guessed: guessedIn(labels.phases),
     clipStart: ctx.clipStart || "stance",
     shot: labels.shot ? { session_id: labels.shot.session_id, end: labels.shot.end, arrow: labels.shot.arrow, score: labels.shot.score ?? null } : null,
     savedAt: labels.labelled_at || null,
