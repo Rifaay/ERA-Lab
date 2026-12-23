@@ -404,6 +404,8 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       const next = POINTS.findIndex((p, i) => i > s.selPt && !shown(x)[p.k]?.[f]);
       s.selPt = next >= 0 ? next : Math.min(POINTS.length - 1, s.selPt + 1); // a second tap before the screen redraws goes to the next point too
       setSelPt(s.selPt); edited();
+    } else if (s.tray === "play") {
+      toggle(); // as any video does
     } else if (s.tray === "draw" && across(s.tool, at)) {
       x.drawings = [...x.drawings, { t: "line", c: s.color, p: across(s.tool, at.map((v) => +v.toFixed(4))) }]; edited();
     } else if (s.tray === "draw" && s.tool === "angle") {
@@ -728,7 +730,8 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const notes = x && (
     <div className="lb-notes">
       <ShotPanel phases={x.phases} points={x.points} fps={fps.current} slow={slowOf(x)} ar={vid.current.videoWidth / vid.current.videoHeight} view={x.camera_angle}
-        src={url} video={vid.current} onSeek={(t) => { vid.current.pause(); vid.current.currentTime = Math.max(0, Math.min(vid.current.duration, t)); }} l={l} />
+        src={url} video={vid.current} onSeek={(t) => { vid.current.pause(); vid.current.currentTime = Math.max(0, Math.min(vid.current.duration, t)); }}
+        onTrack={() => aiTrack()} tracking={busy ? msg || l.working : null} l={l} />
       <h3>{l.phasesTitle}</h3>
       <ol className="lb-phases">
         {x.phases.map((p, i) => (

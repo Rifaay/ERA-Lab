@@ -96,7 +96,7 @@ function Chart({ title, values, from, fps, video, marks, onSeek, l }) {
 }
 
 // This shot at a glance: its times, the release frame by frame, and how the arms moved.
-export default function ShotPanel({ phases, points, fps, slow, ar, view, src, video, onSeek, l }) {
+export default function ShotPanel({ phases, points, fps, slow, ar, view, src, video, onSeek, onTrack, tracking, l }) {
   const node = useRef(null);
   const [seen, setSeen] = useState(false); // nothing is read from the clip until the panel is on screen
   useEffect(() => {
@@ -122,14 +122,22 @@ export default function ShotPanel({ phases, points, fps, slow, ar, view, src, vi
         {tiles.map(([k, v, g]) => <div key={k}><dt>{l.times[k]}</dt><dd><bdi dir="ltr">{v == null ? "—" : fill(l.sec, { n: v.toFixed(2) })}</bdi></dd>{v != null && g && <small>{l.guessTag}</small>}</div>)}
       </dl>
       <Filmstrip src={src} at={release} slow={slow} l={l} onSeek={onSeek} seen={seen} />
-      <h3>{l.angles}</h3>
+      {/* folded away until asked for: the verdict and faults below are what a coach comes here for */}
+      <details className="lb-arms">
+      <summary>{l.angles}</summary>
       {charted ? (
         <>
           <Chart title={l.bowArm} values={series.bow} from={from} fps={fps} video={video} marks={marks} onSeek={onSeek} l={l} />
           <Chart title={l.elbowHeight} values={series.elbow} from={from} fps={fps} video={video} marks={marks} onSeek={onSeek} l={l} />
           <p className="lb-hint">{l.anglesNote}</p>
         </>
-      ) : <p className="lb-hint">{view === "close" || view === "line" ? l.anglesView : l.anglesNeed}</p>}
+      ) : view === "close" || view === "line" ? <p className="lb-hint">{l.anglesView}</p> : (
+        <>
+          <p className="lb-hint" role="status">{tracking || l.anglesNeed}</p>
+          {tracking == null && <button className="lb-b y" onClick={onTrack}>{l.ai}</button>}
+        </>
+      )}
+      </details>
     </div>
   );
 }
