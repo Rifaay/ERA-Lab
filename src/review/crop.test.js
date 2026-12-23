@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { boxFrom, wholeBox, decodeSimcc, toTensor, fromCrop, COCO_TO_MP, IN_W, IN_H } from "./crop.js";
+import { boxFrom, wholeBox, decodeSimcc, toTensor, COCO_TO_MP, IN_W, IN_H } from "./crop.js";
 
 test("the crop follows the archer with room round the body, in the model's 3:4 shape", () => {
   const pts = [{ x: .4, y: .3, s: .9 }, { x: .45, y: .7, s: .9 }, { x: .5, y: .5, s: .9 }, { x: .42, y: .5, s: .9 }, { x: .9, y: .1, s: .1 }];
@@ -29,9 +29,7 @@ test("pixels are normalised as RTMPose was trained, colour planes apart", () => 
   assert.ok(t[1] > 2 && t[3] < -1.9, "red and green planes apart");
 });
 
-test("COCO joints land on MediaPipe's numbers; crop points map back to the picture", () => {
+test("COCO joints land on MediaPipe's numbers", () => {
   assert.equal(COCO_TO_MP.length, 17);
   assert.deepEqual([COCO_TO_MP[9], COCO_TO_MP[10], COCO_TO_MP[15]], [15, 16, 27], "wrists and left ankle");
-  const [p] = fromCrop([{ x: .5, y: .5, s: 1 }], { x: 100, y: 100, w: 200, h: 400 }, 1000, 1000);
-  assert.ok(Math.abs(p.x - .2) < 1e-9 && Math.abs(p.y - .3) < 1e-9);
 });

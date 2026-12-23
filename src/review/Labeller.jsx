@@ -653,7 +653,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
                 <button className="lb-b" onClick={snapshot} disabled={!ready}>{l.snapshot}</button>
                 <button className="lb-b" onClick={() => x && download(new Blob([JSON.stringify(x, null, 2)], { type: "application/json" }), `${base}.labels.json`)} disabled={!ready}>{l.downloadLabels}</button>
                 <label className="lb-pick"><span>{l.engine}</span>
-                  <select value={engine} onChange={(e) => setEngine(e.target.value)}><option value="mediapipe">{l.engines.mediapipe}</option><option value="rtm">{l.engines.rtm}</option></select>
+                  <select value={engine} onChange={(e) => setEngine(e.target.value)}><option value="mediapipe">{l.engines.mediapipe}</option><option value="fast">{l.engines.fast}</option><option value="rtm">{l.engines.rtm}</option></select>
                 </label>
                 <label className="lb-pick"><span>{l.startsAt}</span>
                   <select value={start} onChange={(e) => { setStartS(e.target.value); setStart(clipId, e.target.value); }}>{STARTS.map((k) => <option key={k} value={k}>{l.starts[k]}</option>)}</select>

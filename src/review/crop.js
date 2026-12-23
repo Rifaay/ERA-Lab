@@ -58,5 +58,3 @@ export function decodeSimcc(simX, simY, K, box, W, H) {
   return out;
 }
 
-// Points found inside a crop (fractions of the crop) → fractions of the whole picture.
-export const fromCrop = (points, box, W, H) => points.map((p) => p && { ...p, x: (box.x + p.x * box.w) / W, y: (box.y + p.y * box.h) / H });
