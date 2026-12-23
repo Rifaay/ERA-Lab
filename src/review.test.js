@@ -54,3 +54,8 @@ test("a review says which phases are still the app's guesses", () => {
   const r = reviewFromLabels({ clip: "c", phases: [{ key: "anchor", start_s: 1, source: "auto" }, { key: "release", start_s: 3, source: "coach" }] }, { sessions: [], athletes: [] });
   assert.deepEqual(r.guessed, ["anchor"]);
 });
+
+test("the average hold leaves guessed marks out", () => {
+  const r = (holdS, guessed) => ({ athleteId: "a", faults: [], phasesMarked: 2, holdS, guessed });
+  assert.equal(reviewFacts([r(2, []), r(9, ["anchor"])], "a").avgHold, 2);
+});

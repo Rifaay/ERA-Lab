@@ -21,7 +21,8 @@ function Filmstrip({ src, at, slow, l, onSeek, seen }) {
       for (const d of STRIP) {
         const t = at + d * slow;
         if (!alive || t < 0 || t > v.duration) continue;
-        await new Promise((res) => { v.addEventListener("seeked", res, { once: true }); v.currentTime = t + 0.001; });
+        // a seek that never answers must not hang the rest
+        await new Promise((res) => { const done = () => { clearTimeout(wait); v.removeEventListener("seeked", done); res(); }; const wait = setTimeout(done, 1500); v.addEventListener("seeked", done); v.currentTime = t + 0.001; });
         c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
         out.push({ d, t, url: c.toDataURL("image/jpeg", 0.8) });
         if (alive) setShots([...out]);
@@ -29,13 +30,21 @@ function Filmstrip({ src, at, slow, l, onSeek, seen }) {
     })().catch(() => {}); // a clip that can't be read again just has no strip
     return () => { alive = false; v.removeAttribute("src"); v.load(); };
   }, [src, at, slow, seen]);
+  const strip = useRef(null);
+  // wide pictures don't all fit: open on the release
+  useEffect(() => {
+    const s = strip.current, b = s?.querySelector("[data-rel]");
+    if (!b) return;
+    const a = s.getBoundingClientRect(), r = b.getBoundingClientRect();
+    s.scrollLeft += r.left + r.width / 2 - (a.left + a.width / 2);
+  }, [shots.length]);
   if (at == null || !shots.length) return null;
   return (
     <>
       <h3>{l.strip}</h3>
-      <div className="lb-strip" dir="ltr">
+      <div className="lb-strip" dir="ltr" ref={strip}>
         {shots.map((s) => (
-          <button key={s.d} onClick={() => onSeek(s.t)}>
+          <button key={s.d} data-rel={s.d === 0 ? "" : undefined} onClick={() => onSeek(s.t)}>
             <img src={s.url} alt="" />
             <span>{s.d === 0 ? l.phases.release : fill(l.sec, { n: `${s.d > 0 ? "+" : ""}${s.d}` })}</span>
           </button>
@@ -88,7 +97,7 @@ function Chart({ title, values, from, fps, video, marks, onSeek, l }) {
 }
 
 // This shot at a glance: its times, the release frame by frame, and how the arms moved.
-export default function ShotPanel({ phases, points, fps, slow, ar, view, src, video, onSeek, l }) {
+export default function ShotPanel({ phases, points, fps, slow, ar, view, src, video, onSeek, onTrack, tracking, l }) {
   const node = useRef(null);
   const [seen, setSeen] = useState(false); // nothing is read from the clip until the panel is on screen
   useEffect(() => {
@@ -114,14 +123,22 @@ export default function ShotPanel({ phases, points, fps, slow, ar, view, src, vi
         {tiles.map(([k, v, g]) => <div key={k}><dt>{l.times[k]}</dt><dd><bdi dir="ltr">{v == null ? "—" : fill(l.sec, { n: v.toFixed(2) })}</bdi></dd>{v != null && g && <small>{l.guessTag}</small>}</div>)}
       </dl>
       <Filmstrip src={src} at={release} slow={slow} l={l} onSeek={onSeek} seen={seen} />
-      <h3>{l.angles}</h3>
+      {/* folded away until asked for: the verdict and faults below are what a coach comes here for */}
+      <details className="lb-arms">
+      <summary>{l.angles}</summary>
       {charted ? (
         <>
           <Chart title={l.bowArm} values={series.bow} from={from} fps={fps} video={video} marks={marks} onSeek={onSeek} l={l} />
           <Chart title={l.elbowHeight} values={series.elbow} from={from} fps={fps} video={video} marks={marks} onSeek={onSeek} l={l} />
           <p className="lb-hint">{l.anglesNote}</p>
         </>
-      ) : <p className="lb-hint">{view === "close" || view === "line" ? l.anglesView : l.anglesNeed}</p>}
+      ) : view === "close" || view === "line" ? <p className="lb-hint">{l.anglesView}</p> : (
+        <>
+          <p className="lb-hint" role="status">{tracking || l.anglesNeed}</p>
+          {tracking == null && <button className="lb-b y" onClick={onTrack}>{l.ai}</button>}
+        </>
+      )}
+      </details>
     </div>
   );
 }

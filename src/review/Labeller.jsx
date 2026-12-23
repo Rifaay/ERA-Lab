@@ -124,6 +124,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const [start, setStartS] = useState(() => getStart(clipId));
   const [ask, setAsk] = useState(null); // { guess }: the camera view waiting for the coach's yes
   const [weak, setWeak] = useState(false); // the standard tracker lost the bow arm: offer the sharper one
+  const chips = useRef(null);
   useEffect(() => { S.current = { tray, tool, color, selPt }; });
 
   const athleteId = clip?.free ? "" : clip?.athleteId || selectedId; // a free clip stays no one's until the coach gives it to an archer
@@ -286,8 +287,17 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     if (!v || !x) return;
     const t = v.currentTime, d = v.duration || 1, f = frameNow(), k = phaseAt(x.phases, t);
     if (head.current) head.current.style.transform = `translateX(${(t / d) * (tlBox.current?.clientWidth || 0)}px)`;
-    if (hud.current) hud.current.textContent = `${t.toFixed(2)} s · ${l.frame} ${f}${k >= 0 ? " · " + l.phases[PHASES[k].key] : ""}`;
+    const rel = x.phases.find((p) => p.key === "release")?.start_s, off = rel == null ? null : (t - rel) / slowOf(x); // real seconds from the release
+    if (hud.current) hud.current.textContent = `${off == null ? fill(l.sec, { n: t.toFixed(2) }) : fill(l.fromRelease, { n: `${off > 0.005 ? "+" : ""}${off.toFixed(2)}` })} · ${l.frame} ${f}${k >= 0 ? " · " + l.phases[PHASES[k].key] : ""}`;
     paint();
+    for (const b of chips.current?.children || []) {
+      const on = +b.dataset.i === k;
+      if (on && !b.classList.contains("on")) { // the row only: scrollIntoView can move the whole page on iPhone
+        const row = chips.current.getBoundingClientRect(), r = b.getBoundingClientRect();
+        chips.current.scrollLeft += r.left < row.left ? r.left - row.left : Math.max(0, r.right - row.right);
+      }
+      b.classList.toggle("on", on);
+    }
   };
   const drawTimeline = () => {
     const c = tlc.current, box = tlBox.current, x = L.current, v = vid.current;
@@ -388,7 +398,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   };
   const tap = (g) => {
     const s = S.current, x = L.current, f = frameNow(), at = pic(g.x0, g.y0);
-    if (g.hit?.kind === "pt") { setSelPt(POINTS.findIndex((p) => p.k === g.hit.k)); say(l.pts[g.hit.k]); return; }
+    if (g.hit?.kind === "pt" && s.tray !== "play") { setSelPt(POINTS.findIndex((p) => p.k === g.hit.k)); say(l.pts[g.hit.k]); return; }
     if (at[0] < 0 || at[0] > 1 || at[1] < 0 || at[1] > 1) return;
     if (s.tray === "points") {
       const k = POINTS[s.selPt].k;
@@ -397,6 +407,10 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       const next = POINTS.findIndex((p, i) => i > s.selPt && !shown(x)[p.k]?.[f]);
       s.selPt = next >= 0 ? next : Math.min(POINTS.length - 1, s.selPt + 1); // a second tap before the screen redraws goes to the next point too
       setSelPt(s.selPt); edited();
+    } else if (s.tray === "play") {
+      toggle(); // as any video does
+    } else if (s.tray === "draw" && across(s.tool, at)) {
+      x.drawings = [...x.drawings, { t: "line", c: s.color, p: across(s.tool, at.map((v) => +v.toFixed(4))) }]; edited();
     } else if (s.tray === "draw" && s.tool === "angle") {
       const d = angleDraft.current || { t: "angle", c: s.color, p: [] };
       d.p = [...d.p, [+at[0].toFixed(4), +at[1].toFixed(4)]];
@@ -434,12 +448,18 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     const s = S.current, far = Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > SLOP;
     if (g.mode === "press" && far) {
       clearTimeout(g.timer);
-      if (g.hit) g.mode = "flick";
+      // a sideways slide moves through the clip, on a point too: they cover the archer. Points and Draw keep the finger.
+      const scrubs = s.tray !== "points" && s.tray !== "draw" && Z.current.k === 1 && g.x0 > 24 && g.x0 < innerWidth - 24 && Math.abs(e.clientX - g.x0) > Math.abs(e.clientY - g.y0);
+      if (scrubs) { g.mode = "scrub"; vid.current.pause(); g.t = vid.current.currentTime; g.px = e.clientX; }
+      else if (g.hit) g.mode = "flick";
       else if (s.tray === "draw" && s.tool !== "angle") { g.mode = "draw"; vid.current.pause(); const a = pic(g.x0, g.y0).map((v) => +v.toFixed(4)); g.shape = across(s.tool, a) ? { t: "line", c: s.color, p: across(s.tool, a) } : { t: s.tool, c: s.color, p: [a, a] }; g.tool = s.tool; }
       else if (Z.current.k > 1) { g.mode = "pan"; g.px = g.x0; g.py = g.y0; }
       else g.mode = "none";
     }
-    if (g.mode === "lift") {
+    if (g.mode === "scrub") {
+      const v = vid.current, reach = Math.min(v.duration, 3 * slowOf(L.current)); // the width of the picture is 3 s of real time
+      v.currentTime = Math.min(v.duration, Math.max(0, g.t + ((e.clientX - g.px) / viewer.current.clientWidth) * reach));
+    } else if (g.mode === "lift") {
       const at = pic(e.clientX, e.clientY);
       if (g.hit.kind === "pt") { g.pos = [Math.min(1, Math.max(0, at[0] - g.off[0])), Math.min(1, Math.max(0, at[1] - g.off[1]))]; drawLoupe(e.clientX, e.clientY, g.pos); }
       else g.shape = moveShape(g.orig, at[0] - g.at[0], at[1] - g.at[1]);
@@ -640,7 +660,8 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     const v = vid.current, L0 = L.current, n = Math.round(v.duration * fps.current);
     if (L0.camera_angle === "close") { say(l.closeView); return; }
     setWeak(false);
-    try { localStorage.setItem("racm_ai_engine", use); } catch { /* storage full */ }
+    // a one-off "try Sharper" isn't the new default
+    try { if (use === engine) localStorage.setItem("racm_ai_engine", use); } catch { /* storage full */ }
     v.pause(); setBusy("ai"); setMsg(l.aiStarting);
     const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, engine: use, onReady: () => setMsg(l.aiRunning), onProgress: (d, t) => setMsg(fill(l.tracking, { d, t })) });
     stopRun.current = run.stop;
@@ -714,13 +735,14 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const notes = x && (
     <div className="lb-notes">
       <ShotPanel phases={x.phases} points={x.points} fps={fps.current} slow={slowOf(x)} ar={vid.current.videoWidth / vid.current.videoHeight} view={x.camera_angle}
-        src={url} video={vid.current} onSeek={(t) => { vid.current.pause(); vid.current.currentTime = Math.max(0, Math.min(vid.current.duration, t)); }} l={l} />
+        src={url} video={vid.current} onSeek={(t) => { vid.current.pause(); vid.current.currentTime = Math.max(0, Math.min(vid.current.duration, t)); }}
+        onTrack={() => aiTrack()} tracking={busy ? msg || l.working : null} l={l} />
       <h3>{l.phasesTitle}</h3>
       <ol className="lb-phases">
         {x.phases.map((p, i) => (
           <li key={p.key}><button className={i === selPhase ? "on" : ""} onClick={() => { setSelPhase(i); if (p.start_s != null) { vid.current.pause(); vid.current.currentTime = p.start_s; } }}>
             <i style={{ background: PHASES[i].c }} /><span>{l.phases[p.key]}{i === selPhase && p.start_s == null ? ` · ${l.nextToMark}` : ""}{p.source === "auto" && <em>{p.confidence < 0.5 ? l.checkTag : l.guessTag}</em>}</span>
-            <b>{p.start_s == null ? "—" : `${p.start_s.toFixed(2)} s`}</b>
+            <b>{p.start_s == null ? "—" : fill(l.sec, { n: p.start_s.toFixed(2) })}</b>
           </button></li>
         ))}
       </ol>
@@ -788,6 +810,8 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
               {VIEWS.map((k) => <button key={k} className={`lb-b ${ask.guess === k ? "y" : ""}`} onClick={() => setView(k)}>{l.views[k]}</button>)}
             </> : <>
               {tray === "play" && <>
+                {ready && x.phases.every((p) => p.start_s == null) && <button className="lb-b y lb-find" onClick={findPhases}>{l.findShot}</button>}
+                {ready && x.phases.some((p) => p.start_s != null) && <div className="lb-jump" ref={chips} role="group" aria-label={l.jump}>{x.phases.map((p, i) => p.start_s != null && <button key={p.key} data-i={i} onClick={() => { const v = vid.current; v.pause(); v.currentTime = p.start_s + 1e-4; }}><i style={{ background: PHASES[i].c }} />{l.phases[p.key]}</button>)}</div>}
                 <button className="lb-b ico" onClick={() => step(-1)} aria-label={l.stepBack} disabled={!ready}><Icon name="prev" size={20} /></button>
                 <button className="lb-b y wide" onClick={toggle} disabled={!ready}>{playing ? l.pause : l.play}</button>
                 <button className="lb-b ico" onClick={() => step(1)} aria-label={l.stepFwd} disabled={!ready}><Icon name="next" size={20} /></button>
@@ -807,7 +831,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
                 <button className={`lb-b ${path ? "y" : ""}`} aria-pressed={path} onClick={() => showPath(!path, selPt)} disabled={!ready}>{l.path}</button>
                 <button className="lb-b" onClick={followPoints} disabled={!ready}>{l.follow}</button>
                 <button className="lb-b" onClick={() => aiTrack()} disabled={!ready}>{l.ai}</button>
-                {weak && <><p className="lb-hint" role="status">{l.weakArm}</p><button className="lb-b y wide" onClick={() => { setEngine("rtm"); aiTrack("rtm"); }}>{l.trySharper}</button></>}
+                {weak && <><p className="lb-hint" role="status">{l.weakArm}</p><button className="lb-b y wide" onClick={() => aiTrack("rtm")}>{l.trySharper}</button></>}
                 <p className="lb-hint">{l.gestures}</p>
               </>}
               {tray === "draw" && <>

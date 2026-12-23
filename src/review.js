@@ -52,7 +52,8 @@ export function reviewFacts(reviews, athleteId) {
   const counts = {};
   for (const r of mine) for (const f of r.faults) counts[f] = (counts[f] || 0) + 1;
   const top = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
-  const holds = mine.map((r) => r.holdS).filter((h) => h != null);
+  // a hold between marks nobody confirmed is the app's guess, not the archer's habit
+  const holds = mine.filter((r) => !r.guessed?.some((k) => k === "anchor" || k === "release")).map((r) => r.holdS).filter((h) => h != null);
   return {
     count: mine.length, waiting: all.length - mine.length, faulty: mine.filter((r) => r.verdict === "fault").length,
     topFault: top ? { name: top[0], count: top[1] } : null,
