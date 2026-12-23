@@ -31,12 +31,12 @@ export async function readMotion(v, f, ctl) {
 }
 
 // Follows the points named in keys from frame f0 to the end, writing them into points.
-export async function followMarks({ vid: v, fps, points: pts, keys, f0, ctl, onProgress }) {
+export async function followMarks({ vid: v, blob, fps, points: pts, keys, f0, ctl, onProgress }) {
   const W = Math.min(960, v.videoWidth), H = Math.round((W * v.videoHeight) / v.videoWidth), cx = new OffscreenCanvas(W, H).getContext("2d", { willReadFrequently: true });
   const gray = (b) => { cx.drawImage(b, 0, 0, W, H); b.close(); const d = cx.getImageData(0, 0, W, H).data, g = new Float32Array(W * H); for (let i = 0, j = 0; i < d.length; i += 4, j++) g[j] = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; return g; };
   const R = Math.max(8, Math.round(W / 64)), SR = Math.max(12, Math.round(W / 40)), st = {}, end = Math.round(v.duration * fps);
   let first = true; // the first frame read may be one off from f0 on a phone clip; the points start from it
-  for await (const { f, bmp } of readFrames(v, fps, f0, end, ctl)) {
+  for await (const { f, bmp } of readFrames(v, fps, f0, end, ctl, blob)) {
     const g = gray(bmp);
     if (first) { first = false; for (const k of keys) { const q = pts[k][f0], px = q[0] * W, py = q[1] * H, tp = template(g, W, H, px, py, R); st[k] = { x: px, y: py, vx: 0, vy: 0, t: tp, t0: tp, miss: 0 }; } continue; }
     for (const k of keys) {
