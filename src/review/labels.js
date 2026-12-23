@@ -104,10 +104,55 @@ export function finishMotion(raw, fps) {
   return { fps, values: sm.map((x) => +(x / mx).toFixed(4)) };
 }
 
+// Follow points: the AI says how each body part moves after frame f0, and the coach's mark keeps its own offset from
+// it, so a point can't wander off the body. The AI names the bow and draw sides for itself and can disagree with the
+// coach: the sides are swapped only when all the marks together clearly say so, since at set-up the two hands touch.
+// A later mark of the coach's sets the offset again from there. Returns the keys the AI couldn't see near the mark on
+// f0, left as they are. draw_hand moves with the wrist where the AI gives no hand.
+export function followBody(points, pose, keys, f0) {
+  const missed = [], in01 = (v) => +Math.min(1, Math.max(0, v)).toFixed(5);
+  const twin = (k) => k.replace(/^(bow|draw)_/, (_, s) => (s === "bow" ? "draw_" : "bow_"));
+  const track = (k) => pose[k] || pose[k.replace("_hand", "_wrist")];
+  const far = (k, p) => (p?.[f0] ? Math.hypot(p[f0][0] - points[k][f0][0], p[f0][1] - points[k][f0][1]) : Infinity);
+  let same = 0, other = 0;
+  for (const k of keys) {
+    const a = far(k, track(k)), b = far(k, track(twin(k)));
+    if (twin(k) !== k && a < Infinity && b < Infinity) { same += a; other += b; }
+  }
+  const swapped = other < same / 2;
+  for (const k of keys) {
+    const m = points[k], p = track(swapped ? twin(k) : k);
+    if (!(far(k, p) < 0.12)) { missed.push(k); continue; }
+    let dx = m[f0][0] - p[f0][0], dy = m[f0][1] - p[f0][1];
+    const seen = Object.keys(p).map(Number).filter((f) => f > f0).sort((a, b) => a - b), end = seen.at(-1) ?? f0;
+    for (const f in m) if (+f > f0 && +f <= end && m[f][2] !== "m") delete m[f]; // an earlier run's guesses
+    for (const f of seen) {
+      if (m[f]) { dx = m[f][0] - p[f][0]; dy = m[f][1] - p[f][1]; }
+      else m[f] = [in01(p[f][0] + dx), in01(p[f][1] + dy), p[f][2] === "i" ? "i" : "f"];
+    }
+  }
+  return missed;
+}
+
+// A clip that begins at full draw (a close-up, or filming started late) has no raise or draw to find. Its one sign is a
+// single change that stands far out from everything before it: the release. change: how different the picture is just
+// before and just after each frame.
+// shortcut: judged from the picture alone, so a very still full shot could read as held; "Clip starts at" overrides it.
+function heldRelease(values, change, f) {
+  const k = Math.round(f / 3), mid = change.slice(k, -k);
+  if (mid.length < f) return null;
+  const top = Math.max(...mid), at = mid.indexOf(top) + k, med = [...mid].sort((a, b) => a - b)[mid.length >> 1];
+  if (at < 2 * f || Math.max(...change.slice(0, at - f)) >= 0.55 * top || med >= 0.2 * top) return null;
+  const from = Math.max(0, at - 2 * k), near = values.slice(from, at + k), half = Math.max(...near) / 2;
+  return from + near.findIndex((x) => x >= half); // where the burst of movement starts, not where it is fastest
+}
+
 // Phase starts from motion alone: the longest still stretch (0.4 s or more) is the hold, the release ends it, and the
 // moving stretches before it are the draw and the raise. Returns { sugg, conf } in frames, or null with no clear hold.
-export function suggestPhases(values, f) {
+export function suggestPhases(values, f, change, start = "stance") {
   const n = values.length;
+  const held = change && start !== "draw" ? heldRelease(values, change, f) : null;
+  if (held != null) return { held: true, sugg: { ...(start === "anchor" && { anchor: 0 }), hold: 0, release: held, follow: Math.min(n - 1, held + Math.max(2, Math.round(0.08 * f))) }, conf: { ...(start === "anchor" && { anchor: 0.3 }), hold: 0.3, release: 0.7, follow: 0.5 } };
   const v = values.map((_, i) => { const w = values.slice(Math.max(0, i - 2), i + 3).sort((a, b) => a - b); return w[w.length >> 1]; });
   const srt = [...v].sort((a, b) => a - b), lo = srt[Math.floor(n * 0.1)], hi = srt[Math.floor(n * 0.9)], thr = lo + 0.18 * (hi - lo);
   const quiet = (i) => v[i] < thr;
