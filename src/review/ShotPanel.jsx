@@ -29,13 +29,21 @@ function Filmstrip({ src, at, slow, l, onSeek, seen }) {
     })().catch(() => {}); // a clip that can't be read again just has no strip
     return () => { alive = false; v.removeAttribute("src"); v.load(); };
   }, [src, at, slow, seen]);
+  const strip = useRef(null);
+  // wide pictures don't all fit: open on the release
+  useEffect(() => {
+    const s = strip.current, b = s?.querySelector("[data-rel]");
+    if (!b) return;
+    const a = s.getBoundingClientRect(), r = b.getBoundingClientRect();
+    s.scrollLeft += r.left + r.width / 2 - (a.left + a.width / 2);
+  }, [shots.length]);
   if (at == null || !shots.length) return null;
   return (
     <>
       <h3>{l.strip}</h3>
-      <div className="lb-strip" dir="ltr">
+      <div className="lb-strip" dir="ltr" ref={strip}>
         {shots.map((s) => (
-          <button key={s.d} onClick={() => onSeek(s.t)}>
+          <button key={s.d} data-rel={s.d === 0 ? "" : undefined} onClick={() => onSeek(s.t)}>
             <img src={s.url} alt="" />
             <span>{s.d === 0 ? l.phases.release : fill(l.sec, { n: `${s.d > 0 ? "+" : ""}${s.d}` })}</span>
           </button>
