@@ -565,7 +565,7 @@ followers: {
       back: "Back", play: "Play", pause: "Pause", stepBack: "One frame back", stepFwd: "One frame forward", speed: "Speed",
       timeline: "Time from the release; 0 is the release", release: "Release", free: "Free clip", unlinked: "Not linked to an arrow",
       timing: "Timing", hold: "Hold", draw: "Draw", diff: "Difference", s: "{n} s", none: "—",
-      mixed: "Two different archers: body size and camera position differ, so compare the timing, not the angles.",
+      mixed: "Two different archers: body size and camera position differ, so compare the timing, not the angles.", views: "Filmed from different camera views: compare the timing, not the angles.",
     },
     lab: {
       tools: "Video tools", points: "Body points", nextPoint: "Next point", colour: "Colour",
@@ -574,6 +574,7 @@ followers: {
       exportVideo: "Video with marks", exportSkeleton: "Skeleton video", exportNeedsPoints: "For the skeleton video, track the body first (Points › AI).", exporting: "Making the video… {p}%", videoReady: "Your video", saveVideo: "Save video", exportUnsupported: "This browser can't make MP4 videos. Try an up-to-date Chrome or Safari.", exportFail: "Couldn't make the video.", exportNoSound: "The video was made without sound.",
       snapshot: "Snapshot", download: "Download picture", toReport: "Add to report", close: "Close",
       snapAdded: "Added to this archer's report.", snapFull: "Couldn't keep the snapshot: this device's storage is full.", noArcher: "Choose an archer first to add it to their report.",
+      viewLabel: "Camera view", viewUnset: "Not set", views: { side: "Side on", line: "Along the shooting line", close: "Close-up" }, viewReading: "Reading the camera view… or tap one now.", viewGuess: "This looks filmed: {v}. Tap to confirm, or pick another.", viewPick: "Where was the camera? Tap one.",
       startsAt: "Clip starts at", starts: { stance: "Full shot", draw: "The draw", anchor: "The anchor", hold: "The hold" },
       notices: "ERA Lab notices ({n})", learned: "From your {n} saved reviews of this archer. Each review you save makes these better.",
       movesTitle: "Movement around the release", moves: { steady: "Bow hand while aiming", bowArm: "Bow hand after release", elbow: "Draw elbow after release", head: "Head" }, usualGood: "usual on good shots", movesNote: "Share of the bow arm's length. Compare only clips filmed from the same place.",
@@ -1270,7 +1271,7 @@ followers: {
       back: "رجوع", play: "تشغيل", pause: "إيقاف مؤقت", stepBack: "إطار للخلف", stepFwd: "إطار للأمام", speed: "السرعة",
       timeline: "الزمن من الإطلاق؛ الصفر هو الإطلاق", release: "الإطلاق", free: "مقطع حر", unlinked: "غير مرتبط بسهم",
       timing: "التوقيت", hold: "التثبيت", draw: "السحب", diff: "الفرق", s: "{n} ث", none: "—",
-      mixed: "رامِيان مختلفان: حجم الجسم وموضع الكاميرا مختلفان، فقارن التوقيت لا الزوايا.",
+      mixed: "رامِيان مختلفان: حجم الجسم وموضع الكاميرا مختلفان، فقارن التوقيت لا الزوايا.", views: "صُوّرا من زاويتين مختلفتين: قارن التوقيت لا الزوايا.",
     },
     lab: {
       tools: "أدوات الفيديو", points: "نقاط الجسم", nextPoint: "النقطة التالية", colour: "اللون",
@@ -1279,6 +1280,7 @@ followers: {
       exportVideo: "فيديو بالعلامات", exportSkeleton: "فيديو الهيكل", exportNeedsPoints: "لفيديو الهيكل، تتبّع الجسم أولاً (النقاط ‹ الذكاء الاصطناعي).", exporting: "جارٍ صنع الفيديو… {p}%", videoReady: "الفيديو الخاص بك", saveVideo: "احفظ الفيديو", exportUnsupported: "هذا المتصفح لا يستطيع صنع فيديو MP4. جرّب نسخة حديثة من Chrome أو Safari.", exportFail: "تعذّر صنع الفيديو.", exportNoSound: "صُنع الفيديو بدون صوت.",
       snapshot: "لقطة", download: "نزّل الصورة", toReport: "أضف إلى التقرير", close: "إغلاق",
       snapAdded: "أُضيفت إلى تقرير هذا الرامي.", snapFull: "تعذّر حفظ اللقطة: مساحة هذا الجهاز ممتلئة.", noArcher: "اختر رامياً أولاً لإضافتها إلى تقريره.",
+      viewLabel: "زاوية الكاميرا", viewUnset: "غير محددة", views: { side: "من الجانب", line: "على خط الرماية", close: "لقطة قريبة" }, viewReading: "قراءة زاوية الكاميرا… أو اختر الآن.", viewGuess: "يبدو التصوير: {v}. اضغط للتأكيد أو اختر غيره.", viewPick: "أين كانت الكاميرا؟ اختر.",
       startsAt: "يبدأ المقطع من", starts: { stance: "الرمية كاملة", draw: "السحب", anchor: "الارتكاز", hold: "التثبيت" },
       notices: "ملاحظات ERA Lab ({n})", learned: "من {n} مراجعة محفوظة لهذا الرامي. كل مراجعة تحفظها تحسّنها.",
       movesTitle: "الحركة حول الإطلاق", moves: { steady: "يد القوس أثناء التصويب", bowArm: "يد القوس بعد الإطلاق", elbow: "مرفق السحب بعد الإطلاق", head: "الرأس" }, usualGood: "المعتاد في الرميات الجيدة", movesNote: "نسبة من طول ذراع القوس. قارن فقط المقاطع المصورة من المكان نفسه.",

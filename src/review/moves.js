@@ -18,8 +18,9 @@ const reach = (ps) => ps.reduce((best, a) => ps.reduce((t, b) => Math.max(t, Mat
 // points: the labels' points; releaseS: the marked release; ar: picture width / height.
 // Returns { steady, bowArm, elbow, head }, each in percent of the bow arm or null when the points are not there,
 // or null when nothing can be measured.
-export function releaseMoves(points, releaseS, fps, ar) {
-  if (releaseS == null || !fps || !ar) return null;
+export function releaseMoves(points, releaseS, fps, ar, view) {
+  // The bow arm is the scale: seen any way but side on it is foreshortened, and every share comes out too big
+  if (releaseS == null || !fps || !ar || (view && view !== "side")) return null;
   const rel = Math.round(releaseS * fps), gap = Math.max(2, Math.round(fps / 4));
   const at = (k, f) => { const q = ptAt(points, k, f, gap); return q && [q[0] * ar, q[1]]; };
   const arm = [];
