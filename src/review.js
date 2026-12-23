@@ -19,7 +19,7 @@ export function reviewFromLabels(labels, ctx) {
     id: labels.clip, athleteId: archerOf(labels, ctx), athlete: labels.athlete || "",
     date: labels.date || (labels.labelled_at || "").slice(0, 10), cameraAngle: labels.camera_angle || "",
     verdict: labels.verdict || null, faults: [...(labels.faults || [])], notes: labels.notes || "",
-    moves: releaseMoves(labels.points, at.release, labels.playback_fps, ctx.aspect),
+    moves: releaseMoves(labels.points, at.release, labels.playback_fps, ctx.aspect, labels.camera_angle),
     holdS: hold, phasesMarked: Object.values(at).filter((t) => t != null).length,
     phases: Object.fromEntries(Object.entries(at).filter(([, t]) => t != null).map(([k, t]) => [k, +(+t).toFixed(3)])),
     clipStart: ctx.clipStart || "stance",

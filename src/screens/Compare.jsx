@@ -135,6 +135,7 @@ export default function Compare({ tr, lang, onBack }) {
             </tbody>
           </table>
           {pair.clips[0].athleteId !== pair.clips[1].athleteId && <p className="cmp-note">{c.mixed}</p>}
+          {new Set(pair.clips.map((k) => k.labels?.camera_angle).filter(Boolean)).size > 1 && <p className="cmp-note">{c.views}</p>}
         </div>
       </div>
     </div>

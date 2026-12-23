@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ptAt, enforceOrder, finishMotion, suggestPhases, isSwipeDown, hitPoint, hitShape, moveShape, phaseAt, blank, applySuggested, mergeTracked, pathOf, followBody, holdsIn, shotsFrom, arrowsFrom, fullDraw } from "./labels.js";
+import { ptAt, enforceOrder, finishMotion, suggestPhases, isSwipeDown, hitPoint, hitShape, moveShape, phaseAt, blank, applySuggested, mergeTracked, pathOf, followBody, holdsIn, shotsFrom, arrowsFrom, fullDraw, viewOf } from "./labels.js";
 import { steer } from "./markers.js";
 
 test("a point between two marks is drawn on the line between them, faded", () => {
@@ -142,4 +142,18 @@ test("full draw is a straight level arm with the other hand at the face", () => 
   at(15, 0.56, 0.6); at(13, 0.57, 0.5); // arm down
   assert.equal(fullDraw(p, 1), false);
   assert.equal(fullDraw(null, 1), false);
+});
+
+test("the camera view is read from the bow arm against the torso, and left open when unclear", () => {
+  const body = (arm, shoulders = 0.15, hipSure = "t") => {
+    const at = { head: [0.5, 0.2], bow_shoulder: [0.5, 0.3], draw_shoulder: [0.5 - shoulders, 0.3], bow_elbow: [0.5 + arm / 2, 0.3], bow_wrist: [0.5 + arm, 0.3], bow_hip: [0.5, 0.6] };
+    return Object.fromEntries(Object.entries(at).map(([k, p]) => [k, { 0: [...p, k === "bow_hip" ? hipSure : "t"] }]));
+  };
+  assert.equal(viewOf(body(0.32), 1, 0, 1), "side");
+  assert.equal(viewOf(body(0.1), 1, 0, 1), "line");
+  assert.equal(viewOf(body(0.19), 1, 0, 1), null);
+  assert.equal(viewOf(body(0.32, 0.6), 1, 0, 1), "close");
+  assert.equal(viewOf(body(0.32, 0.55), 9 / 16, 0, 1), "close", "a portrait close-up");
+  assert.equal(viewOf(body(0.26, 0.15, "i"), 1, 0, 1), "side", "an unsure hip is left out: the neck measures instead");
+  assert.equal(viewOf({}, 1, 0, 1), null);
 });

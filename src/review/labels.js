@@ -104,6 +104,29 @@ export function finishMotion(raw, fps) {
   return { fps, values: sm.map((x) => +(x / mx).toFixed(4)) };
 }
 
+// Where the camera stood, guessed from the body on frames from..to-1 (just before the release): "side" (the draw seen in
+// profile), "line" (along the shooting line), "close" (upper body filling the picture), or null when unclear. The coach
+// confirms it. ar: picture width / height. The bow arm shrinks when seen end-on; the torso (or neck) stays.
+// shortcut: "line" has been tested on made-up points only, no such clip to hand; tune it with the first real one.
+export const VIEWS = ["side", "line", "close"];
+export function viewOf(points, ar, from, to) {
+  const arm = [], torso = [], neck = [], wide = [];
+  const d = (a, b) => Math.hypot((a[0] - b[0]) * ar, a[1] - b[1]);
+  const med = (xs) => (xs.length ? [...xs].sort((a, b) => a - b)[xs.length >> 1] : null);
+  for (let f = from; f < to; f++) {
+    const [h, s, e, w, o, hip, hip2] = ["head", "bow_shoulder", "bow_elbow", "bow_wrist", "draw_shoulder", "bow_hip", "draw_hip"].map((k) => points[k]?.[f]);
+    if (s && e && w) arm.push(d(s, e) + d(e, w));
+    const low = [hip, hip2].find((q) => q && q[2] !== "i"); // a hip the tracker is unsure of is often a guess off the picture
+    if (s && low) torso.push(d(s, low));
+    if (s && o) { wide.push(d(s, o)); if (h) neck.push(Math.abs((s[1] + o[1]) / 2 - h[1])); }
+  }
+  if (med(wide) / Math.min(1, ar) > 0.45) return "close"; // of the shorter side, so a portrait clip reads too
+  const scale = med(torso) || 2.6 * (med(neck) || 0);
+  if (!arm.length || !scale) return null;
+  const r = med(arm) / scale;
+  return r > 0.75 ? "side" : r < 0.5 ? "line" : null;
+}
+
 // Follow points: which path of the AI's belongs to each point the coach has on frame f0. The AI names the bow and draw
 // sides for itself and can disagree with the coach: the sides are swapped only when all the marks together clearly say
 // so, since at set-up the two hands touch. Returns { paths, missed }: the AI's own path from f0 on for each point, and
