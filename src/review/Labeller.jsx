@@ -22,12 +22,14 @@ import Icon from "../icons";
 import "./labeller.css";
 import ComparePick from "./ComparePick";
 import VoiceNotes from "./VoiceNotes";
+import ShotPanel from "./ShotPanel";
 
 const COLORS = ["#ffff00", "#ff3b30", "#00e0c6", "#ffffff"];
 const ic = (d) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 const TOOLS = [
   ["line", ic(<path d="M5 19L19 5" />)], ["arrow", ic(<><path d="M5 19L19 5" /><path d="M10 5h9v9" /></>)],
   ["circle", ic(<circle cx="12" cy="12" r="7.5" />)], ["angle", ic(<><path d="M19 19H5L15 5" /><path d="M9.5 19a5 5 0 0 0-1.6-4" /></>)],
+  ["level", ic(<><path d="M3 12h18" /><circle cx="12" cy="12" r="2.5" /></>)], ["plumb", ic(<><path d="M12 3v18" /><circle cx="12" cy="12" r="2.5" /></>)],
   ["pen", ic(<><path d="M4 20l4-1L19 8a2.1 2.1 0 0 0-3-3L5 16z" /><path d="M14 7l3 3" /></>)],
 ];
 const DOCK = [
@@ -36,6 +38,7 @@ const DOCK = [
   ["draw", ic(<><path d="M4 20l4-1L19 8a2.1 2.1 0 0 0-3-3L5 16z" /><path d="M14 7l3 3" /></>)],
   ["more", ic(<><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></>)],
 ];
+const across = (tool, [x, y]) => (tool === "level" ? [[0, y], [1, y]] : tool === "plumb" ? [[x, 0], [x, 1]] : null);
 const ZMAX = 5, LOUPE = 128;
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const seekTo = (v, t) => new Promise((r) => { v.addEventListener("seeked", r, { once: true }); v.currentTime = t; });
@@ -432,7 +435,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     if (g.mode === "press" && far) {
       clearTimeout(g.timer);
       if (g.hit) g.mode = "flick";
-      else if (s.tray === "draw" && s.tool !== "angle") { g.mode = "draw"; vid.current.pause(); const a = pic(g.x0, g.y0).map((v) => +v.toFixed(4)); g.shape = { t: s.tool, c: s.color, p: [a, a] }; }
+      else if (s.tray === "draw" && s.tool !== "angle") { g.mode = "draw"; vid.current.pause(); const a = pic(g.x0, g.y0).map((v) => +v.toFixed(4)); g.shape = across(s.tool, a) ? { t: "line", c: s.color, p: across(s.tool, a) } : { t: s.tool, c: s.color, p: [a, a] }; g.tool = s.tool; }
       else if (Z.current.k > 1) { g.mode = "pan"; g.px = g.x0; g.py = g.y0; }
       else g.mode = "none";
     }
@@ -443,7 +446,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       paint();
     } else if (g.mode === "draw") {
       const a = pic(e.clientX, e.clientY).map((v) => +v.toFixed(4));
-      g.shape = { ...g.shape, p: g.shape.t === "pen" ? [...g.shape.p, a] : [g.shape.p[0], a] }; paint();
+      g.shape = { ...g.shape, p: across(g.tool, a) || (g.shape.t === "pen" ? [...g.shape.p, a] : [g.shape.p[0], a]) }; paint();
     } else if (g.mode === "pan") {
       Z.current.x += e.clientX - g.px; Z.current.y += e.clientY - g.py; g.px = e.clientX; g.py = e.clientY; applyZoom();
     }
@@ -710,6 +713,8 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
 
   const notes = x && (
     <div className="lb-notes">
+      <ShotPanel phases={x.phases} points={x.points} fps={fps.current} slow={slowOf(x)} ar={vid.current.videoWidth / vid.current.videoHeight} view={x.camera_angle}
+        src={url} video={vid.current} onSeek={(t) => { vid.current.pause(); vid.current.currentTime = Math.max(0, Math.min(vid.current.duration, t)); }} l={l} />
       <h3>{l.phasesTitle}</h3>
       <ol className="lb-phases">
         {x.phases.map((p, i) => (
@@ -809,7 +814,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
                 <span className="lb-tools" role="toolbar" aria-label={l.tools}>{TOOLS.map(([t, icon]) => <button key={t} className={tool === t ? "on" : ""} aria-pressed={tool === t} aria-label={l[t]} title={l[t]} onClick={() => { angleDraft.current = null; setTool(t); }}>{icon}</button>)}</span>
                 <span className="lb-colors">{COLORS.map((c) => <button key={c} className={color === c ? "on" : ""} style={{ background: c }} aria-label={l.colour} aria-pressed={color === c} onClick={() => setColor(c)} />)}</span>
                 <button className="lb-b" disabled={!x?.drawings.length} onClick={() => { x.drawings = x.drawings.slice(0, -1); edited(); }}>{l.undo}</button>
-                <p className="lb-hint">{tool === "angle" ? l.hints.angle : l.drawGestures}</p>
+                <p className="lb-hint">{["angle", "level", "plumb"].includes(tool) ? l.hints[tool] : l.drawGestures}</p>
               </>}
               {tray === "more" && <>
                 <button className="lb-b" onClick={snapshot} disabled={!ready}>{l.snapshot}</button>

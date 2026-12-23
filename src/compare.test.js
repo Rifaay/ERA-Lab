@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { releaseOf, sideOf, span, positions, pickList, timingRow } from "./compare.js";
+import { releaseOf, sideOf, span, positions, pickList, timingRow, overlayFit } from "./compare.js";
 
 const clip = (id, over = {}, phases = { anchor: 2, release: 3.5 }, dur = 6) => ({
   id, athleteId: "a1", recordedAt: Number(id.slice(1)), durationS: dur,
@@ -53,4 +53,12 @@ test("timing row gives hold and draw for each clip and the gap, null when missin
 test("a slow-motion clip is lined up and timed in real seconds", () => {
   const a = { rel: 4, dur: 8, slow: 4 }, b = { rel: 2, dur: 3 };
   assert.deepEqual(positions(0.5, a, b), [6, 2.5]);
+});
+
+test("the overlay puts one archer's head and bow shoulder on the other's", () => {
+  const a = [[0.5, 0.2], [0.5, 0.4]], b = [[0.2, 0.5], [0.2, 0.6]];
+  const fit = overlayFit(a, b, [100, 100], 1, 1);
+  assert.equal(Math.round(fit.s), 2);
+  assert.deepEqual([Math.round(fit.s * 20 + fit.x), Math.round(fit.s * 50 + fit.y)], [50, 20]);
+  assert.equal(overlayFit(null, b, [100, 100], 1, 1).lined, false);
 });
