@@ -76,6 +76,36 @@ export const applySuggested = (phases, sugg, conf, fps) => {
   return enforceOrder(phases, fps);
 };
 
+// Draw and anchor read off the tracked body, side on: the draw starts where the two hands begin to come apart, the
+// anchor where the draw hand settles by the head. Motion alone only guesses these. Only the app's own marks move.
+// ar: picture width / height; rate: frames in a second of real time.
+export function fromBody(phases, points, ar, fps, rate = fps) {
+  const get = (key) => phases.find((p) => p.key === key), rel = get("release")?.start_frame;
+  if (rel == null) return false;
+  const gap = Math.max(2, Math.round(rate / 4));
+  const far = (a, b, f) => { const p = ptAt(points, a, f, gap), q = ptAt(points, b, f, gap); return p && q ? Math.hypot((p[0] - q[0]) * ar, p[1] - q[1]) : null; };
+  const sep = (f) => far("draw_wrist", "bow_wrist", f), face = (f) => far("draw_wrist", "head", f);
+  const usual = (fn) => { const xs = []; for (let f = rel - Math.round(rate / 2); f < rel; f++) { const v = fn(f); if (v != null) xs.push(v); } return xs.length >= rate / 4 ? xs.sort((a, b) => a - b)[xs.length >> 1] : null; };
+  const full = usual(sep), near = usual(face);
+  if (!full || near == null) return false;
+  // back from f while it holds, one frame at a time; a lost point ends the stretch
+  const back = (f, holds) => { while (f > 0 && holds(f - 1)) f--; return f; };
+  // by the head and the hands all but fully apart: a hand only passing the head mid-draw is not the anchor
+  const anchor = back(rel, (f) => (face(f) ?? Infinity) <= near + 0.08 * full && sep(f) >= 0.9 * full);
+  if (anchor >= rel) return false;
+  let low = Infinity;
+  for (let f = Math.max(0, anchor - 4 * rate); f < anchor; f++) low = Math.min(low, sep(Math.round(f)) ?? Infinity);
+  if (!(full - low > 0.3 * full)) return false; // the hands never came apart here: not a draw
+  const draw = back(anchor, (f) => sep(f) > low + 0.15 * (full - low));
+  if (draw >= anchor) return false;
+  const set = (p, f) => { if (p && (!p.source || p.source === "auto")) Object.assign(p, { start_frame: f, start_s: +(f / fps).toFixed(4), source: "auto", confidence: 0.6 }); };
+  set(get("draw"), draw); set(get("anchor"), anchor);
+  const hold = get("hold");
+  if (hold?.source === "auto" && hold.start_frame <= get("anchor").start_frame) set(hold, anchor + Math.max(1, Math.min(Math.round(0.3 * rate), Math.round((rel - anchor) / 3))));
+  enforceOrder(phases, fps);
+  return true;
+}
+
 // A new tracking run replaces the last one's points entirely (mixing two runs flickers); the coach's own marks stay.
 export const mergeTracked = (points, out) => {
   for (const k in points) for (const f in points[k]) if (points[k][f][2] !== "m") delete points[k][f];

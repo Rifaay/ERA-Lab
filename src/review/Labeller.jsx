@@ -8,7 +8,7 @@ import { getClip, updateClip, putClip, listClips } from "../clipStore";
 import { getAthletes, getSessions, getReviews, saveReview, getRange, uid } from "../storage";
 import { reviewFromLabels, mergeReview, guessedIn } from "../review";
 import { FAULTS, arrowChoices } from "../clips";
-import { PHASES, POINTS, BONES, blank, ptAt, pathOf, phaseAt, enforceOrder, applySuggested, mergeTracked, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape, followBody, holdsIn, fullDraw, shotsFrom, arrowsFrom, viewOf, VIEWS, slowOf } from "./labels";
+import { PHASES, POINTS, BONES, blank, ptAt, pathOf, phaseAt, enforceOrder, applySuggested, mergeTracked, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape, followBody, holdsIn, fullDraw, shotsFrom, arrowsFrom, viewOf, VIEWS, slowOf, fromBody } from "./labels";
 import { adjust, timing, getStart, setStart, STARTS, notice } from "./learn";
 import { MOVES, releaseMoves, usualMoves } from "./moves";
 import { steer, trackedIn, marksOnly } from "./markers";
@@ -179,6 +179,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     L.current = x;
     setSelPhase(Math.max(0, x.phases.findIndex((p) => p.start_s == null)));
     v.playbackRate = rate;
+    v.currentTime = 0.001; // a seek makes an iPhone paint the first picture
     layout(); setReady(true); setVer((n) => n + 1);
   };
 
@@ -544,6 +545,11 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     if (stopped) return null;
     return poses ? holds.filter((_, i) => poses.slice(3 * i, 3 * i + 3).some((p) => fullDraw(p, v.videoWidth / v.videoHeight))) : []; // no tracker: the movement alone decides, as before
   };
+  // the body says when the draw began and the anchor landed, better than the picture's movement does
+  const refine = () => {
+    const x = L.current, v = vid.current;
+    if (x.camera_angle === "side") fromBody(x.phases, x.points, v.videoWidth / v.videoHeight, fps.current, fps.current * slowOf(x));
+  };
   const showArrow = (i) => {
     const x = L.current;
     x.arrow_i = i; x.phases = x.arrows[i]; x.release_s = x.phases[6].start_s;
@@ -577,6 +583,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     if (!r) { say(l.noHold); if (!x.camera_angle) setAsk({ guess: null }); return; }
     if (!shots.length && !r.held) adjust(r.sugg, r.conf, life, n, start, model); // held: nothing before it to fill in
     applySuggested(x.phases, r.sugg, r.conf, m.fps);
+    refine();
     if (x.arrows) x.arrows[x.arrow_i] = x.phases;
     x.release_s = x.phases[6].start_s; x.hints.suggested = true;
     if (x.release_s != null) vid.current.currentTime = x.release_s;
@@ -599,7 +606,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       .then((guess) => { if (L.current === L0) setAsk((q) => q && { guess }); });
   };
   const dropAsk = () => { viewRun.current?.stop(); viewRun.current = null; setAsk(null); };
-  const setView = (k) => { L.current.camera_angle = k; dropAsk(); edited(); if (k === "close") say(l.closeView); };
+  const setView = (k) => { L.current.camera_angle = k; refine(); dropAsk(); edited(); if (k === "close") say(l.closeView); };
 
   // ---- following points ----
   const followPoints = async () => {
@@ -645,7 +652,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
         let have = 0;
         for (let k = a; k < z; k++) if (out.bow_elbow?.[k] && out.bow_wrist?.[k]) have++;
         setWeak(use === "mediapipe" && have < 0.5 * (z - a));
-        edited(); say(l.aiDone);
+        refine(); edited(); say(l.aiDone);
       }
     } catch { say(location.protocol === "file:" ? l.aiOffline : l.aiFail); }
     stopRun.current = null; setBusy(null);

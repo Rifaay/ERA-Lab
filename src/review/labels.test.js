@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ptAt, enforceOrder, finishMotion, suggestPhases, isSwipeDown, hitPoint, hitShape, moveShape, phaseAt, blank, applySuggested, mergeTracked, pathOf, followBody, holdsIn, shotsFrom, arrowsFrom, fullDraw, viewOf } from "./labels.js";
+import { ptAt, enforceOrder, finishMotion, suggestPhases, isSwipeDown, hitPoint, hitShape, moveShape, phaseAt, blank, applySuggested, mergeTracked, pathOf, followBody, holdsIn, shotsFrom, arrowsFrom, fullDraw, viewOf, fromBody } from "./labels.js";
 import { steer } from "./markers.js";
 
 test("a point between two marks is drawn on the line between them, faded", () => {
@@ -156,4 +156,20 @@ test("the camera view is read from the bow arm against the torso, and left open 
   assert.equal(viewOf(body(0.32, 0.55), 9 / 16, 0, 1), "close", "a portrait close-up");
   assert.equal(viewOf(body(0.26, 0.15, "i"), 1, 0, 1), "side", "an unsure hip is left out: the neck measures instead");
   assert.equal(viewOf({}, 1, 0, 1), null);
+});
+
+test("draw and anchor are read off the body, leaving the coach's marks", () => {
+  const pts = { head: {}, bow_wrist: {}, draw_wrist: {} };
+  for (let f = 0; f <= 120; f++) {
+    const u = Math.min(1, Math.max(0, (f - 40) / 30)); // hands together until 40, at the face from 70
+    pts.head[f] = [0.4, 0.3, "t"]; pts.bow_wrist[f] = [0.8, 0.3, "t"]; pts.draw_wrist[f] = [0.75 - 0.35 * u, 0.31, "t"];
+  }
+  const ph = blank("").phases, at = (k) => ph.find((p) => p.key === k);
+  Object.assign(at("release"), { start_frame: 110, source: "auto" });
+  assert.equal(fromBody(ph, pts, 1, 30), true);
+  assert.ok(at("draw").start_frame >= 43 && at("draw").start_frame <= 47, `draw ${at("draw").start_frame}`);
+  assert.ok(at("anchor").start_frame >= 66 && at("anchor").start_frame <= 71, `anchor ${at("anchor").start_frame}`);
+  Object.assign(at("draw"), { start_frame: 20, source: "coach" });
+  fromBody(ph, pts, 1, 30);
+  assert.equal(at("draw").start_frame, 20);
 });
