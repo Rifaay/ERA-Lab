@@ -49,3 +49,8 @@ test("timing row gives hold and draw for each clip and the gap, null when missin
   const c = clip("c3", {}, { release: 3 });
   assert.deepEqual(timingRow(a, c).diff, { hold: null, draw: null });
 });
+
+test("a slow-motion clip is lined up and timed in real seconds", () => {
+  const a = { rel: 4, dur: 8, slow: 4 }, b = { rel: 2, dur: 3 };
+  assert.deepEqual(positions(0.5, a, b), [6, 2.5]);
+});

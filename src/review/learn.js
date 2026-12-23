@@ -18,7 +18,7 @@ const offsets = (reviews) => {
   for (const r of reviews) {
     const p = known(r), rel = p.release;
     if (rel == null) continue;
-    for (const k of PHASE_KEYS) if (k !== "release" && p[k] != null) (out[k] ||= []).push(p[k] - rel);
+    for (const k of PHASE_KEYS) if (k !== "release" && p[k] != null) (out[k] ||= []).push((p[k] - rel) / (r.slow || 1)); // real seconds
   }
   return out;
 };
@@ -60,21 +60,22 @@ export const adjust = (sugg, conf, f, n, start = "stance", model = null) => {
 };
 
 // The shot's measurable shape: hold and draw length in seconds (null when not marked).
-export const shape = (phases) => {
-  const p = phases || {}, gap = (a, b) => (a != null && b != null && b > a ? b - a : null); // out-of-order marks: not measured
+// slow: how many times slower than life the clip plays; the times given are real ones.
+export const shape = (phases, slow = 1) => {
+  const p = phases || {}, gap = (a, b) => (a != null && b != null && b > a ? (b - a) / slow : null); // out-of-order marks: not measured
   return { hold: gap(p.anchor, p.release), draw: gap(p.draw, p.anchor) };
 };
 
 // What the coach's past reviews of this archer say about a shot like this one:
 // faults the coach tags on shots shaped like it, and notes from the most similar earlier shots.
-export const notice = (reviews, athleteId, phases, clipId) => {
-  const now = shape(phases);
+export const notice = (reviews, athleteId, phases, clipId, slow = 1) => {
+  const now = shape(phases, slow);
   const past = reviews.filter((r) => r.athleteId === athleteId && r.id !== clipId && r.phases);
   const feats = ["hold", "draw"].filter((k) => now[k] != null);
   if (!feats.length || past.length < MIN) return { faults: [], similar: [], n: past.length };
   const usual = {}, spread = {};
   for (const k of feats) {
-    const xs = past.map((r) => shape(known(r))[k]).filter((x) => x != null);
+    const xs = past.map((r) => shape(known(r), r.slow)[k]).filter((x) => x != null);
     if (xs.length < MIN) continue;
     usual[k] = median(xs);
     // a robust "typical difference", never below 0.2 s: a coach's marks differ by a few frames even on identical shots
@@ -91,16 +92,16 @@ export const notice = (reviews, athleteId, phases, clipId) => {
   for (const [f, with_] of Object.entries(tags)) {
     if (with_.length < MIN) continue;
     const without = past.filter((r) => !(r.faults || []).includes(f));
-    const near = median(with_.map((r) => dist(z(shape(known(r))))));
+    const near = median(with_.map((r) => dist(z(shape(known(r), r.slow)))));
     // shots with no confirmed marks have no distance; if that leaves nothing to compare with, hint nothing
-    const rest = without.map((r) => dist(z(shape(known(r))))).filter(Number.isFinite);
+    const rest = without.map((r) => dist(z(shape(known(r), r.slow)))).filter(Number.isFinite);
     const far = without.length ? median(rest) : Infinity; // NaN when rest is empty, so near < far fails
     if (near < 1.2 && near < far) faults.push({ fault: f, times: with_.length, of: past.length });
   }
   faults.sort((a, b) => b.times - a.times);
 
   const similar = past.filter((r) => r.notes?.trim())
-    .map((r) => ({ id: r.id, date: r.date, notes: r.notes.trim(), d: dist(z(shape(known(r)))) }))
+    .map((r) => ({ id: r.id, date: r.date, notes: r.notes.trim(), d: dist(z(shape(known(r), r.slow))) }))
     .filter((x) => x.d < 1.5).sort((a, b) => a.d - b.d).slice(0, 2);
 
   return { faults: faults.slice(0, 3), similar, n: past.length, hold: now.hold, usualHold: usual.hold ?? null };

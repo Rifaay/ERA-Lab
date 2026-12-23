@@ -47,6 +47,9 @@ export function pathOf(points, k, last, gap = 8) {
   return out;
 }
 
+// How many times slower than life a clip plays (a phone's slow motion): 1 for an ordinary clip.
+export const slowOf = (labels) => Math.max(1, Math.round((labels?.capture_fps || 0) / (labels?.playback_fps || 30)));
+
 export const phaseAt = (phases, t) => {
   let k = -1;
   phases.forEach((p, i) => { if (p.start_s != null && p.start_s <= t + 1e-6 && (k < 0 || p.start_s >= phases[k].start_s)) k = i; });

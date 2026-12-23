@@ -1,4 +1,5 @@
 import { releaseMoves } from "./review/moves.js";
+import { slowOf } from "./review/labels.js";
 // Turns a clip's saved labels into the short record the rest of the app keeps: who, when, verdict, faults, hold time.
 // The full labels (phases frame by frame, body points) stay in the .labels.json next to the clip on disk.
 
@@ -17,12 +18,14 @@ export const guessedIn = (phases) => (phases || []).filter((p) => p.source === "
 
 export function reviewFromLabels(labels, ctx) {
   const at = Object.fromEntries((labels.phases || []).map((p) => [p.key, p.start_s]));
-  const hold = at.release != null && at.anchor != null ? +(at.release - at.anchor).toFixed(3) : null;
+  const slow = slowOf(labels);
+  const hold = at.release != null && at.anchor != null ? +((at.release - at.anchor) / slow).toFixed(3) : null;
   return {
     id: labels.clip, athleteId: archerOf(labels, ctx), athlete: labels.athlete || "",
     date: labels.date || (labels.labelled_at || "").slice(0, 10), cameraAngle: labels.camera_angle || "",
     verdict: labels.verdict || null, faults: [...(labels.faults || [])], notes: labels.notes || "",
-    moves: releaseMoves(labels.points, at.release, labels.playback_fps, ctx.aspect, labels.camera_angle),
+    moves: releaseMoves(labels.points, at.release, labels.playback_fps, ctx.aspect, labels.camera_angle, slow),
+    slow,
     holdS: hold, phasesMarked: Object.values(at).filter((t) => t != null).length,
     phases: Object.fromEntries(Object.entries(at).filter(([, t]) => t != null).map(([k, t]) => [k, +(+t).toFixed(3)])),
     guessed: guessedIn(labels.phases),

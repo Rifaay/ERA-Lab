@@ -55,15 +55,15 @@ export default function Compare({ tr, lang, onBack }) {
   // out); a clip that has run out or not yet begun holds its edge frame, the other is pulled back if it drifts.
   const frame = (now) => {
     const [, hi] = span(P[0], P[1]), vs = vids(), lead = vs.findIndex((v) => !v.paused && !v.ended);
-    let t = lead >= 0 ? vs[lead].currentTime - P[lead].rel : s.current + (last.current ? ((now - last.current) / 1000) * rateRef.current : 0);
+    let t = lead >= 0 ? (vs[lead].currentTime - P[lead].rel) / P[lead].slow : s.current + (last.current ? ((now - last.current) / 1000) * rateRef.current : 0);
     last.current = now;
     if (t >= hi) { set(hi); stop(); return; }
     s.current = t; show(t);
     vs.forEach((v, i) => {
-      const exp = P[i].rel + t;
+      const exp = P[i].rel + t * P[i].slow;
       if (exp >= 0 && exp < P[i].dur) {
         if (v.paused) { v.currentTime = exp; v.play().catch(() => {}); }
-        else if (Math.abs(v.currentTime - exp) > Math.max(0.05, 2 / P[i].fps)) v.currentTime = exp;
+        else if (Math.abs(v.currentTime - exp) > Math.max(0.05 * P[i].slow, 2 / P[i].fps)) v.currentTime = exp;
       } else {
         if (!v.paused) v.pause();
         const held = Math.min(P[i].dur, Math.max(0, exp));
@@ -75,12 +75,12 @@ export default function Compare({ tr, lang, onBack }) {
   const play = () => {
     const [lo, hi] = span(P[0], P[1]);
     if (s.current >= hi - 0.001) set(lo);
-    vids().forEach((v) => { v.playbackRate = rateRef.current; });
+    vids().forEach((v, i) => { v.playbackRate = rateRef.current * P[i].slow; });
     last.current = 0; on.current = true; setPlaying(true);
     loop.current = requestAnimationFrame(frame);
   };
-  const speed = (r) => { rateRef.current = r; setRate(r); vids().forEach((v) => { if (v) v.playbackRate = r; }); };
-  const step = (d) => { stop(); set(s.current + d / P[0].fps); };
+  const speed = (r) => { rateRef.current = r; setRate(r); vids().forEach((v, i) => { if (v && P) v.playbackRate = r * P[i].slow; }); };
+  const step = (d) => { stop(); set(s.current + d / (P[0].fps * P[0].slow)); };
 
   useEffect(() => { if (loaded >= 2 && P) set(0); }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
