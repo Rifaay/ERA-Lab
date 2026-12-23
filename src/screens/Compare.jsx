@@ -7,7 +7,7 @@ import { getClip } from "../clipStore";
 import { getAthletes, getReviews } from "../storage";
 import { FAULTS } from "../clips";
 import { getUi } from "../ui";
-import { sideOf, span, positions, timingRow } from "../compare.js";
+import { sideOf, span, positions, timingRow, marksAt, overlayFit } from "../compare.js";
 
 const SPEEDS = [0.125, 0.25, 0.5, 1];
 const sign = (x) => (x > 0 ? "+" : "");
@@ -25,6 +25,9 @@ export default function Compare({ tr, lang, onBack }) {
   const va = useRef(null), vb = useRef(null), range = useRef(null), read = useRef(null);
   const s = useRef(0), loop = useRef(0), last = useRef(0), on = useRef(false), rateRef = useRef(0.25);
   const P = pair && typeof pair === "object" ? pair.sides : null;
+  const [over, setOver] = useState(false); // B laid over A
+  const [mix, setMix] = useState(0.5);
+  const nudge = useRef([0, 0]), drag = useRef(null);
 
   useEffect(() => {
     let alive = true, urls = [];
@@ -84,6 +87,23 @@ export default function Compare({ tr, lang, onBack }) {
 
   useEffect(() => { if (loaded >= 2 && P) set(0); }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Puts B over A: by head and bow shoulder at the release where both clips have them, plus what the finger moved it.
+  const lay = () => {
+    const [a, b] = vids();
+    if (!b) return;
+    if (!over || loaded < 2 || !P) { b.style.transform = ""; return; }
+    const fit = overlayFit(marksAt(pair.clips[0]), marksAt(pair.clips[1]), [b.offsetWidth, b.offsetHeight], a.videoWidth / a.videoHeight, b.videoWidth / b.videoHeight);
+    b.style.transform = `translate(${fit.x + nudge.current[0]}px, ${fit.y + nudge.current[1]}px) scale(${fit.s})`;
+  };
+  useEffect(() => {
+    lay();
+    addEventListener("resize", lay);
+    return () => removeEventListener("resize", lay);
+  });
+  const grab = (e) => { if (!over) return; e.currentTarget.setPointerCapture(e.pointerId); drag.current = [e.clientX - nudge.current[0], e.clientY - nudge.current[1]]; };
+  const move = (e) => { if (!drag.current) return; nudge.current = [e.clientX - drag.current[0], e.clientY - drag.current[1]]; lay(); };
+  const drop = () => { drag.current = null; };
+
   const locale = lang === "ar" ? "ar-EG" : "en-GB";
   const caption = (clip) => {
     const rv = getReviews().find((r) => r.id === clip.id), sh = rv?.shot;
@@ -104,7 +124,7 @@ export default function Compare({ tr, lang, onBack }) {
     <div className="lb cmp">
       {head}
       <div className="cmp-body">
-        <div className="cmp-panes">
+        <div className={`cmp-panes${over ? " over" : ""}`} style={{ "--mix": mix }} onPointerDown={grab} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}>
           {[0, 1].map((i) => (
             <figure className="cmp-pane" key={i}>
               <video ref={i ? vb : va} src={pair.urls[i]} muted playsInline preload="auto" onLoadedMetadata={() => setLoaded((n) => n + 1)} />
@@ -121,6 +141,11 @@ export default function Compare({ tr, lang, onBack }) {
               onChange={(e) => { stop(); set(+e.target.value); }} />
             <span className="cmp-read"><bdi dir="ltr" ref={read}>{fill(c.s, { n: "0.00" })}</bdi> {c.release}</span>
           </div>
+          <div className="cmp-over">
+            <button className={`lb-b${over ? " y" : ""}`} aria-pressed={over} onClick={() => { nudge.current = [0, 0]; setOver(!over); }}>{c.overlay}</button>
+            {over && <input type="range" min="0" max="1" step="0.05" value={mix} aria-label={c.mix} onChange={(e) => setMix(+e.target.value)} dir="ltr" />}
+          </div>
+          {over && <p className="cmp-help">{marksAt(pair.clips[0]) && marksAt(pair.clips[1]) ? c.linedUp : c.dragUp}</p>}
           <div className="lb-row" dir="ltr">
             <button className="lb-b ico" onClick={() => step(-1)} aria-label={c.stepBack}><Icon name="prev" size={20} /></button>
             <button className="lb-b y wide" onClick={playing ? stop : play}>{playing ? c.pause : c.play}</button>

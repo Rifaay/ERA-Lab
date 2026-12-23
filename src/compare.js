@@ -1,7 +1,7 @@
 // Compare shots: the logic behind lining two clips up at their release. No screen in it, so it can be tested.
 // A "side" is { rel, dur }: the release time and the length of one clip, in seconds.
 import { shape } from "./review/learn.js";
-import { slowOf } from "./review/labels.js";
+import { slowOf, ptAt } from "./review/labels.js";
 
 const REACH_BEFORE = 2, REACH_AFTER = 1; // how far the scrubber reaches either side of the release, in seconds
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -45,6 +45,25 @@ export function pickList({ clips, reviews, current, archerId }) {
     .map((c) => ({ id: c.id, recordedAt: c.recordedAt, ready: releaseOf(c) != null, verdict: reviews[c.id]?.verdict || null, faults: reviews[c.id]?.faults || [], shot: reviews[c.id]?.shot || null }));
   const hit = rows.find((r) => r.ready && want && r.verdict === want);
   return rows.map((r) => ({ ...r, suggested: r === hit })).sort((x, y) => Number(y.suggested) - Number(x.suggested));
+}
+
+// Head and bow shoulder at the release, as fractions of the picture; null without both.
+export function marksAt(clip) {
+  const r = releaseOf(clip);
+  if (!r) return null;
+  const f = Math.round(r.t * r.fps), gap = Math.max(2, Math.round(r.fps / 4));
+  const h = ptAt(clip.labels.points, "head", f, gap), s = ptAt(clip.labels.points, "bow_shoulder", f, gap);
+  return h && s ? [[h[0], h[1]], [s[0], s[1]]] : null;
+}
+
+// Laying picture b over picture a: the scale and shift, in px of a shared box, that put b's head and bow shoulder on a's.
+// box: [w, h]; ar: each picture's width / height, shown whole and centred. a, b: marksAt, or null to leave b as it is.
+export function overlayFit(a, b, box, arA, arB) {
+  if (!a || !b) return { s: 1, x: 0, y: 0, lined: false };
+  const place = (ar) => { const w = Math.min(box[0], box[1] * ar), h = w / ar; return ([u, v]) => [(box[0] - w) / 2 + u * w, (box[1] - h) / 2 + v * h]; };
+  const [a1, a2] = a.map(place(arA)), [b1, b2] = b.map(place(arB));
+  const s = clamp(Math.hypot(a2[0] - a1[0], a2[1] - a1[1]) / (Math.hypot(b2[0] - b1[0], b2[1] - b1[1]) || 1), 0.25, 4);
+  return { s, x: a1[0] - s * b1[0], y: a1[1] - s * b1[1], lined: true };
 }
 
 // Hold and draw time of two clips, and how far apart they are (b minus a). A value either clip lacks stays null.
