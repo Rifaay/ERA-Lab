@@ -113,7 +113,7 @@ export function toPoints(frames, rate, full = true) {
 
 // Tracks the whole clip. Returns { stop(), done: Promise<points> }. Two frames are in flight at once: the next one
 // is being read while the worker reads the body in this one.
-export function trackPose({ vid, blob, fps, frames, full = true, engine = "mediapipe", onProgress, onReady }) {
+export function trackPose({ vid, blob, fps, frames, from = 0, full = true, engine = "mediapipe", onProgress, onReady }) {
   const ctl = { stopped: false };
   let worker = null;
   const done = (async () => {
@@ -134,7 +134,7 @@ export function trackPose({ vid, blob, fps, frames, full = true, engine = "media
     await started;
     onReady?.();
     const pending = [];
-    for await (const { f, bmp } of readFrames(copy, fps, 0, frames, ctl, blob)) {
+    for await (const { f, bmp } of readFrames(copy, fps, from, frames, ctl, blob)) {
       const p = new Promise((res, rej) => waiting.set(f, { res, rej }));
       p.catch(() => {}); // a failure is reported once, by the frame awaited first; the others mustn't surface as unhandled
       pending.push(p);

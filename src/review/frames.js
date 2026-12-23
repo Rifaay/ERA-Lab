@@ -25,10 +25,9 @@ async function* decoded(blob, fps, from, to, ctl) {
   try {
     const track = await input.getPrimaryVideoTrack();
     if (!track || !(await track.canDecode())) throw new Error("This clip's video can't be decoded here");
-    const t0 = await track.getFirstTimestamp();
     let cv = null, cx = null, last = from - 1;
-    for await (const s of new VideoSampleSink(track).samples(t0 + from / fps)) {
-      const f = frameOfTime(s.timestamp - t0, fps);
+    for await (const s of new VideoSampleSink(track).samples(from / fps)) {
+      const f = frameOfTime(s.timestamp, fps); // the clip's own time, as the screen numbers it: not counted from the first picture
       try {
         if (ctl.stopped || f >= to) return;
         if (f <= last) continue;

@@ -8,11 +8,11 @@ import { getClip, updateClip, putClip } from "../clipStore";
 import { getAthletes, getSessions, getReviews, saveReview, getRange, uid } from "../storage";
 import { reviewFromLabels, mergeReview } from "../review";
 import { FAULTS, arrowChoices } from "../clips";
-import { PHASES, POINTS, BONES, blank, ptAt, pathOf, phaseAt, enforceOrder, applySuggested, mergeTracked, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape } from "./labels";
+import { PHASES, POINTS, BONES, blank, ptAt, pathOf, phaseAt, enforceOrder, applySuggested, mergeTracked, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape, followBody } from "./labels";
 import { adjust, timing, getStart, setStart, STARTS, notice } from "./learn";
 import { MOVES, releaseMoves, usualMoves } from "./moves";
 import { blendCorrection } from "./markers";
-import { readMotion, followMarks } from "./reading";
+import { readMotion } from "./reading";
 import { trackPose } from "./pose";
 import { angleOf } from "./draw";
 import { isoDay } from "../stats";
@@ -480,27 +480,26 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   };
   const analyse = async () => {
     const v = vid.current;
-    if (!("requestVideoFrameCallback" in v)) { say(l.noFrames); return null; }
     setBusy("analyse"); say(l.finding);
     const ctl = {};
     stopRun.current = () => { ctl.stopped = true; };
-    const m = await readMotion(v, fps.current, ctl);
-    v.playbackRate = rate; stopRun.current = null; setBusy(null);
+    const m = await readMotion(v, fps.current, ctl, clip.blob);
+    stopRun.current = null; setBusy(null);
     if (!m) { say(l.stopped); return null; }
     L.current.motion = m; L.current.hints.motion_analysed = true; edited();
     return m;
   };
   const findPhases = async () => {
-    const m = L.current.motion || (await analyse());
+    const m = L.current.motion?.change ? L.current.motion : await analyse(); // motion read before this kept no change
     if (!m) return;
-    const r = suggestPhases(m.values, m.fps);
+    const r = suggestPhases(m.values, m.fps, m.change, getStart(clipId));
     if (!r) { say(l.noHold); return; }
-    adjust(r.sugg, r.conf, m.fps, m.values.length, getStart(clipId), timing(getReviews(), athleteId));
+    if (!r.held) adjust(r.sugg, r.conf, m.fps, m.values.length, getStart(clipId), timing(getReviews(), athleteId)); // held: nothing before it to fill in
     const x = L.current;
     applySuggested(x.phases, r.sugg, r.conf, m.fps);
     x.release_s = x.phases[6].start_s; x.hints.suggested = true;
     if (x.release_s != null) vid.current.currentTime = x.release_s;
-    edited(); say(l.found);
+    edited(); say(r.held ? l.heldFound : l.found);
   };
 
   // ---- following points ----
@@ -508,10 +507,18 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     const x = L.current, f0 = frameNow();
     const keys = POINTS.map((p) => p.k).filter((k) => x.points[k]?.[f0]);
     if (!keys.length) { say(l.placeFirst); return; }
-    const ctl = {};
-    setBusy("track"); stopRun.current = () => { ctl.stopped = true; };
-    await followMarks({ vid: vid.current, blob: clip.blob, fps: fps.current, points: x.points, keys, f0, ctl, onProgress: (d, t) => { tick(); setMsg(fill(l.tracking, { d, t })); } });
-    stopRun.current = null; setBusy(null); edited(); say(l.followed);
+    const v = vid.current, L0 = L.current, n = Math.round(v.duration * fps.current), ctl = {};
+    const progress = (d) => setMsg(fill(l.tracking, { d: d - f0, t: n - f0 }));
+    v.pause(); setBusy("track"); setMsg(l.aiStarting);
+    const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, from: f0, engine, onReady: () => setMsg(l.aiRunning), onProgress: progress });
+    stopRun.current = () => { ctl.stopped = true; run.stop(); };
+    const out = await run.done.catch((e) => { if (!ctl.stopped) import("../errors.js").then((m) => m.recordError(e, "follow")).catch(() => {}); return null; });
+    stopRun.current = null; setBusy(null);
+    if (L.current !== L0) return; // another clip was opened meanwhile
+    // No AI, no guesses: matching the picture around a point instead wandered hundreds of pixels off
+    if (!out) { if (!ctl.stopped) say(location.protocol === "file:" ? l.aiOffline : l.aiFail); return; }
+    const missed = followBody(x.points, out, keys, f0);
+    edited(); say(missed.length ? fill(l.notSeen, { n: missed.length }) : l.followed);
   };
   const aiTrack = async () => {
     const v = vid.current, L0 = L.current, n = Math.round(v.duration * fps.current);
