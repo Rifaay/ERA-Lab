@@ -71,10 +71,14 @@ export const applySuggested = (phases, sugg, conf, fps) => {
   for (const p of phases) {
     if (p.source && p.source !== "auto") continue;
     const i = sugg[p.key];
-    Object.assign(p, i == null ? { start_s: null, start_frame: null, source: null, confidence: null } : { start_frame: i, start_s: +(i / fps).toFixed(4), source: "auto", confidence: conf[p.key] });
+    Object.assign(p, i == null ? { start_s: null, start_frame: null, source: null, confidence: null, body: false } : { start_frame: i, start_s: +(i / fps).toFixed(4), source: "auto", confidence: conf[p.key], body: false });
   }
   return enforceOrder(phases, fps);
 };
+
+// Motion alone can put the raise, draw or anchor seconds out, so no time is measured from them until the tracked body
+// or the coach has placed them. The release is heard and seen well enough.
+export const measured = (phases) => (phases || []).filter((p) => !(p.source === "auto" && !p.body && ["raise", "draw", "anchor"].includes(p.key)));
 
 // Draw and anchor read off the tracked body, side on: the draw starts where the two hands begin to come apart, the
 // anchor where the draw hand settles by the head. Motion alone only guesses these. Only the app's own marks move.
@@ -98,7 +102,7 @@ export function fromBody(phases, points, ar, fps, rate = fps) {
   if (!(full - low > 0.3 * full)) return false; // the hands never came apart here: not a draw
   const draw = back(anchor, (f) => sep(f) > low + 0.15 * (full - low));
   if (draw >= anchor) return false;
-  const set = (p, f) => { if (p && (!p.source || p.source === "auto")) Object.assign(p, { start_frame: f, start_s: +(f / fps).toFixed(4), source: "auto", confidence: 0.6 }); };
+  const set = (p, f) => { if (p && (!p.source || p.source === "auto")) Object.assign(p, { start_frame: f, start_s: +(f / fps).toFixed(4), source: "auto", confidence: 0.6, body: true }); };
   set(get("draw"), draw); set(get("anchor"), anchor);
   const hold = get("hold");
   if (hold?.source === "auto" && hold.start_frame <= get("anchor").start_frame) set(hold, anchor + Math.max(1, Math.min(Math.round(0.3 * rate), Math.round((rel - anchor) / 3))));

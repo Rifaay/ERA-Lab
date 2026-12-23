@@ -7,7 +7,7 @@ import { getClip } from "../clipStore";
 import { getAthletes, getReviews } from "../storage";
 import { FAULTS } from "../clips";
 import { getUi } from "../ui";
-import { sideOf, span, positions, timingRow, marksAt, overlayFit } from "../compare.js";
+import { sideOf, span, positions, timingRow, marksAt, overlayFit, isGuess } from "../compare.js";
 
 const SPEEDS = [0.125, 0.25, 0.5, 1];
 const sign = (x) => (x > 0 ? "+" : "");
@@ -156,7 +156,7 @@ export default function Compare({ tr, lang, onBack }) {
             <caption>{c.timing}</caption>
             <thead><tr><th scope="col" /><th scope="col">A</th><th scope="col">B</th><th scope="col">{c.diff}</th></tr></thead>
             <tbody>
-              {["hold", "draw"].map((k) => <tr key={k}><th scope="row">{c[k]}</th><td><bdi dir="ltr">{secs(row.a[k])}</bdi></td><td><bdi dir="ltr">{secs(row.b[k])}</bdi></td><td><bdi dir="ltr">{diff(row.diff[k])}</bdi></td></tr>)}
+              {["hold", "draw"].map((k) => <tr key={k}><th scope="row">{c[k]}</th>{["a", "b"].map((s, i) => <td key={s}><bdi dir="ltr">{secs(row[s][k])}</bdi>{row[s][k] != null && isGuess(pair.clips[i], k === "hold" ? ["anchor", "release"] : ["draw", "anchor"]) && <small> {tr.lab.guessTag}</small>}</td>)}<td><bdi dir="ltr">{diff(row.diff[k])}</bdi></td></tr>)}
             </tbody>
           </table>
           {pair.clips[0].athleteId !== pair.clips[1].athleteId && <p className="cmp-note">{c.mixed}</p>}

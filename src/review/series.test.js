@@ -15,3 +15,11 @@ test("a straight bow arm reads 180, a level draw forearm 0, and lost points leav
   assert.equal(Math.round(s.elbow[0]), 0);
   assert.equal(s.bow[20], null);
 });
+
+test("no draw or hold time from marks only motion placed", () => {
+  const p = (key, start_s, source, body) => ({ key, start_s, source, body });
+  const guess = [p("draw", 0, "auto"), p("anchor", 2, "auto"), p("release", 4, "auto")];
+  assert.deepEqual(timings(guess), { draw: null, hold: null, total: null });
+  assert.equal(timings([guess[0], p("anchor", 2, "auto", true), guess[2]]).hold, 2);
+  assert.equal(timings([p("draw", 1, "coach"), p("anchor", 2, "coach"), guess[2]]).total, 3);
+});
