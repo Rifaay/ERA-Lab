@@ -1,5 +1,7 @@
 /* eslint-disable react-hooks/refs, react-hooks/purity -- the video, canvas and gesture state live in refs on purpose, so nothing in React changes frame by frame. These rules never ran here before: the linter skipped the component while it held a for-await loop. */
-import { download } from "../download.js";
+import { download, saveOut } from "../download.js";
+import { closeSheet, useBackLayer } from "../Sheet.jsx";
+import { exportVideo } from "./export";
 import { fill } from "../fill.js";
 import { useEffect, useRef, useState } from "react";
 import { getClip, updateClip, putClip } from "../clipStore";
@@ -106,10 +108,13 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const [sheet, setSheet] = useState(false);
   const [picking, setPicking] = useState(false); // the "Compare with…" sheet
   const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(null); // "analyse" | "track" | "ai", with { d, t } progress in msg
+  const [busy, setBusy] = useState(null); // "analyse" | "track" | "ai" | "export", with { d, t } progress in msg
   const [playing, setPlaying] = useState(false);
   const [rate, setRate] = useState(0.25);
   const [snap, setSnap] = useState(null);
+  const [out, setOut] = useState(null); // a made video, waiting to be saved: { blob, url, name }
+  useBackLayer(out ? "export" : null, () => setOut(null));
+  useEffect(() => () => { if (out) URL.revokeObjectURL(out.url); }, [out]);
   const [engine, setEngine] = useState(() => { try { return localStorage.getItem("racm_ai_engine") || "mediapipe"; } catch { return "mediapipe"; } });
   const [start, setStartS] = useState(() => getStart(clipId));
   useEffect(() => { S.current = { tray, tool, color, selPt }; });
@@ -188,7 +193,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Points, bones and drawings for frame f onto a context of w × h; s scales strokes and dots.
-  const drawScene = (c, w, h, s, f) => {
+  const drawScene = (c, w, h, s, f, withShapes = true) => {
     const x = L.current, g = G.current, P = {}, ar = (vid.current.videoWidth || 16) / (vid.current.videoHeight || 9);
     for (const p of POINTS) {
       if (fall.current?.kind === "pt" && fall.current.k === p.k) continue;
@@ -216,7 +221,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     if (fall.current?.kind === "shape") shapes = shapes.filter((d) => d !== fall.current.shape);
     if (g?.mode === "draw") shapes = [...shapes, g.shape];
     if (angleDraft.current) shapes = [...shapes, angleDraft.current];
-    paintShapes(c, shapes, w, h, ar, s);
+    if (withShapes) paintShapes(c, shapes, w, h, ar, s);
     return P;
   };
   // A removed point or drawing drops and fades for 220 ms (just fades with reduced motion), so the coach sees what went.
@@ -537,9 +542,29 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     catch { say(l.snapFull); }
   };
   const base = clipId.replace(/\.[^.]+$/, "");
+  const exported = (made, name) => {
+    if (!made) return say(l.stopped);
+    if (made.error?.message === "unsupported") return say(l.exportUnsupported);
+    if (made.error) { say(l.exportFail); import("../errors.js").then((m) => m.recordError(made.error, "export")).catch(() => {}); return; }
+    setOut({ blob: made.blob, url: URL.createObjectURL(made.blob), name, noSound: made.noSound }); setMsg("");
+  };
+  // Two copies to keep: the clip with every mark on it, or the skeleton moving on black. Neither is stored in the app:
+  // it is made, shown, and saved off the phone only if the coach says so.
+  const makeVideo = async (skeleton) => {
+    vid.current.pause(); angleDraft.current = null;
+    const ctl = {};
+    stopRun.current = () => { ctl.stopped = true; ctl.stop?.(); }; // stop is the encoder's own cancel, there once it has started
+    setBusy("export"); setMsg(fill(l.exporting, { p: 0 }));
+    const made = await exportVideo({ blob: clip.blob, fps: fps.current, skeleton, ctl,
+      draw: (c, w, h, f) => drawScene(c, w, h, w / 640, f, !skeleton),
+      onProgress: (p) => setMsg(fill(l.exporting, { p })) }).catch((error) => ({ error }));
+    exported(made, `${base}_${skeleton ? "skeleton" : "analysis"}.mp4`);
+    stopRun.current = null; setBusy(null);
+  };
 
   if (err) return <div className="lb"><header className="lb-hd"><button className="lb-back" onClick={onBack}><Icon name="prev" size={20} />{l.back}</button></header><p className="lb-err" role="alert">{err}</p></div>;
   const x = L.current, f = ready ? frameNow() : 0;
+  const hasPoints = !!x && Object.values(x.points).some((m) => Object.keys(m).length);
   const nextPhase = x?.phases[selPhase] ? l.phases[x.phases[selPhase].key] : "";
   const shot = x?.shot;
   const sessions = getSessions(), live = getRange().live;
@@ -653,6 +678,9 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
               </>}
               {tray === "more" && <>
                 <button className="lb-b" onClick={snapshot} disabled={!ready}>{l.snapshot}</button>
+                <button className="lb-b" onClick={() => makeVideo(false)} disabled={!ready}>{l.exportVideo}</button>
+                <button className="lb-b" onClick={() => makeVideo(true)} disabled={!ready || !hasPoints}>{l.exportSkeleton}</button>
+                {ready && !hasPoints && <p className="lb-hint">{l.exportNeedsPoints}</p>}
                 <button className="lb-b" onClick={() => x && download(new Blob([JSON.stringify(x, null, 2)], { type: "application/json" }), `${base}.labels.json`)} disabled={!ready}>{l.downloadLabels}</button>
                 <label className="lb-pick"><span>{l.engine}</span>
                   <select value={engine} onChange={(e) => setEngine(e.target.value)}><option value="mediapipe">{l.engines.mediapipe}</option><option value="fast">{l.engines.fast}</option><option value="rtm">{l.engines.rtm}</option></select>
@@ -679,6 +707,16 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
         </aside>
       </div>
       {picking && <ComparePick tr={tr} lang={lang} clipId={clipId} athleteId={athleteId} onClosed={() => setPicking(false)} onPick={(id) => onCompare(clipId, id)} onOpenClip={onOpenClip} />}
+      {out && (
+        <div className="lb-snap" role="dialog" aria-label={l.videoReady}>
+          <video src={out.url} controls playsInline />
+          {out.noSound && <p role="status">{l.exportNoSound}</p>}
+          <div className="lb-row">
+            <button className="lb-b y" onClick={() => saveOut(out.blob, out.name, "video/mp4")}>{l.saveVideo}</button>
+            <button className="lb-b" onClick={closeSheet}>{l.close}</button>
+          </div>
+        </div>
+      )}
       {snap && (
         <div className="lb-snap" role="dialog" aria-label={l.snapshot}>
           <img src={snap.url} alt="" />

@@ -1,4 +1,4 @@
-import { download } from "../download.js";
+import { saveOut } from "../download.js";
 import { fill } from "../fill.js";
 import Help from "../Help";
 import { useEffect, useRef, useState } from "react";
@@ -53,17 +53,6 @@ const stillOf = (blob) => new Promise((resolve) => {
 
 const mb = (bytes) => Math.max(0.1, bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0);
 
-// Saves one clip off the phone: the share sheet where there is one (Save Video, Drive, Nearby Share, AirDrop),
-// otherwise a download. Returns true when the coach went through with it.
-async function saveOut(clip) {
-  const file = new File([clip.blob], clip.id, { type: clip.mime });
-  if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: clip.id }); return true; } catch (e) { if (e.name === "AbortError") return false; }
-  }
-  download(clip.blob, clip.id);
-  return true;
-}
-
 function Player({ id }) {
   const [url, setUrl] = useState(null);
   useEffect(() => {
@@ -115,7 +104,7 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
   const locale = lang === "ar" ? "ar-EG" : "en-GB";
   const when = (t) => new Date(t).toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-  const save = async (clip) => { if (await saveOut(clip)) { await updateClip(clip.id, { savedOut: true }); load(); } };
+  const save = async (clip) => { if (await saveOut(clip.blob, clip.id, clip.mime)) { await updateClip(clip.id, { savedOut: true }); load(); } };
   const saveAll = async () => { setBusy(true); for (const x of atRisk) await save(x); setBusy(false); };
   const remove = async (clip) => {
     if (!window.confirm(clip.savedOut ? c.confirmDelete : c.confirmDeleteUnsaved)) return false;
