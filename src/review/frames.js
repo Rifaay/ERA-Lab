@@ -3,6 +3,19 @@
 // frame is sought and copied from the <video>, carrying on after the last frame already given.
 export const frameOfTime = (mediaTime, fps) => Math.round(mediaTime * fps);
 
+// The clip's frame rate as its file says it, or null where the file can't be read here.
+export async function fileRate(blob) {
+  try {
+    const { Input, BlobSource, ALL_FORMATS } = await import("mediabunny");
+    const input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
+    try {
+      const track = await input.getPrimaryVideoTrack();
+      return (track && (await track.computePacketStats(120)).averagePacketRate) || null;
+    } finally { input.dispose(); }
+  } catch { return null; }
+}
+export const commonRate = (f) => [24, 25, 29.97, 30, 50, 59.94, 60, 120, 240].reduce((a, b) => (Math.abs(b - f) < Math.abs(a - f) ? b : a));
+
 export async function* frames(vid, fps, from, to, ctl = {}, blob) {
   let last = from - 1;
   if (blob && typeof VideoDecoder === "function") {

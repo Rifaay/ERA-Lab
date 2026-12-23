@@ -18,20 +18,20 @@ const reach = (ps) => ps.reduce((best, a) => ps.reduce((t, b) => Math.max(t, Mat
 // points: the labels' points; releaseS: the marked release; ar: picture width / height.
 // Returns { steady, bowArm, elbow, head }, each in percent of the bow arm or null when the points are not there,
 // or null when nothing can be measured.
-export function releaseMoves(points, releaseS, fps, ar, view) {
+export function releaseMoves(points, releaseS, fps, ar, view, slow = 1) {
   // The bow arm is the scale: seen any way but side on it is foreshortened, and every share comes out too big
   if (releaseS == null || !fps || !ar || (view && view !== "side")) return null;
-  const rel = Math.round(releaseS * fps), gap = Math.max(2, Math.round(fps / 4));
+  const rel = Math.round(releaseS * fps), gap = Math.max(2, Math.round(fps / 4)), life = fps * slow; // frames per second of real time
   const at = (k, f) => { const q = ptAt(points, k, f, gap); return q && [q[0] * ar, q[1]]; };
   const arm = [];
-  for (let f = rel - Math.round(fps / 2); f <= rel; f++) {
+  for (let f = rel - Math.round(life / 2); f <= rel; f++) {
     const s = at("bow_shoulder", f), e = at("bow_elbow", f), w = at("bow_wrist", f);
     if (s && e && w) arm.push(Math.hypot(e[0] - s[0], e[1] - s[1]) + Math.hypot(w[0] - e[0], w[1] - e[1]));
   }
   if (!arm.length || !median(arm)) return null;
   const scale = median(arm), out = {};
   for (const m of MOVES) {
-    const a = rel + Math.round(m.from * fps), b = rel + Math.round(m.to * fps), seen = [];
+    const a = rel + Math.round(m.from * life), b = rel + Math.round(m.to * life), seen = [];
     for (let f = a; f <= b; f++) { const q = at(m.point, f); if (q) seen.push(q); }
     out[m.key] = seen.length >= 0.7 * (b - a + 1) ? +((reach(seen) / scale) * 100).toFixed(1) : null;
   }

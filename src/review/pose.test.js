@@ -75,3 +75,8 @@ test("a crop that caught only part of the archer is not trusted", () => {
   assert.equal(sane(body(0.2, 0.9, 0.3), null, 8), false, "too few sure points");
   assert.equal(sane(null, null, 8), false);
 });
+
+test("a quick move doesn't show before it happens", () => {
+  const xs = Array.from({ length: 20 }, (_, i) => (i < 10 ? 0.3 : 0.5)), out = smooth(xs, 30);
+  assert.ok(out[9] < 0.31 && out[10] > 0.49, `${out[9]} ${out[10]}`);
+});

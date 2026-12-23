@@ -41,7 +41,10 @@ export function smooth(xs, rate, { minCutoff = 1.2, beta = 0.8, dCutoff = 1 } = 
     return out;
   };
   const f = pass(xs), b = pass([...xs].reverse()).reverse();
-  return xs.map((x, i) => (x == null ? null : (f[i] + b[i]) / 2));
+  // Each pass lags on one side of a quick move, so the one nearer the model's own point counts for more: a plain
+  // average showed a third of the release's jump a frame before it happened.
+  const w = (y, x) => 1 / ((y - x) ** 2 + 1e-5);
+  return xs.map((x, i) => (x == null ? null : (f[i] * w(f[i], x) + b[i] * w(b[i], x)) / (w(f[i], x) + w(b[i], x))));
 }
 
 // Side-on, the far arm and leg are hidden and pose models swap left and right for a frame or two. Each left/right

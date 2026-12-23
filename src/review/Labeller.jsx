@@ -8,13 +8,14 @@ import { getClip, updateClip, putClip, listClips } from "../clipStore";
 import { getAthletes, getSessions, getReviews, saveReview, getRange, uid } from "../storage";
 import { reviewFromLabels, mergeReview, guessedIn } from "../review";
 import { FAULTS, arrowChoices } from "../clips";
-import { PHASES, POINTS, BONES, blank, ptAt, pathOf, phaseAt, enforceOrder, applySuggested, mergeTracked, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape, followBody, holdsIn, fullDraw, shotsFrom, arrowsFrom, viewOf, VIEWS } from "./labels";
+import { PHASES, POINTS, BONES, blank, ptAt, pathOf, phaseAt, enforceOrder, applySuggested, mergeTracked, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape, followBody, holdsIn, fullDraw, shotsFrom, arrowsFrom, viewOf, VIEWS, slowOf, fromBody } from "./labels";
 import { adjust, timing, getStart, setStart, STARTS, notice } from "./learn";
 import { MOVES, releaseMoves, usualMoves } from "./moves";
 import { steer, trackedIn, marksOnly } from "./markers";
 import { useNotesSheet } from "./useNotesSheet";
 import { readMotion } from "./reading";
 import { trackPose } from "./pose";
+import { fileRate, commonRate } from "./frames";
 import { angleOf } from "./draw";
 import { isoDay } from "../stats";
 import Icon from "../icons";
@@ -49,7 +50,7 @@ const measureFps = (v) => new Promise((res) => {
     times.push(m.mediaTime);
     if (times.length < 8) { v.requestVideoFrameCallback(cb); return; }
     const d = times.slice(1).map((t, i) => t - times[i]).sort((a, b) => a - b)[3], f = d > 0 ? 1 / d : 30;
-    finish([24, 25, 29.97, 30, 50, 59.94, 60, 120, 240].reduce((a, b) => (Math.abs(b - f) < Math.abs(a - f) ? b : a)));
+    finish(commonRate(f));
   };
   v.requestVideoFrameCallback(cb); v.playbackRate = 1; v.play().catch(() => finish(30));
   setTimeout(() => finish(30), 3000);
@@ -119,6 +120,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const [engine, setEngine] = useState(() => { try { return localStorage.getItem("racm_ai_engine") || "mediapipe"; } catch { return "mediapipe"; } });
   const [start, setStartS] = useState(() => getStart(clipId));
   const [ask, setAsk] = useState(null); // { guess }: the camera view waiting for the coach's yes
+  const [weak, setWeak] = useState(false); // the standard tracker lost the bow arm: offer the sharper one
   useEffect(() => { S.current = { tray, tool, color, selPt }; });
 
   const athleteId = clip?.free ? "" : clip?.athleteId || selectedId; // a free clip stays no one's until the coach gives it to an archer
@@ -160,7 +162,9 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     const v = vid.current;
     if (!v.videoWidth) { setErr(l.wontPlay); return; }
     if (!Number.isFinite(v.duration)) { await seekTo(v, 1e7); await seekTo(v, 0); } // recorded in a browser: its length is known once the end has been read
-    fps.current = await measureFps(v);
+    // Saved points are numbered by the rate first read, so that one stays. A new clip: what its file says, else the screen.
+    const rate0 = clip.labels?.playback_fps || (await fileRate(clip.blob));
+    fps.current = clip.labels?.playback_fps || (rate0 ? commonRate(rate0) : await measureFps(v));
     const base = blank(clipId, fps.current, +v.duration.toFixed(3)), saved = clip.labels;
     const x = saved ? { ...base, ...saved, hints: { ...base.hints, ...saved.hints } } : base;
     if (!x.drawings?.length) { try { x.drawings = JSON.parse(localStorage.getItem("racm_drawings"))?.[clipId] || []; } catch { x.drawings = []; } } // drawings from before they moved into the labels
@@ -175,6 +179,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     L.current = x;
     setSelPhase(Math.max(0, x.phases.findIndex((p) => p.start_s == null)));
     v.playbackRate = rate;
+    v.currentTime = 0.001; // a seek makes an iPhone paint the first picture
     layout(); setReady(true); setVer((n) => n + 1);
   };
 
@@ -540,6 +545,11 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     if (stopped) return null;
     return poses ? holds.filter((_, i) => poses.slice(3 * i, 3 * i + 3).some((p) => fullDraw(p, v.videoWidth / v.videoHeight))) : []; // no tracker: the movement alone decides, as before
   };
+  // the body says when the draw began and the anchor landed, better than the picture's movement does
+  const refine = () => {
+    const x = L.current, v = vid.current;
+    if (x.camera_angle === "side") fromBody(x.phases, x.points, v.videoWidth / v.videoHeight, fps.current, fps.current * slowOf(x));
+  };
   const showArrow = (i) => {
     const x = L.current;
     x.arrow_i = i; x.phases = x.arrows[i]; x.release_s = x.phases[6].start_s;
@@ -550,28 +560,30 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const findPhases = async () => {
     const m = L.current.motion?.change ? L.current.motion : await analyse(); // motion read before this kept no change
     if (!m) return;
-    const x = L.current, holds = holdsIn(m.values, m.fps), start = getStart(clipId);
+    const x = L.current, holds = holdsIn(m.values, m.fps * slowOf(x)), start = getStart(clipId);
     // Only a long clip with stretches far apart can hold several arrows; a single shot needs no tracker.
-    const many = holds.length > 1 && holds.at(-1)[1] - holds[0][1] > 8 * m.fps;
+    const many = holds.length > 1 && holds.at(-1)[1] - holds[0][1] > 8 * m.fps * slowOf(x);
     const full = many ? await fullDraws(holds) : [];
     if (!full || L.current !== x) return;
     const unsplit = many && !full.length; // the tracker failed or recognised no draw: say so rather than call a guess found
     if (unsplit && x.arrows) { say(l.noArrows); return; }
     const model = timing(getReviews(), athleteId), n = m.values.length;
-    const shots = shotsFrom(m.values, m.fps, full);
+    const life = m.fps * slowOf(x); // frames in a second of real time: what "a still half second" is counted in
+    const shots = shotsFrom(m.values, life, full);
     if (shots.length) {
       for (const [i, s] of shots.entries()) {
-        adjust(s.sugg, s.conf, m.fps, n, i ? "stance" : start, model); // "Clip starts at" speaks of the first arrow
+        adjust(s.sugg, s.conf, life, n, i ? "stance" : start, model); // "Clip starts at" speaks of the first arrow
         for (const k in s.sugg) s.sugg[k] = Math.max(s.sugg[k], s.from);
       }
       const arrows = arrowsFrom(x.arrows || [x.phases], shots, m.fps);
       if (arrows.length > 1) { x.arrows = arrows; x.hints.suggested = true; showArrow(0); if (!x.camera_angle) readView(shots[0].sugg.release); say(fill(l.foundArrows, { n: arrows.length })); return; }
       x.phases = arrows[0]; delete x.arrows; delete x.arrow_i;
     }
-    const r = shots[0] || suggestPhases(m.values, m.fps, m.change, start);
+    const r = shots[0] || suggestPhases(m.values, life, m.change, start);
     if (!r) { say(l.noHold); if (!x.camera_angle) setAsk({ guess: null }); return; }
-    if (!shots.length && !r.held) adjust(r.sugg, r.conf, m.fps, n, start, model); // held: nothing before it to fill in
+    if (!shots.length && !r.held) adjust(r.sugg, r.conf, life, n, start, model); // held: nothing before it to fill in
     applySuggested(x.phases, r.sugg, r.conf, m.fps);
+    refine();
     if (x.arrows) x.arrows[x.arrow_i] = x.phases;
     x.release_s = x.phases[6].start_s; x.hints.suggested = true;
     if (x.release_s != null) vid.current.currentTime = x.release_s;
@@ -594,7 +606,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       .then((guess) => { if (L.current === L0) setAsk((q) => q && { guess }); });
   };
   const dropAsk = () => { viewRun.current?.stop(); viewRun.current = null; setAsk(null); };
-  const setView = (k) => { L.current.camera_angle = k; dropAsk(); edited(); if (k === "close") say(l.closeView); };
+  const setView = (k) => { L.current.camera_angle = k; refine(); dropAsk(); edited(); if (k === "close") say(l.closeView); };
 
   // ---- following points ----
   const followPoints = async () => {
@@ -621,12 +633,13 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     }
     resteer(); edited(); say(missed.length ? fill(l.notSeen, { n: missed.length }) : l.followed);
   };
-  const aiTrack = async () => {
+  const aiTrack = async (use = engine) => {
     const v = vid.current, L0 = L.current, n = Math.round(v.duration * fps.current);
     if (L0.camera_angle === "close") { say(l.closeView); return; }
-    try { localStorage.setItem("racm_ai_engine", engine); } catch { /* storage full */ }
+    setWeak(false);
+    try { localStorage.setItem("racm_ai_engine", use); } catch { /* storage full */ }
     v.pause(); setBusy("ai"); setMsg(l.aiStarting);
-    const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, engine, onReady: () => setMsg(l.aiRunning), onProgress: (d, t) => setMsg(fill(l.tracking, { d, t })) });
+    const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, engine: use, onReady: () => setMsg(l.aiRunning), onProgress: (d, t) => setMsg(fill(l.tracking, { d, t })) });
     stopRun.current = run.stop;
     try {
       const out = await run.done;
@@ -634,7 +647,12 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
         mergeTracked(L0.tracked, out);
         resteer();
         if (!L0.camera_angle) setAsk({ guess: L0.release_s == null ? null : guessView(L0.points, Math.round(L0.release_s * fps.current), v.videoWidth / v.videoHeight) });
-        edited(); say(l.aiDone);
+        // how much of the second round the release (or the whole clip) has the whole bow arm
+        const r = L0.release_s == null ? null : Math.round(L0.release_s * fps.current), a = r == null ? 0 : Math.max(0, r - Math.round(fps.current * slowOf(L0))), z = r == null ? n : Math.min(n, r + Math.round(fps.current * slowOf(L0) / 3));
+        let have = 0;
+        for (let k = a; k < z; k++) if (out.bow_elbow?.[k] && out.bow_wrist?.[k]) have++;
+        setWeak(use === "mediapipe" && have < 0.5 * (z - a));
+        refine(); edited(); say(l.aiDone);
       }
     } catch { say(location.protocol === "file:" ? l.aiOffline : l.aiFail); }
     stopRun.current = null; setBusy(null);
@@ -683,9 +701,9 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const choices = clip ? [...arrowChoices(sessions, athleteId, clip.recordedAt), ...arrowChoices(liveHere, athleteId, clip.recordedAt)] : [];
   const keyOf = (a) => `${a.session_id}/${a.end}/${a.arrow}`;
   const at = x ? Object.fromEntries(x.phases.filter((p) => p.start_s != null).map((p) => [p.key, p.start_s])) : null;
-  const seen = x && athleteId ? notice(getReviews(), athleteId, at, clipId) : null;
+  const seen = x && athleteId ? notice(getReviews(), athleteId, at, clipId, slowOf(x)) : null;
   const set = (k, v) => { x[k] = v; edited(); };
-  const moves = x && at?.release != null && vid.current?.videoWidth ? releaseMoves(x.points, at.release, fps.current, vid.current.videoWidth / vid.current.videoHeight, x.camera_angle) : null;
+  const moves = x && at?.release != null && vid.current?.videoWidth ? releaseMoves(x.points, at.release, fps.current, vid.current.videoWidth / vid.current.videoHeight, x.camera_angle, slowOf(x)) : null;
   const usual = moves && athleteId ? usualMoves(getReviews(), athleteId, clipId) : null;
   // Leaving this screen drops an edit still waiting for its save, so keep everything first.
   const openCompare = async () => { clearTimeout(saveTimer.current); await keep(); setPicking(true); };
@@ -696,7 +714,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       <ol className="lb-phases">
         {x.phases.map((p, i) => (
           <li key={p.key}><button className={i === selPhase ? "on" : ""} onClick={() => { setSelPhase(i); if (p.start_s != null) { vid.current.pause(); vid.current.currentTime = p.start_s; } }}>
-            <i style={{ background: PHASES[i].c }} /><span>{l.phases[p.key]}{i === selPhase && p.start_s == null ? ` · ${l.nextToMark}` : ""}</span>
+            <i style={{ background: PHASES[i].c }} /><span>{l.phases[p.key]}{i === selPhase && p.start_s == null ? ` · ${l.nextToMark}` : ""}{p.source === "auto" && <em>{p.confidence < 0.5 ? l.checkTag : l.guessTag}</em>}</span>
             <b>{p.start_s == null ? "—" : `${p.start_s.toFixed(2)} s`}</b>
           </button></li>
         ))}
@@ -783,7 +801,8 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
                 </label>
                 <button className={`lb-b ${path ? "y" : ""}`} aria-pressed={path} onClick={() => showPath(!path, selPt)} disabled={!ready}>{l.path}</button>
                 <button className="lb-b" onClick={followPoints} disabled={!ready}>{l.follow}</button>
-                <button className="lb-b" onClick={aiTrack} disabled={!ready}>{l.ai}</button>
+                <button className="lb-b" onClick={() => aiTrack()} disabled={!ready}>{l.ai}</button>
+                {weak && <><p className="lb-hint" role="status">{l.weakArm}</p><button className="lb-b y wide" onClick={() => { setEngine("rtm"); aiTrack("rtm"); }}>{l.trySharper}</button></>}
                 <p className="lb-hint">{l.gestures}</p>
               </>}
               {tray === "draw" && <>
@@ -803,6 +822,9 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
                 </label>
                 <label className="lb-pick"><span>{l.viewLabel}</span>
                   <select value={x?.camera_angle || ""} onChange={(e) => setView(e.target.value)}><option value="">{l.viewUnset}</option>{VIEWS.map((k) => <option key={k} value={k}>{l.views[k]}</option>)}</select>
+                </label>
+                <label className="lb-pick"><span>{l.slowLabel}</span>
+                  <select value={x ? slowOf(x) : 1} onChange={(e) => { const k = +e.target.value; x.capture_fps = k > 1 ? fps.current * k : null; edited(); }}>{[1, 2, 4, 8].map((k) => <option key={k} value={k}>{k === 1 ? l.slowOff : fill(l.slowBy, { n: k })}</option>)}</select>
                 </label>
                 <label className="lb-pick"><span>{l.startsAt}</span>
                   <select value={start} onChange={(e) => { setStartS(e.target.value); setStart(clipId, e.target.value); }}>{STARTS.map((k) => <option key={k} value={k}>{l.starts[k]}</option>)}</select>
