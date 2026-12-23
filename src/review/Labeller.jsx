@@ -93,7 +93,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const head = useRef(null), hud = useRef(null), zoomLbl = useRef(null), wristLbl = useRef(null), loupe = useRef(null);
   const L = useRef(null), fps = useRef(30), size = useRef({ w: 1, h: 1 }), Z = useRef({ k: 1, x: 0, y: 0 });
   const G = useRef(null), fingers = useRef(new Map()), pinch = useRef(null), fall = useRef(null), angleDraft = useRef(null);
-  const marks = useRef([]), stopRun = useRef(null), saveTimer = useRef(0), msgTimer = useRef(0), wheelTimer = useRef(0), S = useRef({});
+  const marks = useRef([]), stopRun = useRef(null), saveTimer = useRef(0), msgTimer = useRef(0), wheelTimer = useRef(0), S = useRef({}), viewRun = useRef(null);
   const [clip, setClip] = useState(null);
   const [url, setUrl] = useState(null);
   const [err, setErr] = useState("");
@@ -143,7 +143,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       if (!c) { setErr(l.missing); return; }
       u = URL.createObjectURL(c.blob); setClip(c); setUrl(u);
     }).catch(() => alive && setErr(l.missing));
-    return () => { alive = false; if (u) URL.revokeObjectURL(u); flush(); stopRun.current?.(); };
+    return () => { alive = false; if (u) URL.revokeObjectURL(u); flush(); stopRun.current?.(); viewRun.current?.stop(); };
   }, [clipId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onMeta = async () => {
@@ -570,11 +570,13 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     if (!(release > 0)) { setAsk({ guess: null }); return; }
     const ar = vid.current.videoWidth / vid.current.videoHeight; // read now: the clip may be left meanwhile
     const run = trackPose({ vid: vid.current, blob: clip.blob, fps: fps.current, from: Math.max(0, release - 12), frames: release, engine });
+    viewRun.current = run; // not a "busy" run, so it needs its own way to be stopped
     setAsk({ guess: null, reading: true });
     run.done.then((out) => guessView(out, release, ar), () => null).catch(() => null) // no tracker: just ask
       .then((guess) => { if (L.current === L0) setAsk((q) => q && { guess }); });
   };
-  const setView = (k) => { L.current.camera_angle = k; setAsk(null); edited(); };
+  const dropAsk = () => { viewRun.current?.stop(); viewRun.current = null; setAsk(null); };
+  const setView = (k) => { L.current.camera_angle = k; dropAsk(); edited(); };
 
   // ---- following points ----
   const followPoints = async () => {
@@ -794,7 +796,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
             </>}
           </div>
           <nav className="lb-dock" aria-label={l.tools}>
-            {DOCK.map(([k, icon]) => <button key={k} className={tray === k ? "on" : ""} aria-pressed={tray === k} onClick={() => { angleDraft.current = null; setAsk(null); setTray(k); paint(); }}>{icon}<span>{l.dock[k]}</span></button>)}
+            {DOCK.map(([k, icon]) => <button key={k} className={tray === k ? "on" : ""} aria-pressed={tray === k} onClick={() => { angleDraft.current = null; dropAsk(); setTray(k); paint(); }}>{icon}<span>{l.dock[k]}</span></button>)}
           </nav>
         </div>
         <aside className="lb-side" ref={sheet.ref} aria-label={l.notesBtn}>
