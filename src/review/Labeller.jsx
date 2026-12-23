@@ -3,15 +3,16 @@ import { download, saveOut } from "../download.js";
 import { closeSheet, useBackLayer } from "../Sheet.jsx";
 import { exportVideo } from "./export";
 import { fill } from "../fill.js";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getClip, updateClip, putClip } from "../clipStore";
 import { getAthletes, getSessions, getReviews, saveReview, getRange, uid } from "../storage";
 import { reviewFromLabels, mergeReview } from "../review";
 import { FAULTS, arrowChoices } from "../clips";
-import { PHASES, POINTS, BONES, blank, ptAt, pathOf, phaseAt, enforceOrder, applySuggested, mergeTracked, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape, followBody } from "./labels";
+import { PHASES, POINTS, BONES, blank, ptAt, pathOf, phaseAt, enforceOrder, applySuggested, mergeTracked, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape, followBody, holdsIn, fullDraw, shotsFrom, arrowsFrom } from "./labels";
 import { adjust, timing, getStart, setStart, STARTS, notice } from "./learn";
 import { MOVES, releaseMoves, usualMoves } from "./moves";
-import { blendCorrection } from "./markers";
+import { steer, trackedIn } from "./markers";
+import { useNotesSheet } from "./useNotesSheet";
 import { readMotion } from "./reading";
 import { trackPose } from "./pose";
 import { angleOf } from "./draw";
@@ -105,7 +106,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const [path, setPath] = useState(false); // draw where the chosen point travelled
   const trail = useRef(null); // that point's key; a ref, as playing redraws without React
   const [selPhase, setSelPhase] = useState(0);
-  const [sheet, setSheet] = useState(false);
+  const sheet = useNotesSheet();
   const [picking, setPicking] = useState(false); // the "Compare with…" sheet
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(null); // "analyse" | "track" | "ai" | "export", with { d, t } progress in msg
@@ -125,6 +126,14 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const gap = () => Math.max(2, Math.round(fps.current / 4)); // fill a hole between two marks only if it lasts a quarter second or less
   const say = (t) => { setMsg(t); clearTimeout(msgTimer.current); msgTimer.current = setTimeout(() => setMsg(""), 2600); };
 
+  // Leaving the screen or the app within that moment must not lose the edit.
+  const latest = useRef(null);
+  const flush = useCallback(() => { if (!saveTimer.current) return; clearTimeout(saveTimer.current); saveTimer.current = 0; latest.current(); }, []);
+  useEffect(() => {
+    addEventListener("pagehide", flush); document.addEventListener("visibilitychange", flush);
+    return () => { removeEventListener("pagehide", flush); document.removeEventListener("visibilitychange", flush); };
+  }, [flush]);
+
   // ---- the clip ----
   useEffect(() => {
     let alive = true, u = null;
@@ -133,7 +142,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       if (!c) { setErr(l.missing); return; }
       u = URL.createObjectURL(c.blob); setClip(c); setUrl(u);
     }).catch(() => alive && setErr(l.missing));
-    return () => { alive = false; if (u) URL.revokeObjectURL(u); clearTimeout(saveTimer.current); stopRun.current?.(); };
+    return () => { alive = false; if (u) URL.revokeObjectURL(u); flush(); stopRun.current?.(); };
   }, [clipId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onMeta = async () => {
@@ -149,6 +158,9 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       if (rv) { x.verdict = rv.verdict; x.faults = [...(rv.faults || [])]; x.notes = rv.notes || ""; if (rv.shot) x.shot = { ...rv.shot }; }
     }
     x.athlete = athlete?.name || x.athlete; x.date ||= isoDay(new Date(clip.recordedAt || Date.now()));
+    if (x.arrows) x.arrows[x.arrow_i] = x.phases; // saved as two copies; make them one again
+    x.tracked ||= trackedIn(x.points);
+    x.points = steer(x.points, x.tracked, fps.current);
     L.current = x;
     setSelPhase(Math.max(0, x.phases.findIndex((p) => p.start_s == null)));
     v.playbackRate = rate;
@@ -162,13 +174,14 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     x.labelled_at = new Date().toISOString(); x.clip = clipId; x.playback_fps = fps.current;
     try {
       await updateClip(clipId, { labels: JSON.parse(JSON.stringify(x)) });
-      const next = reviewFromLabels(x, { sessions: getSessions(), athletes: getAthletes(), selectedId: athleteId, clipStart: getStart(clipId), aspect: vid.current && vid.current.videoWidth / vid.current.videoHeight });
+      const next = reviewFromLabels(x, { sessions: getSessions(), athletes: getAthletes(), selectedId: athleteId, clipStart: getStart(clipId), aspect: size.current.w / size.current.h /* the stage keeps the video's shape, and outlives the video on leaving */ });
       saveReview(mergeReview(getReviews().find((r) => r.id === clipId), next));
     } catch { say(l.saveFail); }
   };
+  useEffect(() => { latest.current = keep; });
   const edited = () => {
     setVer((n) => n + 1); drawTimeline(); paint();
-    clearTimeout(saveTimer.current); saveTimer.current = setTimeout(keep, 700);
+    clearTimeout(saveTimer.current); saveTimer.current = setTimeout(() => { saveTimer.current = 0; keep(); }, 700);
   };
 
   // ---- layout, overlay, timeline ----
@@ -335,13 +348,17 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     else { g.orig = L.current.drawings[g.hit.i]; g.shape = g.orig; g.at = at; }
     paint();
   };
+  // What is on screen is always the tracker's path with the coach's marks laid over it.
+  const resteer = () => { const x = L.current; x.points = steer(x.points, x.tracked, fps.current); };
+  const correct = (k, f, at) => { (L.current.points[k] ||= {})[f] = [+at[0].toFixed(5), +at[1].toFixed(5), "m"]; resteer(); };
   const remove = (hit) => {
     const x = L.current, f = frameNow();
     if (hit.kind === "shape") { const shape = x.drawings[hit.i]; fall.current = { kind: "shape", shape, t0: performance.now() }; x.drawings = x.drawings.filter((_, i) => i !== hit.i); say(l.removed); }
     else {
       const m = x.points[hit.k], q = ptAt(x.points, hit.k, f, gap());
       if (!m?.[f]) { say(l.betweenMarks); return; }
-      delete m[f]; fall.current = { kind: "pt", k: hit.k, pos: q, c: POINTS.find((p) => p.k === hit.k).c, t0: performance.now() }; say(l.removedFrame);
+      if (m[f][2] !== "m") delete x.tracked[hit.k]?.[f]; // else steering would put it straight back
+      delete m[f]; resteer(); fall.current = { kind: "pt", k: hit.k, pos: q, c: POINTS.find((p) => p.k === hit.k).c, t0: performance.now() }; say(l.removedFrame);
     }
     navigator.vibrate?.(8); edited();
   };
@@ -352,7 +369,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     if (s.tray === "points") {
       const k = POINTS[s.selPt].k;
       vid.current.pause();
-      blendCorrection(x.points[k] ||= {}, f, +at[0].toFixed(5), +at[1].toFixed(5));
+      correct(k, f, at);
       const next = POINTS.findIndex((p, i) => i > s.selPt && !x.points[p.k]?.[f]);
       s.selPt = next >= 0 ? next : Math.min(POINTS.length - 1, s.selPt + 1); // a second tap before the screen redraws goes to the next point too
       setSelPt(s.selPt); edited();
@@ -422,7 +439,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     if (g.mode === "press") tap(g);
     else if (g.mode === "flick") { if (isSwipeDown({ dx, dy, ms })) remove(g.hit); }
     else if (g.mode === "lift") {
-      if (g.hit.kind === "pt") { blendCorrection(x.points[g.hit.k] ||= {}, frameNow(), +g.pos[0].toFixed(5), +g.pos[1].toFixed(5)); edited(); }
+      if (g.hit.kind === "pt") { correct(g.hit.k, frameNow(), g.pos); edited(); }
       else { x.drawings = x.drawings.map((d, i) => (i === g.hit.i ? g.shape : d)); edited(); }
     } else if (g.mode === "draw") {
       const sh = g.shape, [a, b] = [sh.p[0], sh.p[sh.p.length - 1]];
@@ -489,17 +506,56 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     L.current.motion = m; L.current.hints.motion_analysed = true; edited();
     return m;
   };
+  // Which still stretches are real holds, read off three frames near the end of each (the first after a jump in time is
+  // often misread). null: stopped.
+  const fullDraws = async (holds) => {
+    const step = Math.round(fps.current / 10), v = vid.current;
+    const ks = holds.flatMap((h) => [5, 4, 3].map((n) => h[1] - n * step));
+    const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, only: ks, frames: ks.at(-1) + 1, engine, onReady: () => setMsg(l.findingShots) });
+    let stopped = false;
+    stopRun.current = () => { stopped = true; run.stop(); };
+    setBusy("ai"); setMsg(l.findingShots);
+    const poses = await run.done.catch((e) => { import("../errors.js").then((m) => m.recordError(e, "shots")).catch(() => {}); return null; });
+    stopRun.current = null; setBusy(null); setMsg("");
+    if (stopped) return null;
+    return poses ? holds.filter((_, i) => poses.slice(3 * i, 3 * i + 3).some((p) => fullDraw(p, v.videoWidth / v.videoHeight))) : []; // no tracker: the movement alone decides, as before
+  };
+  const showArrow = (i) => {
+    const x = L.current;
+    x.arrow_i = i; x.phases = x.arrows[i]; x.release_s = x.phases[6].start_s;
+    marks.current = []; setSelPhase(Math.max(0, x.phases.findIndex((p) => p.start_s == null)));
+    if (x.release_s != null) { vid.current.pause(); vid.current.currentTime = x.release_s; }
+    edited();
+  };
   const findPhases = async () => {
     const m = L.current.motion?.change ? L.current.motion : await analyse(); // motion read before this kept no change
     if (!m) return;
-    const r = suggestPhases(m.values, m.fps, m.change, getStart(clipId));
+    const x = L.current, holds = holdsIn(m.values, m.fps), start = getStart(clipId);
+    // Only a long clip with stretches far apart can hold several arrows; a single shot needs no tracker.
+    const many = holds.length > 1 && holds.at(-1)[1] - holds[0][1] > 8 * m.fps;
+    const full = many ? await fullDraws(holds) : [];
+    if (!full || L.current !== x) return;
+    const unsplit = many && !full.length; // the tracker failed or recognised no draw: say so rather than call a guess found
+    if (unsplit && x.arrows) { say(l.noArrows); return; }
+    const model = timing(getReviews(), athleteId), n = m.values.length;
+    const shots = shotsFrom(m.values, m.fps, full);
+    if (shots.length) {
+      for (const [i, s] of shots.entries()) {
+        adjust(s.sugg, s.conf, m.fps, n, i ? "stance" : start, model); // "Clip starts at" speaks of the first arrow
+        for (const k in s.sugg) s.sugg[k] = Math.max(s.sugg[k], s.from);
+      }
+      const arrows = arrowsFrom(x.arrows || [x.phases], shots, m.fps);
+      if (arrows.length > 1) { x.arrows = arrows; x.hints.suggested = true; showArrow(0); say(fill(l.foundArrows, { n: arrows.length })); return; }
+      x.phases = arrows[0]; delete x.arrows; delete x.arrow_i;
+    }
+    const r = shots[0] || suggestPhases(m.values, m.fps, m.change, start);
     if (!r) { say(l.noHold); return; }
-    if (!r.held) adjust(r.sugg, r.conf, m.fps, m.values.length, getStart(clipId), timing(getReviews(), athleteId)); // held: nothing before it to fill in
-    const x = L.current;
+    if (!shots.length && !r.held) adjust(r.sugg, r.conf, m.fps, n, start, model); // held: nothing before it to fill in
     applySuggested(x.phases, r.sugg, r.conf, m.fps);
+    if (x.arrows) x.arrows[x.arrow_i] = x.phases;
     x.release_s = x.phases[6].start_s; x.hints.suggested = true;
     if (x.release_s != null) vid.current.currentTime = x.release_s;
-    edited(); say(r.held ? l.heldFound : l.found);
+    edited(); say(unsplit ? l.noArrows : r.held ? l.heldFound : l.found);
   };
 
   // ---- following points ----
@@ -508,17 +564,23 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     const keys = POINTS.map((p) => p.k).filter((k) => x.points[k]?.[f0]);
     if (!keys.length) { say(l.placeFirst); return; }
     const v = vid.current, L0 = L.current, n = Math.round(v.duration * fps.current), ctl = {};
-    const progress = (d) => setMsg(fill(l.tracking, { d: d - f0, t: n - f0 }));
+    const progress = (d) => setMsg(fill(l.tracking, { d: Math.max(0, d - f0), t: n - f0 }));
     v.pause(); setBusy("track"); setMsg(l.aiStarting);
-    const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, from: f0, engine, onReady: () => setMsg(l.aiRunning), onProgress: progress });
+    const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, from: Math.max(0, f0 - Math.round(fps.current)) /* a tracker starting cold misreads its first half second */, engine, onReady: () => setMsg(l.aiRunning), onProgress: progress });
     stopRun.current = () => { ctl.stopped = true; run.stop(); };
     const out = await run.done.catch((e) => { if (!ctl.stopped) import("../errors.js").then((m) => m.recordError(e, "follow")).catch(() => {}); return null; });
     stopRun.current = null; setBusy(null);
     if (L.current !== L0) return; // another clip was opened meanwhile
     // No AI, no guesses: matching the picture around a point instead wandered hundreds of pixels off
     if (!out) { if (!ctl.stopped) say(location.protocol === "file:" ? l.aiOffline : l.aiFail); return; }
-    const missed = followBody(x.points, out, keys, f0);
-    edited(); say(missed.length ? fill(l.notSeen, { n: missed.length }) : l.followed);
+    const { paths, missed } = followBody(x.points, out, keys, f0);
+    for (const [k, path] of Object.entries(paths)) {
+      const q = x.points[k][f0];
+      x.points[k][f0] = [q[0], q[1], "m"]; // what the coach followed from holds, like any point they placed
+      for (const f in x.points[k]) if (+f > f0 && x.points[k][f][2] !== "m") delete x.points[k][f];
+      x.tracked[k] = { ...Object.fromEntries(Object.entries(x.tracked[k] || {}).filter(([f]) => +f < f0)), ...path };
+    }
+    resteer(); edited(); say(missed.length ? fill(l.notSeen, { n: missed.length }) : l.followed);
   };
   const aiTrack = async () => {
     const v = vid.current, L0 = L.current, n = Math.round(v.duration * fps.current);
@@ -529,7 +591,8 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     try {
       const out = await run.done;
       if (L.current === L0) {
-        mergeTracked(L0.points, out);
+        mergeTracked(L0.tracked, out);
+        resteer();
         edited(); say(l.aiDone);
       }
     } catch { say(location.protocol === "file:" ? l.aiOffline : l.aiFail); }
@@ -626,12 +689,12 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   );
 
   return (
-    <div className={`lb ${sheet ? "sheet-open" : ""}`}>
+    <div className={`lb ${sheet.at === "closed" ? "" : `sheet-open sheet-${sheet.at}`}`}>
       <header className="lb-hd">
         <button className="lb-back" onClick={onBack}><Icon name="prev" size={20} />{l.back}</button>
         <span className="lb-title">{athlete?.name || ""}{shot ? ` · ${fill(l.endArrow, { end: shot.end, n: shot.arrow })}` : ""}</span>
         <button className="lb-link lb-cmp" onClick={openCompare} disabled={!ready}>{tr.cmp.open}</button>
-        <button className="lb-link" onClick={() => setSheet(!sheet)} aria-expanded={sheet}>{l.notesBtn}</button>
+        <button className="lb-link" onClick={sheet.open} aria-expanded={sheet.at !== "closed"}>{l.notesBtn}</button>
       </header>
       <div className="lb-body">
         <div className="lb-main">
@@ -664,6 +727,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
                 <span className="lb-seg">{[0.125, 0.25, 0.5, 1].map((r) => <button key={r} className={rate === r ? "on" : ""} aria-pressed={rate === r} onClick={() => setSpeed(r)}>{{ 0.125: "⅛×", 0.25: "¼×", 0.5: "½×", 1: "1×" }[r]}</button>)}</span>
               </>}
               {tray === "phases" && <>
+                {x?.arrows && <div className="lb-seg" role="group" aria-label={l.arrowsLabel}>{x.arrows.map((_, i) => <button key={i} className={i === x.arrow_i ? "on" : ""} aria-pressed={i === x.arrow_i} onClick={() => showArrow(i)}>{fill(l.arrowN, { n: i + 1 })}</button>)}</div>}
                 <button className="lb-b y wide" onClick={mark} disabled={!ready}>{fill(l.markNext, { phase: nextPhase })}</button>
                 <button className="lb-b" onClick={findPhases} disabled={!ready}>{l.findPhases}</button>
                 <button className="lb-b" onClick={undoMark} disabled={!marks.current.length}>{l.undo}</button>
@@ -708,8 +772,8 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
             {DOCK.map(([k, icon]) => <button key={k} className={tray === k ? "on" : ""} aria-pressed={tray === k} onClick={() => { angleDraft.current = null; setTray(k); paint(); }}>{icon}<span>{l.dock[k]}</span></button>)}
           </nav>
         </div>
-        <aside className="lb-side" aria-label={l.notesBtn}>
-          <div className="lb-grip" onClick={() => setSheet(false)} aria-hidden="true" />
+        <aside className="lb-side" ref={sheet.ref} aria-label={l.notesBtn}>
+          <button type="button" className="lb-grip" onClick={sheet.grow} aria-label={l.notesSize} aria-expanded={sheet.at === "full"} />
           {notes}
         </aside>
       </div>

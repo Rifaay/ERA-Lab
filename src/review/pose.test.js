@@ -40,12 +40,14 @@ test("frames become the Labeller's points, bow and draw sides right, unseen poin
   assert.equal(toPoints(frames, 30, false).bow_hip, undefined, "upper body only when asked");
 });
 
-test("unsure points are kept faded instead of dropped", () => {
+test("points the model isn't sure of are left out", () => {
   const frames = Array.from({ length: 12 }, () => rightHanded());
   frames[1][16] = { x: 0.9, y: 0.4, visibility: 0.3 };
   frames[2][16] = { x: 0.9, y: 0.4, visibility: 0.1 };
   const pts = toPoints(frames, 30);
-  assert.ok(Object.values(pts.bow_wrist).some((q) => q[2] === "i") || Object.values(pts.draw_wrist).some((q) => q[2] === "i"), "a faded point, not a hole");
+  const all = Object.values(pts).flatMap((m) => Object.values(m));
+  assert.ok(all.every((q) => q[2] === "t"));
+  assert.equal(Object.keys(pts.draw_wrist).length, 10, "both unsure frames are holes");
 });
 
 test("a left/right swap for one frame is put back, so two joints never jump onto each other", () => {
@@ -61,6 +63,8 @@ test("a left/right swap for one frame is put back, so two joints never jump onto
 test("a one-frame leap off the body becomes a hole; a real move stays", () => {
   const at = (x) => ({ x, y: 0.5 });
   assert.equal(despike([at(0.5), at(0.5), at(0.9), at(0.5), at(0.5)], 0.05)[2], null, "out and straight back: a wrong guess");
+  assert.deepEqual(despike([at(0.5), at(0.9), at(0.91), at(0.9), at(0.5)], 0.05, 6).map((q) => q?.x ?? null), [0.5, null, null, null, 0.5], "a few frames away and back");
+  assert.deepEqual(despike([at(0.5), at(0.9), at(0.91), at(0.92)], 0.05, 6).map((q) => q.x), [0.5, 0.9, 0.91, 0.92], "a release goes and stays");
   assert.deepEqual(despike([at(0.5), at(0.6), at(0.7), at(0.8)], 0.05).map((q) => q.x), [0.5, 0.6, 0.7, 0.8], "steady movement is kept");
 });
 

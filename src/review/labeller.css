@@ -39,6 +39,7 @@
 select.lb-b { color: #fff; }
 .lb-seg { display: inline-flex; background: #222; border-radius: 8px; padding: 3px; gap: 2px; }
 .lb-seg button { min-height: 38px; min-width: 40px; border: 0; border-radius: 6px; background: none; color: #aaa !important; font-weight: 600; cursor: pointer; }
+.lb-seg[aria-label] button { padding: 0 10px; white-space: nowrap; }
 .lb-seg button.on { background: #fff; color: #000 !important; }
 .lb-pick { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #aaa; }
 .lb-pick select { min-height: 44px; border-radius: 8px; background: #222; color: #fff; border: 0; padding: 0 10px; font: 600 14px Inter, sans-serif; }
@@ -74,14 +75,24 @@ select.lb-b { color: #fff; }
 .lb-kept { margin: 0; color: #606060; font-size: 13px; }
 .lb-grip { display: none; }
 
+
 .lb-snap { position: fixed; inset: 0; z-index: 61; background: rgba(0,0,0,.9); display: grid; place-items: center; align-content: center; gap: 12px; padding: 16px; }
 .lb-snap img, .lb-snap video { max-width: 100%; max-height: 70vh; border-radius: 8px; }
 .lb-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 
 @media (max-width: 999px) {
-  .lb-side { position: fixed; inset-inline: 0; bottom: 0; max-height: 78vh; border-radius: 16px 16px 0 0; z-index: 62; transform: translateY(105%); transition: transform var(--t-m, 340ms) var(--ease-out, ease-out); box-shadow: 0 -4px 24px rgba(0,0,0,.35); }
-  .lb.sheet-open .lb-side { transform: none; }
-  .lb-grip { display: block; width: 40px; height: 4px; border-radius: 2px; background: #e0e0e0; margin: 10px auto 0; cursor: pointer; }
+  /* the body is what the sheet is measured against: full covers it, half leaves the picture and the timeline above */
+  .lb-body { position: relative; }
+  .lb-side { position: absolute; inset-inline: 0; bottom: 0; height: 50%; border-radius: 16px 16px 0 0; z-index: 62; overscroll-behavior: contain; transform: translateY(105%); visibility: hidden;
+    transition: transform var(--t-m, 340ms) var(--ease-out, ease-out), height var(--t-m, 340ms) var(--ease-out, ease-out), visibility var(--t-m, 340ms); box-shadow: 0 -4px 24px rgba(0,0,0,.35); }
+  .lb.sheet-open .lb-side { transform: none; visibility: visible; }
+  .lb.sheet-full .lb-side { height: 100%; }
+  .lb.sheet-half .lb-main { height: 50%; }
+  .lb.sheet-half .lb-tray, .lb.sheet-half .lb-dock { display: none; }
+  .lb.sheet-half .lb-body { align-items: flex-start; }
+  .lb.sheet-half .lb-viewer { min-height: 0; }
+  .lb-grip { display: block; position: sticky; top: 0; z-index: 1; width: 100%; height: 44px; padding: 0; border: 0; background: #fff; cursor: grab; touch-action: none; }
+  .lb-grip::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: #bbb; margin: 0 auto; }
 }
 @media (min-width: 1000px) {
   .lb-side { width: 380px; flex: none; border-inline-start: 1px solid #222; }
