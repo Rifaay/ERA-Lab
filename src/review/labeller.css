@@ -104,13 +104,22 @@ select.lb-b { color: #fff; }
 .lb-arms summary::-webkit-details-marker { display: none; }
 .lb-arms summary::after { content: "+"; font-size: 22px; }
 .lb-arms[open] summary::after { content: "–"; }
+.lb-form h4 { margin: 10px 0 2px; font-size: 13px; color: #555; }
+.lb-form dl { margin: 0; }
+.lb-form dl > div { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 8px; border-bottom: 1px solid #e0e0e0; }
+.lb-form dl > div.off { background: #fff3c4; border-radius: 6px; }
+.lb-form dt { font-weight: 600; font-size: 14px; min-width: 0; }
+.lb-form dt small, .lb-form dd small { display: block; font-weight: 400; font-size: 12px; color: #555; }
+.lb-form dd { margin: 0; text-align: end; max-width: 48%; font: 700 20px/1.2 "Barlow Condensed", sans-serif; font-variant-numeric: tabular-nums; }
+.lb-form dd small { font-family: Inter, sans-serif; line-height: 1.4; }
+.lb-form dd small b { color: #7a5200; }
 .lb-field { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: #333; }
-.lb-field textarea, .lb-field select { font: 16px Inter, sans-serif; border: 1.5px solid #767676; border-radius: 4px; padding: 10px 12px; min-height: 48px; background: #fff; color: #000; }
+.lb-field textarea, .lb-field select, .lb-field input { font: 16px Inter, sans-serif; border: 1.5px solid #767676; border-radius: 4px; padding: 10px 12px; min-height: 48px; background: #fff; color: #000; }
 .lb-kept { margin: 0; color: #606060; font-size: 13px; }
 .lb-grip { display: none; }
 
 
-.lb-snap { position: fixed; inset: 0; z-index: 61; background: rgba(0,0,0,.9); display: grid; place-items: center; align-content: center; gap: 12px; padding: 16px; }
+.lb-snap { position: fixed; inset: 0; z-index: 63; /* over the notes, where the archer's sheet is made */ background: rgba(0,0,0,.9); display: grid; place-items: center; align-content: center; gap: 12px; padding: 16px; }
 .lb-snap img, .lb-snap video { max-width: 100%; max-height: 70vh; border-radius: 8px; }
 .lb-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 

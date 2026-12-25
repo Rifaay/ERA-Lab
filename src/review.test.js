@@ -1,7 +1,7 @@
 // Run with: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { archerOf, reviewFromLabels, mergeReview, reviewFacts } from "./review.js";
+import { archerOf, reviewFromLabels, mergeReview, catchUp, reviewFacts } from "./review.js";
 
 const athletes = [{ id: "a", name: "Test Archer A" }, { id: "b", name: "Test Archer B" }];
 const sessions = [{ athleteId: "b", range: { session_id: "S1" } }];
@@ -58,4 +58,31 @@ test("a review says which phases are still the app's guesses", () => {
 test("the average hold leaves guessed marks out", () => {
   const r = (holdS, guessed) => ({ athleteId: "a", faults: [], phasesMarked: 2, holdS, guessed });
   assert.equal(reviewFacts([r(2, []), r(9, ["anchor"])], "a").avgHold, 2);
+});
+
+test("what the coach clears in the analysis is cleared in the record too", () => {
+  const prev = { id: "c", athleteId: "a", verdict: "fault", faults: ["Short draw"], notes: "late", shot: { session_id: "S1" } };
+  const m = mergeReview(prev, { id: "c", athleteId: "b", verdict: null, faults: [], notes: "", shot: null });
+  assert.deepEqual([m.athleteId, m.verdict, m.faults, m.notes, m.shot], ["a", null, [], "", null]);
+});
+
+test("what another device added while the clip was open is taken in, not overwritten", () => {
+  const blank = { verdict: null, faults: [], notes: "", shot: null }, there = { verdict: "fault", faults: ["Short draw"], notes: "late", shot: null };
+  assert.deepEqual(catchUp({ ...blank }, there, blank), there);
+  const one = { ...blank, verdict: "fault", faults: ["Hook"] };
+  assert.deepEqual(catchUp({ ...one, faults: [] }, { ...one, faults: ["Hook", "Elbow"] }, one).faults, ["Elbow"], "removing one leaves the other device's");
+  assert.deepEqual(catchUp({ ...one, faults: ["Hook", "Head"] }, { ...one, faults: ["Elbow"] }, one).faults, ["Elbow", "Head"]);
+  assert.equal(catchUp({ ...blank, notes: "mine" }, there, blank).notes, "late\nmine");
+  const old = { ...blank, notes: "Drop shoulder" };
+  assert.equal(catchUp({ ...old, notes: "Drop shoulder more" }, { ...old, notes: "Drop shoulder\nGood tempo" }, old).notes, "Drop shoulder more\nGood tempo");
+  assert.equal(catchUp({ ...old, notes: "Drop shoulder\nLow elbow" }, { ...old, notes: "Drop shoulder, arm high" }, old).notes, "Drop shoulder, arm high\nLow elbow");
+  const record = { ...old, notes: "Drop shoulder\nGood tempo" }, merged = catchUp({ ...old, notes: "Drop shoulder more" }, record, old);
+  assert.deepEqual(catchUp(merged, record, record), merged, "taken in once, even when that save failed");
+  assert.deepEqual(catchUp({ ...blank }, there, there), blank, "cleared here stays cleared");
+});
+
+test("a clip of several arrows keeps the first one's times, whichever is on screen", () => {
+  const ph = (t) => [{ key: "anchor", start_s: t - 2, source: "coach" }, { key: "release", start_s: t, source: "coach" }], arrows = [ph(5), ph(20.5)];
+  const r = reviewFromLabels({ clip: "c", arrows, arrow_i: 1, phases: arrows[1], points: {} }, { sessions: [], athletes: [] });
+  assert.deepEqual(r.phases, { anchor: 3, release: 5 });
 });

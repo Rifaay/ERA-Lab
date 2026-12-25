@@ -3,7 +3,7 @@
 // "mediapipe", Google's Pose Landmarker heavy model (Apache-2.0, about 30 MB, fetched from Google once), and "rtm",
 // OpenMMLab's RTMPose-m (Apache-2.0, 54 MB, served with the app), sharper on elbows and wrists but without a hand point.
 // The points come back in the Labeller's own form, so placing, correcting and saving work as before.
-import { frames as readFrames } from "./frames.js";
+import { frames as readFrames, framesAt } from "./frames.js";
 
 const SURE = 0.5, UNSURE = 0.2; // only sure points are drawn; unsure ones still help tell left from right
 // (short holes are drawn in between their neighbours by the Labeller's ptAt, so they aren't filled here)
@@ -97,11 +97,10 @@ export function toPoints(frames, rate, full = true) {
     ...(full && { bow_hip: at(LEFT.hip, "bow"), draw_hip: at(LEFT.hip, "draw"), bow_knee: at(LEFT.knee, "bow"), draw_knee: at(LEFT.knee, "draw"),
       bow_ankle: at(LEFT.ankle, "bow"), draw_ankle: at(LEFT.ankle, "draw") }),
   };
-  const series = { head: frames.map((p) => { // the ear the camera sees best: the Labeller's head mark is the temple
-    if (!p) return null;
-    const e = EARS.map((i) => p[i]).sort((a, b) => (b.visibility ?? 1) - (a.visibility ?? 1))[0];
-    return (e.visibility ?? 1) >= UNSURE ? e : null;
-  }) };
+  // The ear the camera sees best over these frames is the Labeller's head mark, the temple. One ear throughout: picking
+  // the surer one on each frame hopped from ear to ear, which read as the head moving.
+  const seen = (i) => frames.reduce((t, p) => t + (p ? p[i].visibility ?? 1 : 0), 0), ear = seen(EARS[0]) >= seen(EARS[1]) ? EARS[0] : EARS[1];
+  const series = { head: frames.map((p) => (p && (p[ear].visibility ?? 1) >= UNSURE ? p[ear] : null)) };
   for (const [k, i] of Object.entries(map)) series[k] = frames.map((p) => (p ? p[i] : null));
   const out = {};
   for (const [k, raw] of Object.entries(series)) {
@@ -114,41 +113,59 @@ export function toPoints(frames, rate, full = true) {
   return out;
 }
 
-// Tracks the whole clip, or with `only` (rising frame numbers) reads just those and gives the model's own points back.
-// Returns { stop(), done: Promise<points> }. Two frames are in flight at once: the next one
-// is being read while the worker reads the body in this one.
-export function trackPose({ vid, blob, fps, frames, from = 0, only, full = true, engine = "mediapipe", onProgress, onReady }) {
+// Tracks the whole clip. With `only` (rising frame numbers) and `then` it looks at just those first; `then` is given
+// their poses and chooses the frames the same worker reads next (rising too), and the model's own points come back one per
+// frame of the clip, null where not read. onLoad reports the model's first download, onLook the looking, onProgress the reading.
+// Returns { stop(), done: Promise }. Two frames are in flight at once: the next one is being read while the worker
+// reads the body in this one.
+export function trackPose({ vid, blob, fps, frames, from = 0, only, then, full = true, engine = "mediapipe", onProgress, onLook, onLoad, onReady }) {
   const ctl = { stopped: false };
-  let worker = null;
+  let worker = null, halt, reading = false, patience;
+  const halted = new Promise((_, rej) => { halt = () => rej(new Error("stopped")); });
+  halted.catch(() => {});
+  const copy = document.createElement("video");
   const done = (async () => {
     // A hidden copy of the clip: the coach can play, step and scrub the one on screen while this reads frames.
-    const copy = document.createElement("video");
     copy.muted = true; copy.preload = "auto"; copy.src = vid.currentSrc || vid.src;
-    await new Promise((res, rej) => { copy.addEventListener("loadeddata", res, { once: true }); copy.addEventListener("error", () => rej(new Error("The clip could not be read for tracking")), { once: true }); });
+    await Promise.race([halted, new Promise((res, rej) => { copy.addEventListener("loadeddata", res, { once: true }); copy.addEventListener("error", () => rej(new Error("The clip could not be read for tracking")), { once: true }); })]);
     worker = new Worker(new URL("./pose.worker.js", import.meta.url), { type: "module" });
     const waiting = new Map(), seen = Array(frames).fill(null);
     let ready, failed;
     const started = new Promise((res, rej) => { ready = res; failed = rej; });
     worker.onmessage = ({ data: m }) => {
       if (m.type === "ready") ready();
+      else if (m.type === "loading") onLoad?.(m.share);
       else if (m.type === "error") { failed(new Error(m.message)); for (const w of waiting.values()) w.rej(new Error(m.message)); }
       else if (m.type === "pose") { seen[m.f] = m.pts && m.pts.map((p) => ({ x: p.x, y: p.y, visibility: p.s })); waiting.get(m.f)?.res(); waiting.delete(m.f); }
     };
     worker.postMessage({ type: "init", engine, fps, base: new URL("./", document.baseURI).href });
-    await started;
-    onReady?.();
-    const pending = [];
-    async function* picked() { for (const k of only) yield* readFrames(copy, fps, k, k + 1, ctl); } // sought: decoding everything between them would take longer
-    for await (const { f, bmp } of only ? picked() : readFrames(copy, fps, from, frames, ctl, blob)) {
-      const p = new Promise((res, rej) => waiting.set(f, { res, rej }));
-      p.catch(() => {}); // a failure is reported once, by the frame awaited first; the others mustn't surface as unhandled
-      pending.push(p);
-      worker.postMessage({ type: "frame", f, bmp }, [bmp]);
-      if (pending.length >= 2) await pending.shift();
-      if (f % 5 === 0) onProgress?.(f, frames);
+    started.catch(() => {});
+    await Promise.race([halted, started]); // a stalled download must not hold the coach
+    reading = true; onReady?.();
+    const read = async (source, progress) => {
+      const pending = [];
+      for await (const { f, bmp } of source) {
+        const p = new Promise((res, rej) => waiting.set(f, { res, rej }));
+        p.catch(() => {}); // a failure is reported once, by the frame awaited first; the others mustn't surface as unhandled
+        pending.push(p);
+        worker.postMessage({ type: "frame", f, bmp }, [bmp]);
+        if (pending.length >= 2) await Promise.race([halted, pending.shift()]);
+        progress?.(f);
+      }
+      await Promise.race([halted, Promise.all(pending)]);
+    };
+    if (!only) {
+      await read(readFrames(copy, fps, from, frames, ctl, blob), (f) => f % 5 === 0 && onProgress?.(f, frames));
+      return toPoints(seen, fps, full);
     }
-    await Promise.all(pending);
-    return only ? only.map((k) => seen[k]) : toPoints(seen, fps, full);
-  })().finally(() => worker?.terminate());
-  return { stop: () => { ctl.stopped = true; }, done };
+    await read(framesAt(copy, fps, only, ctl, blob), (f) => onLook?.(f, frames));
+    const looked = only.map((k) => seen[k]);
+    const list = ctl.stopped ? [] : then(looked);
+    seen.fill(null);
+    let n = 0;
+    await read(framesAt(copy, fps, list, ctl, blob), () => ++n % 5 === 0 && onProgress?.(n, list.length));
+    return seen;
+  })().finally(() => { clearTimeout(patience); worker?.terminate(); copy.removeAttribute("src"); copy.load(); });
+  // stopped while the frames are read, what was read so far comes back; before that, or when the model has gone silent, done rejects
+  return { stop: () => { ctl.stopped = true; if (reading) patience = setTimeout(halt, 3000); else halt(); }, done };
 }

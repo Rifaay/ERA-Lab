@@ -7,7 +7,8 @@ import { getClip } from "../clipStore";
 import { getAthletes, getReviews } from "../storage";
 import { FAULTS } from "../clips";
 import { getUi } from "../ui";
-import { sideOf, span, positions, timingRow, marksAt, overlayFit, isGuess } from "../compare.js";
+import { figure } from "../review/FormPanel";
+import { sideOf, span, positions, timingRow, marksAt, overlayFit, isGuess, formRows } from "../compare.js";
 
 const SPEEDS = [0.125, 0.25, 0.5, 1];
 const sign = (x) => (x > 0 ? "+" : "");
@@ -44,7 +45,7 @@ export default function Compare({ tr, lang, onBack }) {
   useEffect(() => () => { on.current = false; cancelAnimationFrame(loop.current); }, []);
 
   const vids = () => [va.current, vb.current];
-  const show = (x) => { if (range.current) range.current.value = x; if (read.current) read.current.textContent = fill(c.s, { n: `${sign(x)}${x.toFixed(2)}` }); };
+  const show = (x) => { if (range.current) range.current.value = x; if (read.current) read.current.textContent = fill(c.s, { n: `\u2066${sign(x)}${x.toFixed(2)}\u2069` }); };
   // Shared time x, kept inside what the clips reach, and each clip put where it belongs.
   const set = (x) => {
     const [lo, hi] = span(P[0], P[1]), t = Math.min(hi, Math.max(lo, x)), at = positions(t, P[0], P[1]);
@@ -113,13 +114,14 @@ export default function Compare({ tr, lang, onBack }) {
     return { who, where, tags, when: new Date(clip.recordedAt).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }) };
   };
   const secs = (x) => (x == null ? c.none : fill(c.s, { n: x.toFixed(2) }));
-  const diff = (x) => (x == null ? c.none : fill(c.s, { n: `${sign(x)}${x.toFixed(2)}` }));
+  const diff = (x) => (x == null ? c.none : fill(c.s, { n: `\u2066${sign(x)}${x.toFixed(2)}\u2069` }));
 
   const head = <header className="lb-hd"><button className="lb-back" onClick={onBack}><Icon name="prev" size={20} />{c.back}</button><span className="lb-title">{c.screen}</span></header>;
   if (typeof pair === "string") return <div className="lb">{head}<p className="lb-err" role="alert">{pair === "missing" ? c.missing : c.noMark}</p></div>;
   if (!pair) return <div className="lb">{head}<p className="lb-err" role="status">{c.loading}</p></div>;
 
   const [lo, hi] = span(P[0], P[1]), caps = pair.clips.map(caption), row = timingRow(pair.clips[0], pair.clips[1]);
+  const form = formRows(pair.clips[0], pair.clips[1], Object.fromEntries(getReviews().map((r) => [r.id, r])));
   return (
     <div className="lb cmp">
       {head}
@@ -156,9 +158,19 @@ export default function Compare({ tr, lang, onBack }) {
             <caption>{c.timing}</caption>
             <thead><tr><th scope="col" /><th scope="col">A</th><th scope="col">B</th><th scope="col">{c.diff}</th></tr></thead>
             <tbody>
-              {["hold", "draw"].map((k) => <tr key={k}><th scope="row">{c[k]}</th>{["a", "b"].map((s, i) => <td key={s}><bdi dir="ltr">{secs(row[s][k])}</bdi>{row[s][k] != null && isGuess(pair.clips[i], k === "hold" ? ["anchor", "release"] : ["draw", "anchor"]) && <small> {tr.lab.guessTag}</small>}</td>)}<td><bdi dir="ltr">{diff(row.diff[k])}</bdi></td></tr>)}
+              {["hold", "draw"].map((k) => <tr key={k}><th scope="row">{c[k]}</th>{["a", "b"].map((s, i) => <td key={s}><bdi dir="ltr">{secs(row[s][k])}</bdi>{row[s][k] != null && isGuess(pair.clips[i], k === "hold" ? ["anchor", "release"] : ["draw", "anchor"]) && <small> {tr.lab.guessTag}</small>}</td>)}<td><bdi>{diff(row.diff[k])}</bdi></td></tr>)}
             </tbody>
           </table>
+          {form.length > 0 && <>
+            <table className="cmp-timing">
+              <caption>{tr.form.reportTitle}</caption>
+              <thead><tr><th scope="col" /><th scope="col">A</th><th scope="col">B</th><th scope="col">{c.diff}</th></tr></thead>
+              <tbody>
+                {form.map((r) => <tr key={r.key} className={r.clear ? "clear" : ""}><th scope="row">{tr.form.names[r.key]}</th>{[r.a, r.b].map((v, i) => <td key={i}><bdi dir="ltr">{figure(r.key, v, tr.form)}</bdi></td>)}<td><bdi dir="ltr">{r.clear ? `${sign(r.diff)}${figure(r.key, r.diff, tr.form).replace("+", "")}` : "≈"}</bdi></td></tr>)}
+              </tbody>
+            </table>
+            <p className="cmp-note">{c.formNote} {tr.form.note}</p>
+          </>}
           {pair.clips[0].athleteId !== pair.clips[1].athleteId && <p className="cmp-note">{c.mixed}</p>}
           {new Set(pair.clips.map((k) => k.labels?.camera_angle).filter(Boolean)).size > 1 && <p className="cmp-note">{c.views}</p>}
         </div>

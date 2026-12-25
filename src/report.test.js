@@ -40,3 +40,13 @@ test("the report compares the period with the same length before, and picks the 
   assert.deepEqual(d.rubric.before.domains, rubricDomains(assessments[0]));
   assert.equal(d.goals[0].pct, 50);
 });
+
+test("form in the report: three arrows or more, one tracker, against the period before", () => {
+  const clip = (id, date, engine, holds) => ({ id, athleteId: "a1", date, engine, verdict: "good", faults: [], forms: holds.map((hold) => ({ at: 1, hold })) });
+  const reviews = [clip("1", "2026-09-10", "rtm", [4, 4, 4]), clip("2", "2026-10-10", "rtm", [2, 3]), clip("3", "2026-10-12", "rtm", [3.2]), clip("4", "2026-10-12", "mediapipe", [9])];
+  const form = (rs) => reportData({ from: "2026-10-01", to: "2026-10-31" }, { athlete, sessions: [], reviews: rs }).video?.form;
+  const [hold, ...rest] = form(reviews);
+  assert.equal(hold.key, "hold"); assert.equal(rest.length, 0);
+  assert.equal(hold.now.mid, 3); assert.equal(hold.now.n, 3); assert.equal(hold.before.mid, 4);
+  assert.equal(form([reviews[1]]).length, 0, "two arrows say nothing yet");
+});

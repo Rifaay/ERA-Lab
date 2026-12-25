@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { releaseMoves, usualMoves } from "./moves.js";
+import { releaseMoves } from "./moves.js";
 
 // A still archer whose bow hand drops 0.1 of the picture's height after the release at frame 30 (10 fps: 3 s).
 const points = () => {
@@ -25,12 +25,4 @@ test("no release, no arm or too few points give null instead of a number", () =>
   assert.equal(releaseMoves({ head: points().head }, 3, 10, 1), null);
   const p = points(); delete p.draw_elbow;
   assert.equal(releaseMoves(p, 3, 10, 1).elbow, null);
-});
-
-test("the usual value comes from this archer's other good shots, three or more", () => {
-  const r = (id, v, over) => ({ id, athleteId: "a", verdict: "good", moves: { steady: v, bowArm: null, elbow: v, head: v }, ...over });
-  const list = [r("1", 2), r("2", 4), r("3", 9), r("me", 90), r("4", 50, { verdict: "fault" }), r("5", 50, { athleteId: "b" })];
-  assert.equal(usualMoves(list, "a", "me").steady, 4);
-  assert.equal(usualMoves(list, "a", "me").bowArm, null);
-  assert.equal(usualMoves(list.slice(0, 2), "a", "me").steady, null);
 });

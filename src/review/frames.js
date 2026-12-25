@@ -31,6 +31,34 @@ export async function* frames(vid, fps, from, to, ctl = {}, blob) {
   if (last + 1 < to) yield* sought(vid, fps, last + 1, to, ctl);
 }
 
+// Just these frames (rising numbers), decoded in one pass: a seek to each would decode from the last key frame every time.
+export async function* framesAt(vid, fps, list, ctl = {}, blob) {
+  let k = 0;
+  if (blob && typeof VideoDecoder === "function") {
+    try { for await (const x of decodedAt(blob, fps, list, ctl)) { k++; if (x) yield x; } } catch { /* can't be decoded here: the rest is sought */ }
+  }
+  for (; k < list.length && !ctl.stopped; k++) yield* sought(vid, fps, list[k], list[k] + 1, ctl);
+}
+async function* decodedAt(blob, fps, list, ctl) {
+  const { Input, BlobSource, VideoSampleSink, ALL_FORMATS } = await import("mediabunny");
+  const input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
+  try {
+    const track = await input.getPrimaryVideoTrack();
+    if (!track || !(await track.canDecode())) throw new Error("This clip's video can't be decoded here");
+    let cv = null, cx = null, k = 0;
+    for await (const s of new VideoSampleSink(track).samplesAtTimestamps(list.map((f) => (f + 0.5) / fps))) {
+      const f = list[k++];
+      if (!s) { yield null; continue; }
+      try {
+        if (ctl.stopped) return;
+        if (!cv) { cv = new OffscreenCanvas(s.displayWidth, s.displayHeight); cx = cv.getContext("2d"); }
+        s.draw(cx, 0, 0, cv.width, cv.height);
+      } finally { s.close(); }
+      yield { f, bmp: cv.transferToImageBitmap() };
+    }
+  } finally { input.dispose(); }
+}
+
 // Frames straight from the file, numbered by their own time as the screen numbers them.
 async function* decoded(blob, fps, from, to, ctl) {
   const { Input, BlobSource, VideoSampleSink, ALL_FORMATS } = await import("mediabunny");

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { releaseOf, sideOf, span, positions, pickList, timingRow, overlayFit } from "./compare.js";
+import { releaseOf, sideOf, span, positions, pickList, timingRow, overlayFit, formRows } from "./compare.js";
 
 const clip = (id, over = {}, phases = { anchor: 2, release: 3.5 }, dur = 6) => ({
   id, athleteId: "a1", recordedAt: Number(id.slice(1)), durationS: dur,
@@ -61,4 +61,13 @@ test("the overlay puts one archer's head and bow shoulder on the other's", () =>
   assert.equal(Math.round(fit.s), 2);
   assert.deepEqual([Math.round(fit.s * 20 + fit.x), Math.round(fit.s * 50 + fit.y)], [50, 20]);
   assert.equal(overlayFit(null, b, [100, 100], 1, 1).lined, false);
+});
+
+test("form is compared only for one archer read by one tracker, on the arrow shown", () => {
+  const clip = (id, athleteId = "a") => ({ id, athleteId, labels: { phases: [{ key: "release", start_s: 4 }] } });
+  const rv = (engine, bow) => ({ engine, forms: [{ at: 1, bow: 100 }, { at: 4, bow, head: 1 }] });
+  const rows = formRows(clip("1"), clip("2"), { 1: rv("rtm", 170), 2: rv("rtm", 160) });
+  assert.deepEqual(rows.map((r) => [r.key, r.diff, r.clear]), [["bow", -10, true], ["head", 0, false]]);
+  assert.deepEqual(formRows(clip("1"), clip("2"), { 1: rv("rtm", 170), 2: rv("mediapipe", 160) }), []);
+  assert.deepEqual(formRows(clip("1"), clip("2", "b"), { 1: rv("rtm", 170), 2: rv("rtm", 160) }), []);
 });

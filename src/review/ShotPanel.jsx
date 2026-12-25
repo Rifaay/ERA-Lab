@@ -2,6 +2,7 @@ import { fromTracked } from "./labels.js";
 import { useEffect, useRef, useState } from "react";
 import { fill } from "../fill.js";
 import { timings, jointSeries } from "./series.js";
+import { grab } from "./shotSheet.js";
 
 const STRIP = [-0.2, -0.1, 0, 0.1, 0.3]; // real seconds either side of the release
 const W = 300, H = 72, PAD = 8;
@@ -12,24 +13,18 @@ function Filmstrip({ src, at, slow, l, onSeek, seen }) {
   useEffect(() => {
     if (!seen || at == null) return;
     let alive = true;
-    const v = document.createElement("video");
-    v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = src;
-    (async () => {
-      await new Promise((res, rej) => { v.addEventListener("loadeddata", res, { once: true }); v.addEventListener("error", rej, { once: true }); });
-      const c = document.createElement("canvas");
+    const c = document.createElement("canvas"), out = [];
+    // STRIP is in real seconds, the clip may be slowed down; times outside the clip are left out
+    const wanted = STRIP.map((d) => ({ d, t: at + d * slow })).filter((q) => q.t >= 0);
+    grab(src, wanted.map((q) => q.t), (v, t) => {
+      if (!alive) return false;
+      if (t > v.duration) return;
       c.height = 160; c.width = Math.round((160 * v.videoWidth) / v.videoHeight);
-      const out = [];
-      for (const d of STRIP) {
-        const t = at + d * slow;
-        if (!alive || t < 0 || t > v.duration) continue;
-        // a seek that never answers must not hang the rest
-        await new Promise((res) => { const done = () => { clearTimeout(wait); v.removeEventListener("seeked", done); res(); }; const wait = setTimeout(done, 1500); v.addEventListener("seeked", done); v.currentTime = t + 0.001; });
-        c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
-        out.push({ d, t, url: c.toDataURL("image/jpeg", 0.8) });
-        if (alive) setShots([...out]);
-      }
-    })().catch(() => {}); // a clip that can't be read again just has no strip
-    return () => { alive = false; v.removeAttribute("src"); v.load(); };
+      c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+      out.push({ d: wanted.find((q) => q.t === t).d, t, url: c.toDataURL("image/jpeg", 0.8) });
+      setShots([...out]);
+    }).catch(() => {}); // a clip that can't be read again just has no strip
+    return () => { alive = false; };
   }, [src, at, slow, seen]);
   const strip = useRef(null);
   // wide pictures don't all fit: open on the release
@@ -114,9 +109,10 @@ export default function ShotPanel({ phases, points, fps, slow, ar, view, src, vi
   // a time held back because only motion placed its marks: say what would earn it
   const held = release != null && (t.draw == null || t.hold == null) && ["draw", "anchor"].some((k) => at[k]?.source === "auto" && !fromTracked(at[k]));
   // from just before the draw to just after the release: the arms hanging at rest would squash the part that matters
+  const sideOn = !view || view === "side"; // an angle only reads true side on
   const rate = fps * slow, rel = at.release?.start_frame ?? null, drawn = at.draw?.start_frame ?? (rel == null ? null : rel - 2 * rate);
   const from = rel == null ? null : Math.max(0, Math.round(Math.min(drawn, rel - rate) - 0.3 * rate)), to = rel == null ? null : Math.round(rel + 0.4 * rate);
-  const series = from != null && to > from && view !== "close" && view !== "line" ? jointSeries(points, fps, ar, from, to) : null;
+  const series = from != null && to > from && sideOn ? jointSeries(points, fps, ar, from, to) : null;
   const charted = series && [series.bow, series.elbow].some((s) => s.filter((v) => v != null).length > 1);
   const marks = ["draw", "anchor", "release"].map((key) => ({ key, i: (at[key]?.start_frame ?? -1e9) - (from || 0) }));
   return (
@@ -128,7 +124,7 @@ export default function ShotPanel({ phases, points, fps, slow, ar, view, src, vi
       {held && (
         <>
           <p className="lb-hint" role="status">{tracking || l.timesNeed}</p>
-          {tracking == null && view !== "close" && view !== "line" && !Object.keys(points.draw_wrist || {}).length && <button className="lb-b y" onClick={onTrack}>{l.ai}</button>}
+          {tracking == null && sideOn && !Object.keys(points.draw_wrist || {}).length && <button className="lb-b y" onClick={onTrack}>{l.ai}</button>}
         </>
       )}
       <Filmstrip src={src} at={release} slow={slow} l={l} onSeek={onSeek} seen={seen} />
@@ -141,7 +137,7 @@ export default function ShotPanel({ phases, points, fps, slow, ar, view, src, vi
           <Chart title={l.elbowHeight} values={series.elbow} from={from} fps={fps} video={video} marks={marks} onSeek={onSeek} l={l} />
           <p className="lb-hint">{l.anglesNote}</p>
         </>
-      ) : view === "close" || view === "line" ? <p className="lb-hint">{l.anglesView}</p> : (
+      ) : !sideOn ? <p className="lb-hint">{l.anglesView}</p> : (
         <>
           <p className="lb-hint" role="status">{tracking || l.anglesNeed}</p>
           {tracking == null && <button className="lb-b y" onClick={onTrack}>{l.ai}</button>}

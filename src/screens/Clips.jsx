@@ -231,6 +231,8 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
         </ToggleGroup>
       )}
 
+      {athlete && <Button variant="outline" className="h-11 self-start px-4" onPress={() => onGo("form")}><Icon name="chart" size={18} />{tr.form.screen}</Button>}
+
       {atRisk.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4" role="status">
           <Icon name="download" size={20} />

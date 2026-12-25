@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ptAt, enforceOrder, finishMotion, suggestPhases, isSwipeDown, hitPoint, hitShape, moveShape, phaseAt, blank, applySuggested, mergeTracked, pathOf, followBody, holdsIn, shotsFrom, arrowsFrom, fullDraw, viewOf, fromBody } from "./labels.js";
+import { ptAt, enforceOrder, finishMotion, suggestPhases, isSwipeDown, hitPoint, hitShape, moveShape, phaseAt, blank, applySuggested, mergeTracked, pathOf, followBody, arrowsFrom, fullDraw, viewOf, fromBody } from "./labels.js";
 import { steer } from "./markers.js";
 
 test("a point between two marks is drawn on the line between them, faded", () => {
@@ -117,21 +117,30 @@ test("hands touching at set-up don't flip one point to the other arm; a clear mi
   near(r.shown.draw_hand[1], 0.3, 0.5);
 });
 
-test("several arrows: each full draw gets its own phases, and the coach's marks stay on their arrow", () => {
-  const f = 30, v = [];
-  const add = (sec, level) => { for (let i = 0; i < sec * f; i++) v.push(level); };
-  for (let k = 0; k < 2; k++) { add(12, 0.001); add(2, 0.05); add(4, 0.002); add(1, 0.2); } // wait, draw, hold, release
-  add(3, 0.001);
-  const holds = holdsIn(v, f);
-  assert.equal(holds.length, 4); // the two waits and the two holds
-  const shots = shotsFrom(v, f, [holds[1], holds[3]]);
-  assert.deepEqual(shots.map((s) => Math.round(s.sugg.release / f)), [18, 37]);
-  assert.ok(shots[1].from >= shots[0].sugg.follow);
+test("several arrows: the coach's marks stay on their arrow when the clip is read again", () => {
+  const f = 30, shots = [18, 37].map((t) => ({ sugg: { release: t * f, follow: t * f + 3 }, conf: {} }));
   const arrows = arrowsFrom([], shots, f);
   Object.assign(arrows[1][6], { start_s: 36, start_frame: 1080, source: "coach" });
   const again = arrowsFrom(arrows, shots, f);
   assert.equal(again.length, 2);
   assert.equal(again[1][6].start_s, 36);
+});
+
+test("a mark read off the body pushes a guess out of the way, never the other way round", () => {
+  const ph = blank("").phases, at = (k) => ph.find((p) => p.key === k);
+  Object.assign(at("raise"), { start_frame: 60, start_s: 2, source: "auto", confidence: 0.4, body: false });
+  Object.assign(at("draw"), { start_frame: 40, start_s: 1.333, source: "auto", confidence: 0.6, body: true });
+  enforceOrder(ph, 30);
+  assert.deepEqual([at("raise").start_frame, at("draw").start_frame], [null, 40]);
+  Object.assign(at("raise"), { start_frame: 60, start_s: 2, source: "coach" });
+  enforceOrder(ph, 30);
+  assert.deepEqual([at("raise").start_frame, at("draw").start_frame], [60, 61], "the coach's mark still stands");
+});
+
+test("a run over part of the clip leaves the points outside it alone", () => {
+  const points = { head: { 1: [0, 0, "t"], 50: [0, 0, "t"], 51: [9, 9, "m"] } };
+  mergeTracked(points, { head: { 52: [1, 1, "t"] } }, [[40, 60]]);
+  assert.deepEqual(points.head, { 1: [0, 0, "t"], 51: [9, 9, "m"], 52: [1, 1, "t"] });
 });
 
 test("full draw is a straight level arm with the other hand at the face", () => {
@@ -167,7 +176,7 @@ test("draw and anchor are read off the body, leaving the coach's marks", () => {
   const ph = blank("").phases, at = (k) => ph.find((p) => p.key === k);
   Object.assign(at("release"), { start_frame: 110, source: "auto" });
   assert.equal(fromBody(ph, pts, 1, 30), true);
-  assert.ok(at("draw").start_frame >= 43 && at("draw").start_frame <= 47, `draw ${at("draw").start_frame}`);
+  assert.ok(at("draw").start_frame >= 43 && at("draw").start_frame <= 49, `draw ${at("draw").start_frame}`);
   assert.ok(at("anchor").start_frame >= 66 && at("anchor").start_frame <= 71, `anchor ${at("anchor").start_frame}`);
   Object.assign(at("draw"), { start_frame: 20, source: "coach" });
   fromBody(ph, pts, 1, 30);

@@ -8,5 +8,5 @@ export default function Review({ selectedId, tr, lang, onBack, onGo }) {
   const [id, setId] = useState(() => getUi().labClip || "");
   const open = (clip) => { setUi({ labClip: clip }); setId(clip); };
   const compare = (a, b) => { setUi({ cmpA: a, cmpB: b }); onGo("compare"); };
-  return <Labeller key={id} clipId={id} tr={tr} lang={lang} selectedId={selectedId} onBack={onBack} onCompare={compare} onOpenClip={open} />;
+  return <Labeller key={id} clipId={id} tr={tr} lang={lang} selectedId={selectedId} onBack={onBack} onCompare={compare} onOpenClip={open} onForm={() => onGo("form")} />;
 }

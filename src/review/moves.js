@@ -37,12 +37,3 @@ export function releaseMoves(points, releaseS, fps, ar, view, slow = 1) {
   }
   return Object.values(out).some((v) => v != null) ? out : null;
 }
-
-// The archer's usual value of each movement on shots marked good (three or more), else null.
-export function usualMoves(reviews, athleteId, clipId) {
-  const good = reviews.filter((r) => r.athleteId === athleteId && r.id !== clipId && r.verdict === "good" && r.moves);
-  return Object.fromEntries(MOVES.map(({ key }) => {
-    const xs = good.map((r) => r.moves[key]).filter((v) => v != null);
-    return [key, xs.length >= 3 ? +median(xs).toFixed(1) : null];
-  }));
-}
