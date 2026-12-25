@@ -17,7 +17,9 @@ export function archerOf(labels, { sessions, athletes, selectedId }) {
 export const guessedIn = (phases) => (phases || []).filter((p) => p.source === "auto" && p.start_s != null).map((p) => p.key);
 
 export function reviewFromLabels(labels, ctx) {
-  const at = Object.fromEntries((labels.phases || []).map((p) => [p.key, p.start_s]));
+  // several arrows in one clip: the times are always the first one's, not those of whichever was on screen last
+  const phases = labels.arrows?.[0] || labels.phases;
+  const at = Object.fromEntries((phases || []).map((p) => [p.key, p.start_s]));
   const slow = slowOf(labels);
   const hold = at.release != null && at.anchor != null ? +((at.release - at.anchor) / slow).toFixed(3) : null;
   return {
@@ -28,20 +30,16 @@ export function reviewFromLabels(labels, ctx) {
     slow,
     holdS: hold, phasesMarked: Object.values(at).filter((t) => t != null).length,
     phases: Object.fromEntries(Object.entries(at).filter(([, t]) => t != null).map(([k, t]) => [k, +(+t).toFixed(3)])),
-    guessed: guessedIn(labels.phases),
+    guessed: guessedIn(phases),
     clipStart: ctx.clipStart || "stance",
     shot: labels.shot ? { session_id: labels.shot.session_id, end: labels.shot.end, arrow: labels.shot.arrow, score: labels.shot.score ?? null } : null,
     savedAt: labels.labelled_at || null,
   };
 }
 
-// Saving labels for a clip that already has a record (a phone clip, quick-tagged at the range) keeps what the labels
-// leave out: the phone's verdict, faults and note when the computer added none, its arrow link, its archer.
-export const mergeReview = (prev, next) => !prev ? next : {
-  ...prev, ...next,
-  athleteId: prev.free ? "" : prev.athleteId || next.athleteId, ...(prev.free && { athlete: "" }), shot: next.shot || prev.shot,
-  verdict: next.verdict ?? prev.verdict, faults: next.faults?.length ? next.faults : prev.faults, notes: next.notes || prev.notes,
-};
+// Saving labels for a clip that already has a record. The labels opened with that record's verdict, faults, note and
+// arrow, so what they say now stands, cleared ones too; only whose clip it is stays with the record.
+export const mergeReview = (prev, next) => !prev ? next : { ...prev, ...next, athleteId: prev.free ? "" : prev.athleteId || next.athleteId, ...(prev.free && { athlete: "" }) };
 
 const tagged = (r) => !!(r.verdict || r.faults?.length || r.phasesMarked);
 

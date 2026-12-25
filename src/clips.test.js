@@ -31,9 +31,9 @@ test("a clip links to the arrow just plotted, tags toggle, and saving the sessio
   assert.equal(refreshShots([r], live)[0].shot.score, "8");
 });
 
-test("labels saved on the computer keep the phone's tags they leave out; untagged clips count as waiting", () => {
+test("labels saved on the computer add to the phone's tags they opened with; untagged clips count as waiting", () => {
   const phone = { id: "c.mp4", athleteId: "a1", verdict: "fault", faults: ["Head moved"], notes: "late", shot: { session_id: "S1", end: 1, arrow: 2 }, phasesMarked: 0 };
-  const pc = { id: "c.mp4", athleteId: "", verdict: null, faults: [], notes: "", shot: null, phasesMarked: 6, holdS: 2.1 };
+  const pc = { ...phone, athleteId: "", phasesMarked: 6, holdS: 2.1 };
   const m = mergeReview(phone, pc);
   assert.deepEqual([m.athleteId, m.verdict, m.faults, m.notes, m.shot.arrow, m.phasesMarked], ["a1", "fault", ["Head moved"], "late", 2, 6]);
   const f = reviewFacts([m, { id: "d.mp4", athleteId: "a1", verdict: null, faults: [], phasesMarked: 0 }], "a1");

@@ -59,3 +59,15 @@ test("the average hold leaves guessed marks out", () => {
   const r = (holdS, guessed) => ({ athleteId: "a", faults: [], phasesMarked: 2, holdS, guessed });
   assert.equal(reviewFacts([r(2, []), r(9, ["anchor"])], "a").avgHold, 2);
 });
+
+test("what the coach clears in the analysis is cleared in the record too", () => {
+  const prev = { id: "c", athleteId: "a", verdict: "fault", faults: ["Short draw"], notes: "late", shot: { session_id: "S1" } };
+  const m = mergeReview(prev, { id: "c", athleteId: "b", verdict: null, faults: [], notes: "", shot: null });
+  assert.deepEqual([m.athleteId, m.verdict, m.faults, m.notes, m.shot], ["a", null, [], "", null]);
+});
+
+test("a clip of several arrows keeps the first one's times, whichever is on screen", () => {
+  const ph = (t) => [{ key: "anchor", start_s: t - 2, source: "coach" }, { key: "release", start_s: t, source: "coach" }], arrows = [ph(5), ph(20.5)];
+  const r = reviewFromLabels({ clip: "c", arrows, arrow_i: 1, phases: arrows[1], points: {} }, { sessions: [], athletes: [] });
+  assert.deepEqual(r.phases, { anchor: 3, release: 5 });
+});

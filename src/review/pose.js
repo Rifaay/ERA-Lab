@@ -97,11 +97,10 @@ export function toPoints(frames, rate, full = true) {
     ...(full && { bow_hip: at(LEFT.hip, "bow"), draw_hip: at(LEFT.hip, "draw"), bow_knee: at(LEFT.knee, "bow"), draw_knee: at(LEFT.knee, "draw"),
       bow_ankle: at(LEFT.ankle, "bow"), draw_ankle: at(LEFT.ankle, "draw") }),
   };
-  const series = { head: frames.map((p) => { // the ear the camera sees best: the Labeller's head mark is the temple
-    if (!p) return null;
-    const e = EARS.map((i) => p[i]).sort((a, b) => (b.visibility ?? 1) - (a.visibility ?? 1))[0];
-    return (e.visibility ?? 1) >= UNSURE ? e : null;
-  }) };
+  // The ear the camera sees best over these frames is the Labeller's head mark, the temple. One ear throughout: picking
+  // the surer one on each frame hopped from ear to ear, which read as the head moving.
+  const seen = (i) => frames.reduce((t, p) => t + (p ? p[i].visibility ?? 1 : 0), 0), ear = seen(EARS[0]) >= seen(EARS[1]) ? EARS[0] : EARS[1];
+  const series = { head: frames.map((p) => (p && (p[ear].visibility ?? 1) >= UNSURE ? p[ear] : null)) };
   for (const [k, i] of Object.entries(map)) series[k] = frames.map((p) => (p ? p[i] : null));
   const out = {};
   for (const [k, raw] of Object.entries(series)) {
@@ -115,9 +114,11 @@ export function toPoints(frames, rate, full = true) {
 }
 
 // Tracks the whole clip, or with `only` (rising frame numbers) reads just those and gives the model's own points back.
-// Returns { stop(), done: Promise<points> }. Two frames are in flight at once: the next one
-// is being read while the worker reads the body in this one.
-export function trackPose({ vid, blob, fps, frames, from = 0, only, full = true, engine = "mediapipe", onProgress, onReady }) {
+// With `then` as well, those first poses choose stretches [[from, to), ...] that are read in full by the same worker, and
+// the model's own points come back one per frame of the clip, null outside the stretches.
+// Returns { stop(), done: Promise }. Two frames are in flight at once: the next one is being read while the worker
+// reads the body in this one.
+export function trackPose({ vid, blob, fps, frames, from = 0, only, then, full = true, engine = "mediapipe", onProgress, onReady }) {
   const ctl = { stopped: false };
   let worker = null;
   const done = (async () => {
@@ -137,18 +138,31 @@ export function trackPose({ vid, blob, fps, frames, from = 0, only, full = true,
     worker.postMessage({ type: "init", engine, fps, base: new URL("./", document.baseURI).href });
     await started;
     onReady?.();
-    const pending = [];
+    const read = async (source, progress) => {
+      const pending = [];
+      for await (const { f, bmp } of source) {
+        const p = new Promise((res, rej) => waiting.set(f, { res, rej }));
+        p.catch(() => {}); // a failure is reported once, by the frame awaited first; the others mustn't surface as unhandled
+        pending.push(p);
+        worker.postMessage({ type: "frame", f, bmp }, [bmp]);
+        if (pending.length >= 2) await pending.shift();
+        if (f % 5 === 0) progress?.(f);
+      }
+      await Promise.all(pending);
+    };
     async function* picked() { for (const k of only) yield* readFrames(copy, fps, k, k + 1, ctl); } // sought: decoding everything between them would take longer
-    for await (const { f, bmp } of only ? picked() : readFrames(copy, fps, from, frames, ctl, blob)) {
-      const p = new Promise((res, rej) => waiting.set(f, { res, rej }));
-      p.catch(() => {}); // a failure is reported once, by the frame awaited first; the others mustn't surface as unhandled
-      pending.push(p);
-      worker.postMessage({ type: "frame", f, bmp }, [bmp]);
-      if (pending.length >= 2) await pending.shift();
-      if (f % 5 === 0) onProgress?.(f, frames);
+    await read(only ? picked() : readFrames(copy, fps, from, frames, ctl, blob), only ? null : (f) => onProgress?.(f, frames));
+    if (!only) return toPoints(seen, fps, full);
+    const looked = only.map((k) => seen[k]);
+    if (!then) return looked;
+    const parts = ctl.stopped ? [] : then(looked), total = parts.reduce((t, [a, b]) => t + b - a, 0);
+    seen.fill(null);
+    let before = 0;
+    for (const [a, b] of parts) {
+      await read(readFrames(copy, fps, a, b, ctl, blob), (f) => onProgress?.(before + f - a, total));
+      before += b - a;
     }
-    await Promise.all(pending);
-    return only ? only.map((k) => seen[k]) : toPoints(seen, fps, full);
+    return seen;
   })().finally(() => worker?.terminate());
   return { stop: () => { ctl.stopped = true; }, done };
 }

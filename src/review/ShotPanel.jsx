@@ -114,9 +114,10 @@ export default function ShotPanel({ phases, points, fps, slow, ar, view, src, vi
   // a time held back because only motion placed its marks: say what would earn it
   const held = release != null && (t.draw == null || t.hold == null) && ["draw", "anchor"].some((k) => at[k]?.source === "auto" && !fromTracked(at[k]));
   // from just before the draw to just after the release: the arms hanging at rest would squash the part that matters
+  const sideOn = !view || view === "side"; // an angle only reads true side on
   const rate = fps * slow, rel = at.release?.start_frame ?? null, drawn = at.draw?.start_frame ?? (rel == null ? null : rel - 2 * rate);
   const from = rel == null ? null : Math.max(0, Math.round(Math.min(drawn, rel - rate) - 0.3 * rate)), to = rel == null ? null : Math.round(rel + 0.4 * rate);
-  const series = from != null && to > from && view !== "close" && view !== "line" ? jointSeries(points, fps, ar, from, to) : null;
+  const series = from != null && to > from && sideOn ? jointSeries(points, fps, ar, from, to) : null;
   const charted = series && [series.bow, series.elbow].some((s) => s.filter((v) => v != null).length > 1);
   const marks = ["draw", "anchor", "release"].map((key) => ({ key, i: (at[key]?.start_frame ?? -1e9) - (from || 0) }));
   return (
@@ -128,7 +129,7 @@ export default function ShotPanel({ phases, points, fps, slow, ar, view, src, vi
       {held && (
         <>
           <p className="lb-hint" role="status">{tracking || l.timesNeed}</p>
-          {tracking == null && view !== "close" && view !== "line" && !Object.keys(points.draw_wrist || {}).length && <button className="lb-b y" onClick={onTrack}>{l.ai}</button>}
+          {tracking == null && sideOn && !Object.keys(points.draw_wrist || {}).length && <button className="lb-b y" onClick={onTrack}>{l.ai}</button>}
         </>
       )}
       <Filmstrip src={src} at={release} slow={slow} l={l} onSeek={onSeek} seen={seen} />
@@ -141,7 +142,7 @@ export default function ShotPanel({ phases, points, fps, slow, ar, view, src, vi
           <Chart title={l.elbowHeight} values={series.elbow} from={from} fps={fps} video={video} marks={marks} onSeek={onSeek} l={l} />
           <p className="lb-hint">{l.anglesNote}</p>
         </>
-      ) : view === "close" || view === "line" ? <p className="lb-hint">{l.anglesView}</p> : (
+      ) : !sideOn ? <p className="lb-hint">{l.anglesView}</p> : (
         <>
           <p className="lb-hint" role="status">{tracking || l.anglesNeed}</p>
           {tracking == null && <button className="lb-b y" onClick={onTrack}>{l.ai}</button>}

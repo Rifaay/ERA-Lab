@@ -50,7 +50,7 @@ export function pickList({ clips, reviews, current, archerId }) {
 // Head and bow shoulder at the release, as fractions of the picture; null without both.
 export function marksAt(clip) {
   const r = releaseOf(clip);
-  if (!r || clip.labels.camera_angle === "close") return null; // close-up points aren't trusted, or shown
+  if (!r || ["close", "other"].includes(clip.labels.camera_angle)) return null; // close-up points aren't trusted, or shown
   const f = Math.round(r.t * r.fps), gap = Math.max(2, Math.round(r.fps / 4));
   const h = ptAt(clip.labels.points, "head", f, gap), s = ptAt(clip.labels.points, "bow_shoulder", f, gap);
   return h && s ? [[h[0], h[1]], [s[0], s[1]]] : null;

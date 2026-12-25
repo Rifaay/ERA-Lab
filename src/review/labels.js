@@ -55,14 +55,17 @@ export const phaseAt = (phases, t) => {
   phases.forEach((p, i) => { if (p.start_s != null && p.start_s <= t + 1e-6 && (k < 0 || p.start_s >= phases[k].start_s)) k = i; });
   return k;
 };
-// Phases keep their order: each starts at least one frame after the one before it.
+// How far a phase's place can be believed: the coach's own over one read off the tracked body, over a guess.
+const trust = (p) => (p.source !== "auto" ? 2 : fromTracked(p) ? 1 : 0);
+// Phases keep their order: each starts at least one frame after the one before it. An earlier phase that is believed
+// less gives way, and goes back to unmarked; between equals the later one moves on.
 export const enforceOrder = (phases, fps) => {
-  let last = -1;
-  for (const p of phases) {
-    if (p.start_frame == null) continue;
+  phases.forEach((p, i) => {
+    if (p.start_frame == null) return;
+    for (const q of phases.slice(0, i)) if (q.start_frame >= p.start_frame && trust(q) < trust(p)) Object.assign(q, { start_s: null, start_frame: null, source: null, confidence: null, body: false });
+    const last = Math.max(-1, ...phases.slice(0, i).map((q) => q.start_frame ?? -1));
     if (p.start_frame <= last) { p.start_frame = last + 1; p.start_s = +(p.start_frame / fps).toFixed(4); }
-    last = p.start_frame;
-  }
+  });
   return phases;
 };
 
@@ -85,36 +88,44 @@ export const measured = (phases) => (phases || []).filter((p) => !(p.source === 
 // Draw and anchor read off the tracked body, side on: the draw starts where the two hands begin to come apart, the
 // anchor where the draw hand settles by the head. Motion alone only guesses these. Only the app's own marks move.
 // ar: picture width / height; rate: frames in a second of real time.
+const NEAR = 0.06; // of the distance between the hands at full draw
 export function fromBody(phases, points, ar, fps, rate = fps) {
   const get = (key) => phases.find((p) => p.key === key), rel = get("release")?.start_frame;
   if (rel == null) return false;
   const gap = Math.max(2, Math.round(fps / 4)); // the same hole the charts and movement numbers fill
-  const far = (a, b, f) => { const p = ptAt(points, a, f, gap), q = ptAt(points, b, f, gap); return p && q ? Math.hypot((p[0] - q[0]) * ar, p[1] - q[1]) : null; };
-  const sep = (f) => far("draw_wrist", "bow_wrist", f), face = (f) => far("draw_wrist", "head", f);
+  const pair = (a, b, f) => { const p = ptAt(points, a, f, gap), q = ptAt(points, b, f, gap); return p && q ? [(p[0] - q[0]) * ar, p[1] - q[1]] : null; };
+  const sep = (f) => { const d = pair("draw_wrist", "bow_wrist", f); return d && Math.hypot(d[0], d[1]); }, hand = (f) => pair("draw_wrist", "head", f);
+  // what a number usually is over the last half second of the hold
   const usual = (fn) => { const xs = []; for (let f = rel - Math.round(rate / 2); f < rel; f++) { const v = fn(f); if (v != null) xs.push(v); } return xs.length >= rate / 4 ? xs.sort((a, b) => a - b)[xs.length >> 1] : null; };
-  const full = usual(sep), near = usual(face);
-  if (!full || near == null) return false;
-  // back from f while it holds, one frame at a time; a lost point ends the stretch
-  const back = (f, holds) => { while (f > 0 && holds(f - 1)) f--; return f; };
-  // by the head and the hands all but fully apart: a hand only passing the head mid-draw is not the anchor
-  const anchor = back(rel, (f) => (face(f) ?? Infinity) <= near + 0.08 * full && sep(f) >= 0.9 * full);
+  const full = usual(sep), home = [0, 1].map((i) => usual((f) => hand(f)?.[i]));
+  if (!full || home[0] == null) return false;
+  // back from f while it holds, one frame at a time; a point lost for over 0.6 s ends the stretch (the hand crosses the face)
+  const back = (f, holds) => {
+    let last = f;
+    for (let k = f - 1, lost = 0; k >= 0 && lost <= 0.6 * rate; k--) { const ok = holds(k); if (ok == null) lost++; else if (ok) { last = k; lost = 0; } else break; }
+    return last;
+  };
+  // the hand where it stays by the head until the release, and the hands all but fully apart: on its way there it only passes
+  const anchor = back(rel, (f) => { const h = hand(f), d = sep(f); return h && d != null ? Math.hypot(h[0] - home[0], h[1] - home[1]) <= NEAR * full && d >= 0.9 * full : null; });
   if (anchor >= rel) return false;
   let low = Infinity;
   for (let f = Math.max(0, anchor - 4 * rate); f < anchor; f++) low = Math.min(low, sep(Math.round(f)) ?? Infinity);
   if (!(full - low > 0.3 * full)) return false; // the hands never came apart here: not a draw
-  const draw = back(anchor, (f) => sep(f) > low + 0.15 * (full - low));
+  const draw = back(anchor, (f) => { const d = sep(f); return d == null ? null : d > low + 0.25 * (full - low); });
   if (draw >= anchor) return false;
   const set = (p, f) => { if (p && (!p.source || p.source === "auto")) Object.assign(p, { start_frame: f, start_s: +(f / fps).toFixed(4), source: "auto", confidence: 0.6, body: true }); };
   set(get("draw"), draw); set(get("anchor"), anchor);
   const hold = get("hold");
-  if (hold?.source === "auto" && hold.start_frame <= get("anchor").start_frame) set(hold, anchor + Math.max(1, Math.min(Math.round(0.3 * rate), Math.round((rel - anchor) / 3))));
+  if (hold && (hold.start_frame == null || (hold.source === "auto" && hold.start_frame <= get("anchor").start_frame))) set(hold, anchor + Math.max(1, Math.min(Math.round(0.3 * rate), Math.round((rel - anchor) / 3))));
   enforceOrder(phases, fps);
   return true;
 }
 
 // A new tracking run replaces the last one's points entirely (mixing two runs flickers); the coach's own marks stay.
-export const mergeTracked = (points, out) => {
-  for (const k in points) for (const f in points[k]) if (points[k][f][2] !== "m") delete points[k][f];
+// parts: the stretches [[from, to), ...] this run read, when it was not the whole clip; points outside them stay too.
+export const mergeTracked = (points, out, parts) => {
+  const read = (f) => !parts || parts.some(([a, b]) => f >= a && f < b);
+  for (const k in points) for (const f in points[k]) if (points[k][f][2] !== "m" && read(+f)) delete points[k][f];
   for (const k in out) { const m = (points[k] ||= {}); for (const f in out[k]) if (m[f]?.[2] !== "m") m[f] = out[k][f]; }
   return points;
 };
@@ -147,7 +158,7 @@ export function finishMotion(raw, fps) {
 // profile), "line" (along the shooting line), "close" (upper body filling the picture), or null when unclear. The coach
 // confirms it. ar: picture width / height. The bow arm shrinks when seen end-on; the torso (or neck) stays.
 // shortcut: "line" has been tested on made-up points only, no such clip to hand; tune it with the first real one.
-export const VIEWS = ["side", "line", "close"];
+export const VIEWS = ["side", "line", "close", "other"]; // other: overhead or odd angles, never guessed; nothing is measured there
 export function viewOf(points, ar, from, to) {
   const arm = [], torso = [], neck = [], wide = [];
   const d = (a, b) => Math.hypot((a[0] - b[0]) * ar, a[1] - b[1]);
@@ -211,7 +222,11 @@ export function suggestPhases(values, f, change, start = "stance") {
   if (held != null) return { held: true, sugg: { ...(start === "anchor" && { anchor: 0 }), hold: 0, release: held, follow: Math.min(n - 1, held + Math.max(2, Math.round(0.08 * f))) }, conf: { ...(start === "anchor" && { anchor: 0.3 }), hold: 0.3, release: 0.7, follow: 0.5 } };
   const { v, quiet, runs } = quietRuns(values);
   const hold = runs.filter((r) => r[1] - r[0] >= 0.4 * f && r[1] < n - 2).sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0];
-  return hold ? around(v.length, quiet, f, hold) : null;
+  if (!hold) return null;
+  // The aim loosens a moment before the string goes: the release is where the movement climbs fastest just after the hold.
+  let up = hold[1];
+  for (let i = up; i < Math.min(n - 1, hold[1] + 0.4 * f); i++) if (values[i + 1] - values[i - 1] > values[up + 1] - values[up - 1]) up = i;
+  return around(v.length, quiet, f, [hold[0], up]);
 }
 
 // Movement smoothed over five frames, and the stretches where almost nothing moves.
@@ -222,7 +237,7 @@ function quietRuns(values) {
   const quiet = (i) => v[i] < thr;
   const runs = []; let s = -1;
   for (let i = 0; i <= n; i++) { if (i < n && quiet(i)) { if (s < 0) s = i; } else if (s >= 0) { runs.push([s, i - 1]); s = -1; } }
-  return { v, quiet, runs, thr };
+  return { v, quiet, runs };
 }
 
 // The phases round one hold, looking back no further than frame `from` (where this shot's part of the clip starts).
@@ -242,12 +257,6 @@ function around(n, quiet, f, hold, from = 0) {
 }
 
 // ---- several arrows in one clip ----
-// A hold ends in a burst. So does the wait between arrows, so each of these still has to be checked for a full draw.
-export function holdsIn(values, f) {
-  const { v, runs, thr } = quietRuns(values);
-  return runs.filter((r) => r[1] - r[0] >= f && r[1] < v.length - 2 && Math.max(...v.slice(r[1] + 1, r[1] + 1 + Math.round(f / 2))) > 3 * thr);
-}
-
 // The tracker's 33 points (MediaPipe numbering) at full draw: one arm straight and level, the other hand at the face.
 // Confidence is not asked: a silhouette against the sky reads near zero and still lands in the right place.
 export function fullDraw(p, ar) {
@@ -257,20 +266,6 @@ export function fullDraw(p, ar) {
     const S = p[11 + s], E = p[13 + s], W = p[15 + s], arm = d(S, E) + d(E, W);
     return arm > 0 && d(S, W) > 0.85 * arm && Math.abs(W.y - S.y) < 0.7 * arm && d(p[15 + o], p[0]) < 0.75 * arm;
   });
-}
-
-// One { sugg, conf } for each confirmed hold, in order, each kept to its own part of the clip. A second still stretch
-// within 8 s of a release is the same shot's follow-through, not another arrow.
-export function shotsFrom(values, f, holds) {
-  const { v, quiet } = quietRuns(values, f), out = [];
-  let from = 0, last = -Infinity;
-  for (const h of holds) {
-    if (h[0] - last < 8 * f) continue;
-    const s = around(v.length, quiet, f, h, from);
-    out.push({ ...s, from });
-    last = s.sugg.release; from = Math.min(v.length - 1, s.sugg.follow + f);
-  }
-  return out;
 }
 
 // Gives the new shots the earlier run's phases wherever the release is within 3 s, so the coach's marks stay on their

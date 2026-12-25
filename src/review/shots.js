@@ -1,0 +1,80 @@
+// Finds the arrows in a clip from the archer's body instead of from how much the picture changes, so a hand-held camera
+// that moves doesn't hide a shot. First a few frames a second are looked at for a full draw (drawnRuns), then every
+// frame around each full draw is read for the moment the string leaves (releaseIn).
+// Poses are the tracker's 33 points as fractions of the picture; f: frames per second; ar: picture width / height.
+import { fullDraw } from "./labels.js";
+import { unswap } from "./pose.js";
+
+const median = (xs) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
+const SHOULDER = 11, ELBOW = 13, WRIST = 15, NOSE = 0;
+
+// Which frames to look at first: about five a second.
+export const sampleFrames = (n, f) => { const step = Math.max(1, Math.round(f / 5)); return Array.from({ length: Math.ceil(n / step) }, (_, i) => i * step); };
+
+// Stretches of full draw, [first, last] frames. at: the frames looked at; poses: what was seen on each. One or two missed
+// looks don't end a stretch, and anything shorter than 0.8 s is a hand passing the face.
+export function drawnRuns(at, poses, f, ar) {
+  const runs = [];
+  let cur = null;
+  at.forEach((k, i) => {
+    if (!fullDraw(poses[i], ar)) return;
+    if (cur && k - cur[1] <= 0.7 * f) cur[1] = k; else runs.push((cur = [k, k]));
+  });
+  return runs.filter(([a, b]) => b - a >= 0.8 * f);
+}
+
+// The frames worth reading in full: each stretch with room for the raise before it and the follow-through after it.
+export const windowsOf = (runs, f, n) => {
+  const out = [];
+  for (const [a, b] of runs) {
+    const w = [Math.max(0, Math.round(a - 2 * f)), Math.min(n, Math.round(b + 1.5 * f))], last = out.at(-1);
+    if (last && w[0] <= last[1]) last[1] = w[1]; else out.push(w);
+  }
+  return out;
+};
+
+// Every arrow found in the clip: the frame the string left and where its own part of the clip starts.
+export const arrowsAt = (poses, runs, f, ar) => {
+  const out = [];
+  for (const r of runs) {
+    const rel = releaseIn(poses, r, f, ar);
+    if (rel != null && !(rel - out.at(-1)?.release < f)) out.push({ release: rel, from: out.length ? Math.round(out.at(-1).release + f) : 0 });
+  }
+  return out;
+};
+
+// The frame the string leaves in one stretch, or null when nothing was let go (a let-down, or the coach talking at full
+// draw). After a calm hold the drawing elbow and hand jump together; the camera's own movement cancels out, because each
+// is measured from the archer's shoulder and head. poses: one per frame of the clip, null where not read.
+export function releaseIn(poses, [from, to], f, ar) {
+  const a = Math.max(0, from), b = Math.min(poses.length - 1, Math.round(to + 0.6 * f));
+  const seen = unswap(poses.slice(a, b + 1)), any = seen.filter(Boolean);
+  if (any.length < 0.8 * f) return null;
+  const d = (p, i, j) => Math.hypot((p[i].x - p[j].x) * ar, p[i].y - p[j].y);
+  const s = any.reduce((t, p) => t + d(p, WRIST, NOSE) - d(p, WRIST + 1, NOSE), 0) > 0 ? 1 : 0; // the drawing side: its wrist stays by the face
+  const bow = 1 - s, arm = median(any.map((p) => d(p, SHOULDER + bow, ELBOW + bow) + d(p, ELBOW + bow, WRIST + bow)));
+  const apart = seen.map((p) => (p ? d(p, WRIST, WRIST + 1) : null)), full = median(apart.filter((x) => x != null));
+  // elbow from its shoulder, hand from the head: four numbers a frame, in arm lengths
+  const at = seen.map((p) => p && [(p[ELBOW + s].x - p[SHOULDER + s].x) * ar, p[ELBOW + s].y - p[SHOULDER + s].y, (p[WRIST + s].x - p[NOSE].x) * ar, p[WRIST + s].y - p[NOSE].y].map((x) => x / arm));
+  const gone = (x, y) => (x && y ? Math.hypot(x[0] - y[0], x[1] - y[1]) + Math.hypot(x[2] - y[2], x[3] - y[3]) : 0);
+  const w = Math.max(1, Math.round(0.07 * f)), jump = at.map((_, i) => gone(at[i - w], at[i + w]));
+  const calm = Math.round(0.5 * f), found = [];
+  for (let i = calm + w; i < jump.length; i++) {
+    if (jump[i] < JUMP || jump[i] < Math.max(...jump.slice(i + 1, i + 1 + w))) continue; // the top of a jump
+    const before = jump.slice(i - 2 * w - calm, i - 2 * w); // the hold just before it
+    if (before.length < calm / 2 || median(before) > 0.5 * JUMP || Math.max(...before) > 0.9 * jump[i]) continue;
+    const was = apart[i - 2 * w], now = apart[i + w];
+    if (!(was >= 0.8 * full)) continue; // the hands still coming apart: the start of the draw
+    if (!(now >= 0.98 * was)) continue; // the hand flies back when it lets go; coming down, the hands close in
+    // back to where the jump began, the first tenth of the way from the hold to the far side
+    const rest = [0, 1, 2, 3].map((k) => median(at.slice(i - 4 * w, i - 2 * w).filter(Boolean).map((v) => v[k])));
+    const way = gone(rest, at[i + w]);
+    let r = i + w;
+    while (r > i - 3 * w && gone(rest, at[r - 1]) > 0.1 * way) r--;
+    found.push([a + r, jump[i]]);
+  }
+  // a joint leaving the picture jumps a little: the first strong one
+  const top = Math.max(...found.map((x) => x[1]));
+  return found.find((x) => x[1] >= 0.7 * top)?.[0] ?? null;
+}
+const JUMP = 0.18; // of the bow arm's length in 0.14 s; the largest wobble at full draw on real clips was 0.10
