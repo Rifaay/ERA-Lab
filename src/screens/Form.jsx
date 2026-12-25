@@ -15,7 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Box, Field, Figure, Input, Select } from "../components/parts";
 
 const W = 320, H = 132, PAD = 14;
-const signed = (key, v, fm) => (v > 0 ? "+" : "") + figure(key, v, fm).replace("+", "");
+// The sign is kept on its number: an Arabic unit after it would pull it to the other end.
+const signed = (key, v, fm) => figure(key, v, fm).replace(/[+-]?[\d.]+/, (n) => `\u2066${v > 0 ? "+" : ""}${n.replace("+", "")}\u2069`);
 
 // Every arrow as a dot, left to right in the order shot, a line between days. The slider under it picks one.
 function Dots({ m, arrows, at, onPick, band, when, fm }) {
@@ -54,7 +55,7 @@ function Measure({ s, arrows, range, here, onRange, onOpen, when, fm }) {
         <span className="flex min-w-0 flex-col">
           <b>{fm.names[s.key]}</b>
           <small className="text-muted-foreground">{s.spread == null ? fill(fm.fewer, { need: ENOUGH }) : s.loose ? <>{fm.varies} <bdi dir="ltr">±{figure(s.key, s.spread, fm).replace("+", "")}</bdi></> : fm.steady}</small>
-          {s.moved != null && <small className="font-semibold">{fill(fm.moved, { d: "\u2066" + signed(s.key, s.moved, fm) + "\u2069" })}</small>}
+          {s.moved != null && <small className="font-semibold">{fill(fm.moved, { d: "\u2068" + signed(s.key, s.moved, fm) + "\u2069" })}</small>}
           {s.steadier != null && <small className={`font-semibold ${s.steadier > 0 ? "text-destructive" : "text-green-800"}`}>{s.steadier > 0 ? fm.looser : fm.tighter}</small>}
           {out > 0 && <small className="font-semibold text-destructive">{fill(fm.outOf, { n: out, of: pts.length })}</small>}
         </span>
