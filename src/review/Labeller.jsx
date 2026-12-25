@@ -6,7 +6,7 @@ import { fill } from "../fill.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getClip, updateClip, putClip, listClips } from "../clipStore";
 import { getAthletes, getSessions, getReviews, saveReview, getRange, getExercises, uid } from "../storage";
-import { reviewFromLabels, mergeReview, guessedIn } from "../review";
+import { reviewFromLabels, mergeReview, saidIn, guessedIn } from "../review";
 import { FAULTS, arrowChoices } from "../clips";
 import { PHASES, POINTS, BONES, blank, ptAt, pathOf, phaseAt, enforceOrder, applySuggested, mergeTracked, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape, followBody, arrowsFrom, viewOf, VIEWS, slowOf, fromBody } from "./labels";
 import { adjust, timing, getStart, setStart, STARTS, notice } from "./learn";
@@ -102,6 +102,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const L = useRef(null), fps = useRef(30), size = useRef({ w: 1, h: 1 }), Z = useRef({ k: 1, x: 0, y: 0 });
   const G = useRef(null), fingers = useRef(new Map()), pinch = useRef(null), fall = useRef(null), angleDraft = useRef(null);
   const marks = useRef([]), stopRun = useRef(null), saveTimer = useRef(0), msgTimer = useRef(0), wheelTimer = useRef(0), S = useRef({}), viewRun = useRef(null);
+  const opened = useRef(null); // what the coach had said when the labels were last read or saved
   const [clip, setClip] = useState(null);
   const [url, setUrl] = useState(null);
   const [err, setErr] = useState("");
@@ -183,6 +184,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       x.verdict = rv.verdict ?? null; x.faults = [...(rv.faults || [])]; x.notes = rv.notes || "";
       if (rv.shot) x.shot = { ...rv.shot }; else delete x.shot;
     }
+    opened.current = saidIn(x);
     x.aspect = v.videoWidth / v.videoHeight; x.athlete = athlete?.name || x.athlete; x.date ||= isoDay(new Date(clip.recordedAt || Date.now()));
     if (x.arrows) x.arrows[x.arrow_i] = x.phases; // saved as two copies; make them one again
     x.tracked ||= trackedIn(x.points);
@@ -202,7 +204,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     try {
       await updateClip(clipId, { labels: JSON.parse(JSON.stringify(x)) });
       const next = reviewFromLabels(x, { sessions: getSessions(), athletes: getAthletes(), selectedId: athleteId, clipStart: getStart(clipId), aspect: size.current.w / size.current.h /* the stage keeps the video's shape, and outlives the video on leaving */ });
-      saveReview(mergeReview(getReviews().find((r) => r.id === clipId), next));
+      saveReview(mergeReview(getReviews().find((r) => r.id === clipId), next, opened.current)); opened.current = saidIn(next);
     } catch { say(l.saveFail); }
   };
   useEffect(() => { latest.current = keep; });
@@ -678,7 +680,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     stopRun.current = null; setBusy(null);
     if (L.current !== L0) return; // another clip was opened meanwhile
     // No AI, no guesses: matching the picture around a point instead wandered hundreds of pixels off
-    if (!out) { if (!ctl.stopped) say(location.protocol === "file:" ? l.aiOffline : l.aiFail); return; }
+    if (!out || ctl.stopped) { if (!ctl.stopped) say(location.protocol === "file:" ? l.aiOffline : l.aiFail); return; }
     const { paths, missed } = followBody(x.points, out, keys, f0);
     for (const [k, path] of Object.entries(paths)) {
       const q = x.points[k][f0];
@@ -689,21 +691,21 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     resteer(); edited(); say(missed.length ? fill(l.notSeen, { n: missed.length }) : l.followed);
   };
   const aiTrack = async () => {
-    const v = vid.current, L0 = L.current, n = Math.round(v.duration * fps.current);
+    const v = vid.current, L0 = L.current, n = Math.round(v.duration * fps.current), ctl = {};
     if (L0.camera_angle === "close") { say(l.closeView); return; }
     try { localStorage.setItem("racm_ai_engine", engine); } catch { /* storage full */ }
     v.pause(); setBusy("ai"); setMsg(l.aiStarting);
     const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, engine, onLoad: loadingModel, onReady: () => setMsg(l.aiRunning), onProgress: (d, t) => setMsg(fill(l.tracking, { d, t })) });
-    stopRun.current = run.stop;
+    stopRun.current = () => { ctl.stopped = true; run.stop(); };
     try {
       const out = await run.done;
-      if (L.current === L0) {
+      if (L.current === L0 && !ctl.stopped) { // stopped part way: half a run must not replace the points already there
         mergeTracked(L0.tracked, out); L0.engine = engine;
         resteer();
         if (!L0.camera_angle) setAsk({ guess: L0.release_s == null ? null : guessView(L0.points, Math.round(L0.release_s * fps.current), v.videoWidth / v.videoHeight) });
         refine(); edited(); say(l.aiDone);
       }
-    } catch { say(location.protocol === "file:" ? l.aiOffline : l.aiFail); }
+    } catch { if (!ctl.stopped) say(location.protocol === "file:" ? l.aiOffline : l.aiFail); }
     stopRun.current = null; setBusy(null);
   };
 

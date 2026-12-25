@@ -17,6 +17,12 @@ export function archerOf(labels, { sessions, athletes, selectedId }) {
 // Phases that are still the app's own guess: saved and shown like any other, but never learned from.
 export const guessedIn = (phases) => (phases || []).filter((p) => p.source === "auto" && p.start_s != null).map((p) => p.key);
 
+// What the coach said about the clip, as the record keeps it.
+export const saidIn = (labels) => ({
+  verdict: labels.verdict || null, faults: [...(labels.faults || [])], notes: labels.notes || "",
+  shot: labels.shot ? { session_id: labels.shot.session_id, end: labels.shot.end, arrow: labels.shot.arrow, score: labels.shot.score ?? null } : null,
+});
+
 export function reviewFromLabels(labels, ctx) {
   // several arrows in one clip: the times are always the first one's, not those of whichever was on screen last
   const phases = labels.arrows?.[0] || labels.phases;
@@ -26,7 +32,7 @@ export function reviewFromLabels(labels, ctx) {
   return {
     id: labels.clip, athleteId: archerOf(labels, ctx), athlete: labels.athlete || "",
     date: labels.date || (labels.labelled_at || "").slice(0, 10), cameraAngle: labels.camera_angle || "",
-    verdict: labels.verdict || null, faults: [...(labels.faults || [])], notes: labels.notes || "",
+    ...saidIn(labels),
     moves: releaseMoves(labels.points, at.release, labels.playback_fps, ctx.aspect, labels.camera_angle, slow),
     // every arrow in the clip, measured (review/form.js), and the tracker its points came from
     forms: (labels.arrows || [phases || []]).map((ph) => formOf({ phases: ph, points: labels.points, fps: labels.playback_fps, ar: ctx.aspect, slow, view: labels.camera_angle })).filter(Boolean),
@@ -36,14 +42,14 @@ export function reviewFromLabels(labels, ctx) {
     phases: Object.fromEntries(Object.entries(at).filter(([, t]) => t != null).map(([k, t]) => [k, +(+t).toFixed(3)])),
     guessed: guessedIn(phases),
     clipStart: ctx.clipStart || "stance",
-    shot: labels.shot ? { session_id: labels.shot.session_id, end: labels.shot.end, arrow: labels.shot.arrow, score: labels.shot.score ?? null } : null,
     savedAt: labels.labelled_at || null,
   };
 }
 
 // Saving labels for a clip that already has a record. The labels opened with that record's verdict, faults, note and
 // arrow, so what they say now stands, cleared ones too; only whose clip it is stays with the record.
-export const mergeReview = (prev, next) => !prev ? next : { ...prev, ...next, athleteId: prev.free ? "" : prev.athleteId || next.athleteId, ...(prev.free && { athlete: "" }) };
+// opened: saidIn() the labels as last read or saved. What wasn't touched since follows the record, which another device may have changed.
+export const mergeReview = (prev, next, opened) => !prev ? next : { ...prev, ...next, ...(opened && Object.fromEntries(Object.keys(opened).filter((k) => JSON.stringify(next[k]) === JSON.stringify(opened[k])).map((k) => [k, prev[k]]))), athleteId: prev.free ? "" : prev.athleteId || next.athleteId, ...(prev.free && { athlete: "" }) };
 
 const tagged = (r) => !!(r.verdict || r.faults?.length || r.phasesMarked);
 

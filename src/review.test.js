@@ -66,6 +66,13 @@ test("what the coach clears in the analysis is cleared in the record too", () =>
   assert.deepEqual([m.athleteId, m.verdict, m.faults, m.notes, m.shot], ["a", null, [], "", null]);
 });
 
+test("a verdict that came from another device while the clip was open is not blanked by the next save", () => {
+  const opened = { verdict: null, faults: [], notes: "", shot: null };
+  const prev = { id: "c", athleteId: "a", verdict: "fault", faults: ["Short draw"], notes: "late", shot: null };
+  const m = mergeReview(prev, { id: "c", athleteId: "a", ...opened, notes: "typed here" }, opened);
+  assert.deepEqual([m.verdict, m.faults, m.notes], ["fault", ["Short draw"], "typed here"]);
+});
+
 test("a clip of several arrows keeps the first one's times, whichever is on screen", () => {
   const ph = (t) => [{ key: "anchor", start_s: t - 2, source: "coach" }, { key: "release", start_s: t, source: "coach" }], arrows = [ph(5), ph(20.5)];
   const r = reviewFromLabels({ clip: "c", arrows, arrow_i: 1, phases: arrows[1], points: {} }, { sessions: [], athletes: [] });
