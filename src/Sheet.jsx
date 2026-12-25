@@ -33,17 +33,23 @@ export const afterSheet = (then) => {
 // Back still closes it first, so the app is never left by accident.
 export default function Sheet({ label, closeLabel, lang, onClosed, dock, children }) {
   useBackLayer("sheet", onClosed);
-  const typing = useRef(false);
+  const typing = useRef(false), box = useRef(null);
+  useEffect(() => { // the keyboard and screen readers follow the panel in, and go back to where they were after it
+    if (dock) return;
+    const before = document.activeElement;
+    if (!box.current.contains(before)) box.current.focus();
+    return () => before?.focus?.({ preventScroll: true });
+  }, [dock]);
   useEffect(() => {
     if (!dock) return;
     document.body.dataset.dock = "1";
     return () => { delete document.body.dataset.dock; };
   }, [dock]);
-  return createPortal(<div className={`pz-sheet-wrap${dock ? " dock" : ""}`} role="dialog" aria-label={label} dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
+  return createPortal(<div className={`pz-sheet-wrap${dock ? " dock" : ""}`} role="dialog" aria-modal={!dock || undefined} aria-label={label} onKeyDown={(e) => { if (e.key === "Escape") closeSheet(); }} dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
     {/* With the keyboard up, a tap outside only puts the keyboard away; the next one closes. */}
     <button type="button" className="pz-scrim" aria-label={closeLabel}
       onPointerDown={() => { typing.current = Boolean(document.activeElement?.matches("input, textarea, select")); }}
       onClick={() => { if (!typing.current) return closeSheet(); typing.current = false; document.activeElement?.blur(); }} />
-    <div className="pz-sheet"><Grip onClose={closeSheet} />{children}</div>
+    <div className="pz-sheet" ref={box} tabIndex="-1"><Grip onClose={closeSheet} />{children}</div>
   </div>, document.body);
 }

@@ -3,8 +3,6 @@ import { PHONE } from "../ui.js";
 import { TYPES, WINDS } from "../range.js";
 import { fill } from "../fill.js";
 import { useState, useRef } from "react";
-import { createPortal } from "react-dom";
-import Grip from "../Grip";
 import EquipmentView from "../EquipmentView";
 import { MatchSetup, MatchBar, matchChoice } from "../MatchViews";
 import { newMatch, finishSet, shootOff, PER } from "../match";
@@ -30,7 +28,7 @@ import { PULSE } from "../readiness";
 import { TuningVerdict, TuningSetup, TuningRound, ShaftPicker } from "../TuningViews";
 import ChatSheet from "../ChatSheet";
 import useChat from "../useChat";
-import { useBackLayer, closeSheet } from "../Sheet";
+import Sheet, { useBackLayer, closeSheet } from "../Sheet";
 import { userId } from "../sync";
 import { Scale, Choice, FaceMark, Who, Pick } from "../RangePickers";
 import { Target } from "../TargetInput";
@@ -377,18 +375,14 @@ export default function Range({ tr, lang, selectedId }) {
           ))}
         </div>
       )}
-      {askWarm && createPortal(
-        <div className="rg-sheet-wrap" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} onClick={() => setAskWarm(false)}>
-          <div className="rg-sheet" role="dialog" aria-modal="true" aria-label={r.warmQ} onClick={(ev) => ev.stopPropagation()}>
-            <Grip onClose={() => setAskWarm(false)} />
-            <h3>{r.warmQ}</h3>
-            <div className="flex flex-col gap-3">
-              <Button autoFocus className="h-11" onPress={() => warm("face")}>{r.onFace}</Button>
-              <Button variant="outline" className="h-11" onPress={() => warm("bale")}>{r.onBale}</Button>
-              <Button variant="outline" className="h-11" onPress={() => setAskWarm(false)}>{r.cancel}</Button>
-            </div>
-          </div>
-        </div>, document.body)}
+      {askWarm && <Sheet label={r.warmQ} closeLabel={r.cancel} lang={lang} onClosed={() => setAskWarm(false)}>
+        <h3>{r.warmQ}</h3>
+        <div className="flex flex-col gap-3">
+          <Button autoFocus className="h-11" onPress={() => { closeSheet(); warm("face"); }}>{r.onFace}</Button>
+          <Button variant="outline" className="h-11" onPress={() => { closeSheet(); warm("bale"); }}>{r.onBale}</Button>
+          <Button variant="outline" className="h-11" onPress={closeSheet}>{r.cancel}</Button>
+        </div>
+      </Sheet>}
       <div className="rg-folds">
         {["pattern", "details", ...(archer || chat.on ? ["chat"] : []), "more"].map((k) => (
           <section key={k} className={`rg-fold ${folds[k] ? "on" : ""}`}>
