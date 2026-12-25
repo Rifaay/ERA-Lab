@@ -684,7 +684,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     stopRun.current = null; setBusy(null);
     if (L.current !== L0) return; // another clip was opened meanwhile
     // No AI, no guesses: matching the picture around a point instead wandered hundreds of pixels off
-    if (!out || ctl.stopped) { if (!ctl.stopped) say(location.protocol === "file:" ? l.aiOffline : l.aiFail); return; }
+    if (!out || ctl.stopped) { say(ctl.stopped ? l.stopped : location.protocol === "file:" ? l.aiOffline : l.aiFail); return; }
     const { paths, missed } = followBody(x.points, out, keys, f0);
     for (const [k, path] of Object.entries(paths)) {
       const q = x.points[k][f0];
@@ -710,6 +710,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
         refine(); edited(); say(l.aiDone);
       }
     } catch { if (!ctl.stopped) say(location.protocol === "file:" ? l.aiOffline : l.aiFail); }
+    if (ctl.stopped) say(l.stopped);
     stopRun.current = null; setBusy(null);
   };
 
