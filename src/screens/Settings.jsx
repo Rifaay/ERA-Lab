@@ -7,12 +7,12 @@ import { hasPin } from "../lock";
 import { configured, signedIn, forgetBase } from "../sync";
 import { getErrors, clearErrors, downloadErrors } from "../errors";
 import { openReport } from "../reportEvent";
+import { initials } from "../ui";
 import { getSettings, saveSettings, exportBackup, importBackup, storageUsageKB, clearAllData, mergeEdit } from "../storage";
 import { leaveDevice, logOut } from "../push";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Box, Badge, Field, Input, RowButton } from "../components/parts";
-import { initials } from "../ui";
 
 export default function Settings({ tr, onDataCleared, onGo }) {
   const s = tr.settings;
