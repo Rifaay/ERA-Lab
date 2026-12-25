@@ -73,6 +73,8 @@ test("what another device added while the clip was open is taken in, not overwri
   assert.deepEqual(catchUp({ ...one, faults: [] }, { ...one, faults: ["Hook", "Elbow"] }, one).faults, ["Elbow"], "removing one leaves the other device's");
   assert.deepEqual(catchUp({ ...one, faults: ["Hook", "Head"] }, { ...one, faults: ["Elbow"] }, one).faults, ["Elbow", "Head"]);
   assert.equal(catchUp({ ...blank, notes: "mine" }, there, blank).notes, "late\nmine");
+  const old = { ...blank, notes: "Drop shoulder" };
+  assert.equal(catchUp({ ...old, notes: "Drop shoulder more" }, { ...old, notes: "Drop shoulder\nGood tempo" }, old).notes, "Drop shoulder more\nGood tempo");
   assert.deepEqual(catchUp({ ...blank }, there, there), blank, "cleared here stays cleared");
 });
 

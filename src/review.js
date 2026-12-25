@@ -32,7 +32,10 @@ export function catchUp(labels, record, opened) {
   const there = saidIn(record), same = (x, y) => JSON.stringify(x) === JSON.stringify(y), out = {};
   for (const k in now) out[k] = same(now[k], opened[k]) ? there[k] : now[k];
   out.faults = [...there.faults.filter((f) => now.faults.includes(f) || !opened.faults.includes(f)), ...now.faults.filter((f) => !opened.faults.includes(f) && !there.faults.includes(f))];
-  if (now.notes && there.notes && !same(now.notes, opened.notes) && !same(there.notes, opened.notes) && !same(now.notes, there.notes)) out.notes = `${there.notes}\n${now.notes}`;
+  if (now.notes && there.notes && !same(now.notes, opened.notes) && !same(there.notes, opened.notes) && !same(now.notes, there.notes)) {
+    const was = opened.notes; // one side wrote round the old note: the other side's version of it goes in its place
+    out.notes = was && there.notes.includes(was) ? there.notes.replace(was, () => now.notes) : was && now.notes.includes(was) ? now.notes.replace(was, () => there.notes) : `${there.notes}\n${now.notes}`;
+  }
   return out;
 }
 
