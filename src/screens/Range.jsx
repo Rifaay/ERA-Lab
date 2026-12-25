@@ -298,11 +298,12 @@ export default function Range({ tr, lang, selectedId }) {
     );
   }
 
-  // The strip, the whole face, Miss and Undo fit a phone screen without scrolling; on a computer the face has its own column.
+  // rg-page: the strip, the whole face, Miss, Undo and Record fill one phone screen; on a computer the face has its own column.
   return (
     <div className={`screen rg-plot ${live.tuning ? "tuning" : ""}`} key={step}>
       <h2 className="sr-only">{r.title}</h2>
       <div className="rg-board">
+        <div className="rg-page">
         <div className="rg-top">
           {live.match && <MatchBar tr={tr} s={live} onSave={() => setStep("review")}
             onFinish={(theirs) => { setView(change((s) => { finishSet(s, theirs); return s.ends.length - 1; })); setPick(null); }}
@@ -332,8 +333,7 @@ export default function Range({ tr, lang, selectedId }) {
               <Button variant="outline" className="h-11 self-start px-4" onPress={() => setPlaceOpen(false)}>{r.close}</Button>
             </div>
           )}
-          {/* "how": only the press-and-slide instruction, which a short phone drops once the first arrow is in */}
-          <p hidden={bale} className={`rg-hint ${pick == null && e.arrows.length < per && live.ends.some((x) => x.arrows.length) ? "how" : ""}`} role="status">
+          <p hidden={bale} className="rg-hint" role="status">
             {pick != null ? fill(r.hintPicked, { n: e.arrows[pick].arrow })
               : live.match && (view < live.match.done || live.match.result) ? tr.match.locked
               : e.so ? tr.match.soHint
@@ -352,6 +352,12 @@ export default function Range({ tr, lang, selectedId }) {
             </div>
           ) : <Target face={face} label={r.faces[face] || face} zoomOut={r.zoomOut} arrows={e.arrows} pick={pick} shaftMm={live.equipment?.shaft_mm || 0} innerTen={innerTenFor(live, face)} onHit={hit} />}
         </div>
+        <div className="rg-thumb" hidden={bale}>
+          <Button variant="outline" className="h-12 flex-1 text-base" onPress={undo}>{r.undoShort}</Button>
+          <Button variant="outline" className="h-12 flex-1 text-base" onPress={() => hit({ score: "M" })}>{r.miss}</Button>
+          {!live.tuning && <Button className="h-12 flex-[1.4] gap-2 text-base" onPress={() => setFilming(true)}><i className="size-3 rounded-full bg-red-500" aria-hidden="true" />{live.pendingClip ? r.recordAgain : r.record}</Button>}
+        </div>
+        </div>
         <div className="rg-side">
           {live.pendingClip && (
             <p className="rg-pending" role="status">{r.clipWaitingLong}
@@ -360,11 +366,6 @@ export default function Range({ tr, lang, selectedId }) {
           {tagId && <QuickTag key={tagId} id={tagId} tr={tr} onClose={() => setTagId(null)} />}
           {live.tuning && <TuningRound key={e.end} tr={tr} s={live} view={view} onChanges={(list) => change((s) => { s.ends[view].changes = list; })} onNext={nextEnd} />}
         </div>
-      </div>
-      <div className="rg-thumb" hidden={bale}>
-        <Button variant="outline" className="h-12 flex-1 text-base" onPress={undo}>{r.undoShort}</Button>
-        <Button variant="outline" className="h-12 flex-1 text-base" onPress={() => hit({ score: "M" })}>{r.miss}</Button>
-        {!live.tuning && <Button className="h-12 flex-[1.4] gap-2 text-base" onPress={() => setFilming(true)}><i className="size-3 rounded-full bg-red-500" aria-hidden="true" />{live.pendingClip ? r.recordAgain : r.record}</Button>}
       </div>
       {!bale && !live.tuning && live.equipment?.arrow_count > 0 && nockArrow >= 0 && e.arrows[nockArrow] && (
         <div className="rg-nocks" role="radiogroup" aria-label={r.nock}>
