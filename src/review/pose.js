@@ -114,8 +114,8 @@ export function toPoints(frames, rate, full = true) {
 }
 
 // Tracks the whole clip. With `only` (rising frame numbers) and `then` it looks at just those first; `then` is given
-// their poses and chooses stretches [[from, to), ...] that the same worker reads in full, and the model's own points come
-// back one per frame of the clip, null outside the stretches. onLoad reports the model's first download, onLook the looking, onProgress the reading.
+// their poses and chooses the frames the same worker reads next (rising too), and the model's own points come back one per
+// frame of the clip, null where not read. onLoad reports the model's first download, onLook the looking, onProgress the reading.
 // Returns { stop(), done: Promise }. Two frames are in flight at once: the next one is being read while the worker
 // reads the body in this one.
 export function trackPose({ vid, blob, fps, frames, from = 0, only, then, full = true, engine = "mediapipe", onProgress, onLook, onLoad, onReady }) {
@@ -157,13 +157,10 @@ export function trackPose({ vid, blob, fps, frames, from = 0, only, then, full =
     }
     await read(framesAt(copy, fps, only, ctl, blob), (f) => onLook?.(f, frames));
     const looked = only.map((k) => seen[k]);
-    const parts = ctl.stopped ? [] : then(looked), total = parts.reduce((t, [a, b]) => t + b - a, 0);
+    const list = ctl.stopped ? [] : then(looked);
     seen.fill(null);
-    let before = 0;
-    for (const [a, b] of parts) {
-      await read(readFrames(copy, fps, a, b, ctl, blob), (f) => f % 5 === 0 && onProgress?.(before + f - a, total));
-      before += b - a;
-    }
+    let n = 0;
+    await read(framesAt(copy, fps, list, ctl, blob), () => ++n % 5 === 0 && onProgress?.(n, list.length));
     return seen;
   })().finally(() => worker?.terminate());
   return { stop: () => { ctl.stopped = true; }, done };

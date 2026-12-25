@@ -18,15 +18,16 @@ export async function grab(src, times, draw) {
   } finally { v.removeAttribute("src"); v.load(); }
 }
 
-// The part of the picture round these points (0 to 1), 3 wide by 4 high, inside the picture. ar: its width / height.
+// The part of the picture round these points (0 to 1), inside the picture, and its shape (width / height, 3:4 to 4:3: as
+// wide as the archer and the bow arm need). ar: the picture's own width / height.
 export function cropRound(points, ar) {
-  const h0 = Math.min(1, 4 / 3 * ar); // the tallest 3:4 box that fits, in picture heights
-  if (!points.length) return { x: Math.max(0, 0.5 - (h0 * 0.75) / ar / 2), y: (1 - h0) / 2, w: (h0 * 0.75) / ar, h: h0 };
   const xs = points.map((p) => p[0] * ar), ys = points.map((p) => p[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const h = Math.min(h0, Math.max((x1 - x0) * 1.35 / 0.75, (y1 - y0) * 1.5)), w = h * 0.75;
-  const keep = (v, size, all) => Math.max(0, Math.min(all - size, v));
-  return { x: keep((x0 + x1) / 2 - w / 2, w, ar) / ar, y: keep((y0 + y1) / 2 - h / 2, h, 1), w: w / ar, h };
+  const need = points.length ? ((x1 - x0) * 1.35) / Math.min(1, (y1 - y0) * 1.7) : ar;
+  const shape = Math.max(0.75, Math.min(4 / 3, need)), all = Math.min(1, ar / shape); // the tallest box of that shape that fits, in picture heights
+  const h = points.length ? Math.min(all, Math.max(((x1 - x0) * 1.35) / shape, (y1 - y0) * 1.7)) : all, w = h * shape;
+  const keep = (mid, size, room) => Math.max(0, Math.min(room - size, mid - size / 2));
+  return { x: (points.length ? keep((x0 + x1) / 2, w, ar) : (ar - w) / 2) / ar, y: points.length ? keep((y0 + y1) / 2, h, 1) : (1 - h) / 2, w: w / ar, h, shape };
 }
 
 const wrap = (g, text, width) => String(text).split("\n").flatMap((par) => {
@@ -38,16 +39,20 @@ const wrap = (g, text, width) => String(text).split("\n").flatMap((par) => {
   return lines;
 });
 
-// frames: [{ canvas, label }]; rows: [{ name, value, tag, off }]; parts: [{ title, text }]. Resolves to a JPEG blob.
+// frames: [{ canvas, label }], all one shape: side by side when tall, the first one large over the others when wide. rows: [{ name, value, tag, off }]; parts: [{ title, text }]. Resolves to a JPEG blob.
 export async function shotSheet({ lang, title, name, line, frames, rows, parts, foot }) {
   await document.fonts?.ready;
   const rtl = lang === "ar", num = (s) => (rtl ? toArabic(String(s)) : String(s));
   const c = document.createElement("canvas"), g = c.getContext("2d");
   const font = (px, weight = 400) => { g.font = `${weight} ${px}px Inter, "Noto Sans Arabic", system-ui, sans-serif`; };
-  const inner = W - 2 * PAD, fw = (inner - GAP * (frames.length - 1)) / Math.max(1, frames.length), fh = (fw * 4) / 3;
+  const inner = W - 2 * PAD, shape = frames[0].canvas.width / frames[0].canvas.height, wide = shape > 1;
+  // where each picture goes, from the reading side
+  const small = (inner - GAP * (frames.length - (wide ? 2 : 1))) / (frames.length - (wide ? 1 : 0)), top = inner / shape + 56;
+  const spots = frames.map((_, i) => (wide ? (i ? { x: (i - 1) * (small + GAP), y: top, w: small } : { x: 0, y: 0, w: inner }) : { x: i * (small + GAP), y: 0, w: small }));
+  const framesH = (wide ? top : 0) + small / shape + 64;
   font(32); const texts = parts.filter((p) => p.text?.trim()).map((p) => ({ ...p, lines: wrap(g, num(p.text), inner) }));
   const rowH = 58, half = Math.ceil(rows.length / 2), rowsH = rows.length ? 40 + half * rowH : 0;
-  c.width = W; c.height = Math.ceil(190 + (frames.length ? fh + 64 : 0) + rowsH + texts.reduce((t, p) => t + 84 + p.lines.length * 44, 0) + 96);
+  c.width = W; c.height = Math.ceil(190 + framesH + rowsH + texts.reduce((t, p) => t + 84 + p.lines.length * 44, 0) + 96);
   g.direction = rtl ? "rtl" : "ltr"; g.textBaseline = "alphabetic";
   const start = rtl ? W - PAD : PAD, side = rtl ? -1 : 1;
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
@@ -57,11 +62,11 @@ export async function shotSheet({ lang, title, name, line, frames, rows, parts, 
   g.textAlign = "end"; g.fillStyle = "#ff0"; font(34, 800); g.fillText("ERA LAB", start + side * inner, 70); font(24); g.fillStyle = "#ccc"; g.fillText(title, start + side * inner, 112);
   let y = 190;
   frames.forEach((f, i) => {
-    const x = rtl ? W - PAD - fw - i * (fw + GAP) : PAD + i * (fw + GAP);
-    g.drawImage(f.canvas, x, y, fw, fh);
-    g.textAlign = "center"; g.fillStyle = "#000"; font(26, 700); g.fillText(num(f.label), x + fw / 2, y + fh + 38, fw);
+    const p = spots[i], x = rtl ? W - PAD - p.x - p.w : PAD + p.x, h = p.w / shape;
+    g.drawImage(f.canvas, x, y + p.y, p.w, h);
+    g.textAlign = "center"; g.fillStyle = "#000"; font(26, 700); g.fillText(num(f.label), x + p.w / 2, y + p.y + h + 36, p.w);
   });
-  if (frames.length) y += fh + 64;
+  y += framesH;
   if (rows.length) {
     y += 20;
     const col = (inner - 40) / 2;

@@ -14,9 +14,15 @@ test("arrows come oldest first, of one archer, and trackers are told apart", () 
 
 test("one wild arrow moves neither the usual value nor the spread; few arrows have no spread", () => {
   const u = usual([2, 2.1, 1.9, 2, 2.05, 30].map((v) => row(v)), "hold");
-  assert.ok(Math.abs(u.mid - 2.03) < 0.02 && u.spread < 0.15, JSON.stringify(u));
+  assert.ok(Math.abs(u.mid - 2.03) < 0.02 && u.spread < 0.2, JSON.stringify(u));
   assert.equal(usual([row(2), row(3)], "hold").spread, null);
   assert.equal(usual([row(null)], "hold"), null);
+});
+
+test("a camera moved between days is not the archer changing from arrow to arrow", () => {
+  const u = usual([...[160, 161, 160].map((v) => row(v)), ...[172, 173, 172].map((v) => row(v, "2026-02-01"))], "hold");
+  assert.ok(u.spread < 1.5 && u.wide > 6, JSON.stringify(u));
+  assert.equal(usual([1, 2, 3, 4, 5, 6].map((v) => row(v, `2026-01-0${v}`)), "hold").spread, null, "one arrow a day says nothing of a day");
 });
 
 test("an arrow is held against the coach's range first, then good shots, then all; never against too few", () => {

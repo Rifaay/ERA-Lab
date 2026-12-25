@@ -20,12 +20,16 @@ export const enginesIn = (arrows) => {
   return Object.keys(n).sort((a, b) => n[b] - n[a]);
 };
 
-// The middle value and how far a typical arrow lies from it. The middle, not the average: one bad reading moves neither.
+// The middle value, and two ways an arrow strays from it. spread: how much arrows of one day differ from each other (a
+// standard deviation, from the middle difference between two of them), so a camera that stood elsewhere on another day
+// isn't mistaken for the archer. wide: how far a typical arrow lies from the middle over all days. The middle, not the
+// average: one bad reading moves none of them. Fewer than ENOUGH arrows have no spread.
 export function usual(arrows, key) {
-  const xs = arrows.map((a) => a[key]).filter((v) => v != null);
+  const got = arrows.filter((a) => a[key] != null), xs = got.map((a) => a[key]);
   if (!xs.length) return null;
-  const mid = median(xs);
-  return { n: xs.length, mid: round(mid), spread: xs.length >= ENOUGH ? round(1.4826 * median(xs.map((x) => Math.abs(x - mid)))) : null };
+  const mid = median(xs), days = [...new Set(got.map((a) => a.date))].map((d) => got.filter((a) => a.date === d)).filter((d) => d.length > 1);
+  const apart = days.flatMap((d) => d.flatMap((x, i) => d.slice(i + 1).map((y) => Math.abs(x[key] - y[key]))));
+  return { n: xs.length, mid: round(mid), spread: days.flat().length >= ENOUGH ? round(1.0483 * median(apart)) : null, wide: xs.length >= ENOUGH ? round(1.4826 * median(xs.map((x) => Math.abs(x - mid)))) : null };
 }
 
 // One value against the coach's own range, else against this archer's usual: { at: "low" | "in" | "high", lo, hi, by },
@@ -35,8 +39,8 @@ export function check(key, v, others, range) {
   const place = (lo, hi, by) => ({ at: v < lo ? "low" : v > hi ? "high" : "in", lo: round(lo), hi: round(hi), by });
   if (range) return place(range[0], range[1], "coach");
   const good = others.filter((a) => a.verdict === "good"), from = (usual(good, key)?.n || 0) >= ENOUGH ? good : others, u = usual(from, key);
-  if (u?.spread == null) return null;
-  const m = MEASURES.find((x) => x.key === key), room = Math.max(m.noise, 2.5 * u.spread);
+  if (u?.wide == null) return null;
+  const m = MEASURES.find((x) => x.key === key), room = Math.max(m.noise, 2.5 * u.wide);
   return place(m.lower ? 0 : u.mid - room, u.mid + room, from === good ? "good" : "usual");
 }
 
@@ -47,10 +51,11 @@ export function summary(arrows) {
     const all = usual(arrows, m.key);
     if (!all) return null;
     const a = usual(now, m.key), b = usual(before, m.key);
-    const moved = a?.n >= 3 && b?.n >= 3 && Math.abs(a.mid - b.mid) > m.noise ? round(a.mid - b.mid) : null;
+    const told = a?.n >= 3 && b?.n >= 3; // enough on both sides to say anything
+    const moved = told && Math.abs(a.mid - b.mid) > m.noise ? round(a.mid - b.mid) : null;
     // varying less than the camera can tell is as steady as it gets, so it has no trend
     const steadier = a?.spread != null && b?.spread != null && Math.abs(a.spread - b.spread) > m.noise / 2 ? round(a.spread - b.spread) : null;
-    return { key: m.key, ...all, now: a, before: b, moved, steadier, loose: all.spread != null && all.spread > m.noise ? round(all.spread / m.noise) : null };
+    return { key: m.key, ...all, now: a, before: b, told, moved, steadier, loose: all.spread != null && all.spread > m.noise ? round(all.spread / m.noise) : null };
   }).filter(Boolean);
 }
 

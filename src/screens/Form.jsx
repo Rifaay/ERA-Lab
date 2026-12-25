@@ -53,12 +53,12 @@ function Measure({ s, arrows, range, here, onRange, onOpen, when, fm }) {
       <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 py-2 active:bg-muted [&::-webkit-details-marker]:hidden">
         <span className="flex min-w-0 flex-col">
           <b>{fm.names[s.key]}</b>
-          <small className="text-muted-foreground">{s.spread == null ? fill(fm.fewer, { n: s.n, need: ENOUGH }) : <>{fm.varies} <bdi dir="ltr">±{figure(s.key, s.spread, fm).replace("+", "")}</bdi>{!s.loose && ` · ${fm.steady}`}</>}</small>
+          <small className="text-muted-foreground">{s.spread == null ? fill(fm.fewer, { need: ENOUGH }) : s.loose ? <>{fm.varies} <bdi dir="ltr">±{figure(s.key, s.spread, fm).replace("+", "")}</bdi></> : fm.steady}</small>
           {s.moved != null && <small className="font-semibold">{fill(fm.moved, { d: "\u2066" + signed(s.key, s.moved, fm) + "\u2069" })}</small>}
           {s.steadier != null && <small className={`font-semibold ${s.steadier > 0 ? "text-destructive" : "text-green-800"}`}>{s.steadier > 0 ? fm.looser : fm.tighter}</small>}
           {out > 0 && <small className="font-semibold text-destructive">{fill(fm.outOf, { n: out, of: pts.length })}</small>}
         </span>
-        <span className="flex flex-none items-center gap-3"><Figure className="text-2xl" dir="ltr">{figure(s.key, s.mid, fm)}</Figure><span aria-hidden="true" className="text-xl transition-transform group-open:rotate-180">⌄</span></span>
+        <span className="flex flex-none items-center gap-3"><Figure className="text-2xl" dir="ltr">{figure(s.key, s.mid, fm)}</Figure><span className="transition-transform group-open:rotate-180"><Icon name="down" size={20} /></span></span>
       </summary>
       <div className="flex flex-col gap-4 pb-5">
         <p className="text-sm text-muted-foreground">{fm.hints[s.key]}</p>
@@ -67,7 +67,7 @@ function Measure({ s, arrows, range, here, onRange, onOpen, when, fm }) {
           <span className="min-w-0"><b><bdi dir="ltr">{figure(s.key, a[s.key], fm)}</bdi></b> · {when(a.date)}{a.of > 1 && ` · ${fill(fm.arrowN, { n: a.k + 1 })}`}{a.verdict && ` · ${fm.verdicts[a.verdict]}`}</span>
           {here?.has(a.id) ? <Button variant="outline" className="h-11 px-4" onPress={() => onOpen(a.id)}><Icon name="play" size={18} />{fm.openClip}</Button> : <small className="text-muted-foreground">{fm.notHere}</small>}
         </div>
-        <fieldset className="flex flex-col gap-2">
+        <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
           <legend className="mb-1 text-[15px] font-semibold">{fm.rangeTitle}</legend>
           <div className="grid grid-cols-2 gap-3">
             <Field label={fm.from}><Input inputMode="text" type="number" step="any" value={lo} onChange={(e) => setLo(e.target.value)} /></Field>
@@ -126,11 +126,12 @@ export default function Form({ tr, lang, selectedId, onGo }) {
         {arrows.length > 0 && (
           <>
             <Box title={fm.headline}>
-              {arrows.length < ENOUGH ? <p>{fill(fm.needMore, { n: ENOUGH - arrows.length })}</p> : (
+              {!rows.some((r) => r.spread != null || r.told) && !gap.length ? <p>{fill(fm.needMore, { need: ENOUGH })}</p> : (
                 <ul className="flex list-none flex-col gap-3">
-                  {loose.length > 0 ? loose.map((r) => <li key={r.key}><b>{fm.names[r.key]}</b> {fill(fm.looseLine, { v: "\u2066±" + figure(r.key, r.spread, fm).replace("+", "") + "\u2069" })}</li>) : <li>{fm.allSteady}</li>}
+                  {loose.length > 0 && <li>{fm.looseLine}<ul className="mt-1 flex list-none flex-col gap-1">{loose.map((r) => <li key={r.key} className="flex justify-between gap-3"><b>{fm.names[r.key]}</b><bdi dir="ltr">±{figure(r.key, r.spread, fm).replace("+", "")}</bdi></li>)}</ul></li>}
+                  {!loose.length && rows.some((r) => r.spread != null) && <li>{fm.allSteady}</li>}
                   {gap.map((g) => <li key={`g${g.key}`}><b>{fm.names[g.key]}</b> {fill(fm.goodFault, { good: "\u2066" + figure(g.key, g.good, fm) + "\u2069", fault: "\u2066" + figure(g.key, g.fault, fm) + "\u2069" })}</li>)}
-                  {days > 1 && <li>{moved.length ? <>{fill(fm.since, { date: when(last) })} {moved.map((r) => fm.names[r.key]).join(lang === "ar" ? "، " : ", ")}</> : fill(fm.noChange, { date: when(last) })}</li>}
+                  {(moved.length > 0 || rows.some((r) => r.told)) && <li>{moved.length ? <>{fill(fm.since, { date: when(last) })} {moved.map((r) => fm.names[r.key]).join(lang === "ar" ? "، " : ", ")}</> : fill(fm.noChange, { date: when(last) })}</li>}
                 </ul>
               )}
             </Box>

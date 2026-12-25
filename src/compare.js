@@ -2,6 +2,7 @@
 // A "side" is { rel, dur }: the release time and the length of one clip, in seconds.
 import { shape } from "./review/learn.js";
 import { measured, slowOf, ptAt } from "./review/labels.js";
+import { MEASURES } from "./review/form.js";
 
 const REACH_BEFORE = 2, REACH_AFTER = 1; // how far the scrubber reaches either side of the release, in seconds
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -72,6 +73,17 @@ export function timingRow(a, b) {
   const x = side(a), y = side(b);
   const diff = (k) => (x[k] != null && y[k] != null ? +(y[k] - x[k]).toFixed(3) : null);
   return { a: x, b: y, diff: { hold: diff("hold"), draw: diff("draw") } };
+}
+
+// The form of the two arrows on screen, measure by measure: [{ key, a, b, diff, clear }], clear when the difference is more
+// than a camera's error. Only for one archer read twice by the same tracker; otherwise empty. reviews: { clipId: review }.
+export function formRows(a, b, reviews) {
+  const ra = reviews[a.id], rb = reviews[b.id];
+  if (!a.athleteId || a.athleteId !== b.athleteId || !ra || !rb || (ra.engine || "") !== (rb.engine || "")) return [];
+  const of = (clip, r) => { const t = releaseOf(clip)?.t; return (r.forms || []).find((f) => Math.abs(f.at - t) < 0.05); };
+  const x = of(a, ra), y = of(b, rb);
+  return x && y ? MEASURES.filter((m) => m.group !== "time" && x[m.key] != null && y[m.key] != null)
+    .map((m) => { const diff = +(y[m.key] - x[m.key]).toFixed(1); return { key: m.key, a: x[m.key], b: y[m.key], diff, clear: Math.abs(diff) > m.noise }; }) : [];
 }
 
 // Whether a time rests on a mark nobody has confirmed.

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sampleFrames, drawnRuns, windowsOf, arrowsAt } from "./shots.js";
+import { sampleFrames, drawnRuns, windowsOf, arrowsAt, framesOf, fillHalf } from "./shots.js";
 
 // A made-up archer facing right, shot after shot: hands together, draw, hold, let go. shake moves the whole picture.
 const F = 30;
@@ -34,6 +34,19 @@ test("a full draw brought down without shooting is not an arrow", () => {
 });
 
 test("only the time round each full draw is read in full, and stretches that meet are read once", () => {
-  assert.deepEqual(windowsOf([[300, 400], [1000, 1100]], F, 2000), [[240, 445], [940, 1145]]);
+  assert.deepEqual(windowsOf([[300, 400], [1000, 1100]], F, 2000), [[195, 445], [895, 1145]]);
   assert.deepEqual(windowsOf([[30, 90], [150, 200]], F, 210), [[0, 210]]);
+});
+
+test("the draw is read lightly, the end of a full draw frame by frame", () => {
+  const got = framesOf([[0, 300]], [[120, 200]], 60);
+  assert.deepEqual(got.filter((k) => k < 20), [0, 4, 8, 12, 16]);
+  assert.ok(got.includes(130) && !got.includes(131));
+  for (let k = 165; k < 254; k++) assert.ok(got.includes(k), `frame ${k}`);
+  const slow = framesOf([[0, 300]], [[120, 200]], 30);
+  assert.ok(!slow.includes(1) && slow.includes(121));
+  const p = (x) => [{ x, y: 0, visibility: 1 }];
+  const filled = fillHalf([p(0), null, p(1), null, null, p(2)]);
+  assert.equal(filled[1][0].x, 0.5);
+  assert.equal(filled[3], null, "a longer gap stays a gap");
 });

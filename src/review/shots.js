@@ -28,11 +28,25 @@ export function drawnRuns(at, poses, f, ar) {
 export const windowsOf = (runs, f, n) => {
   const out = [];
   for (const [a, b] of runs) {
-    const w = [Math.max(0, Math.round(a - 2 * f)), Math.min(n, Math.round(b + 1.5 * f))], last = out.at(-1);
+    const w = [Math.max(0, Math.round(a - 3.5 * f)), Math.min(n, Math.round(b + 1.5 * f))], last = out.at(-1);
     if (last && w[0] <= last[1]) last[1] = w[1]; else out.push(w);
   }
   return out;
 };
+
+// The frames to read of those windows. The raise and draw need about 15 a second. At full draw every frame, or every second
+// one in a clip of 45 a second and more, and every frame round the end of it, where the string leaves.
+export const framesOf = (windows, runs, f) => windows.flatMap(([a, b]) => Array.from({ length: b - a }, (_, i) => a + i)).filter((k) => {
+  const run = runs.find(([, z]) => k < z + 0.9 * f);
+  if (run && k < run[0] - 0.3 * f) return k % Math.max(1, Math.round(f / 15)) === 0;
+  return f < 45 || k % 2 === 0 || (run && k > run[1] - 0.6 * f);
+});
+
+// A single frame left out is halfway between its neighbours.
+export const fillHalf = (poses) => poses.map((p, i) => {
+  const a = poses[i - 1], b = poses[i + 1];
+  return p || !a || !b ? p : a.map((q, j) => ({ x: (q.x + b[j].x) / 2, y: (q.y + b[j].y) / 2, visibility: Math.min(q.visibility, b[j].visibility) }));
+});
 
 // Every arrow found in the clip: the frame the string left and where its own part of the clip starts.
 export const arrowsAt = (poses, runs, f, ar) => {

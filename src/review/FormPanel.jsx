@@ -2,7 +2,7 @@ import { MEASURES } from "./form.js";
 import { check } from "./habits.js";
 import { fill } from "../fill.js";
 
-const show = (m, v) => `${v > 0 && ["line", "shoulders", "lean", "creep"].includes(m.key) ? "+" : ""}${m.unit === "s" ? v.toFixed(2) : m.unit === "°" ? Math.round(v) : v.toFixed(1)}${m.unit === "s" ? "" : m.unit}`;
+const show = (m, v) => `${v > 0 && ["line", "shoulders", "lean", "creep"].includes(m.key) ? "+" : ""}${m.unit === "s" ? v.toFixed(2) : m.unit === "°" || Math.abs(v) >= 10 ? Math.round(v) : v.toFixed(1)}${m.unit === "s" ? "" : m.unit}`;
 // eslint-disable-next-line react-refresh/only-export-components
 export const figure = (key, v, fm) => { const m = MEASURES.find((x) => x.key === key); return v == null ? "—" : m.unit === "s" ? fill(fm.sec, { n: show(m, v) }) : show(m, v); };
 

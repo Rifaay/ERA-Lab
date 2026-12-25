@@ -14,7 +14,7 @@ import { steer, trackedIn, marksOnly } from "./markers";
 import { useNotesSheet } from "./useNotesSheet";
 import { readMotion } from "./reading";
 import { trackPose, toPoints } from "./pose";
-import { sampleFrames, drawnRuns, windowsOf, arrowsAt } from "./shots";
+import { sampleFrames, drawnRuns, windowsOf, framesOf, fillHalf, arrowsAt } from "./shots";
 import { fileRate, commonRate } from "./frames";
 import { angleOf } from "./draw";
 import { isoDay } from "../stats";
@@ -123,6 +123,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const [snap, setSnap] = useState(null);
   const [out, setOut] = useState(null); // a made video, waiting to be saved: { blob, url, name }
   useBackLayer(out ? "export" : null, () => setOut(null));
+  useBackLayer(snap ? "snap" : null, () => { URL.revokeObjectURL(snap?.url); setSnap(null); });
   useEffect(() => () => { if (out) URL.revokeObjectURL(out.url); }, [out]);
   const [engine, setEngine] = useState(() => { try { return localStorage.getItem("racm_ai_engine") || "mediapipe"; } catch { return "mediapipe"; } });
   const [start, setStartS] = useState(() => getStart(clipId));
@@ -569,11 +570,12 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     const at = sampleFrames(n, life);
     let runs = [], parts = [], stopped = false;
     const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, only: at, engine, onLoad: loadingModel, onReady: () => setMsg(l.findingShots), onLook: (d, t) => setMsg(`${l.findingShots} ${Math.round((100 * d) / t)}%`),
-      then: (looked) => { runs = drawnRuns(at, looked, life, ar); return (parts = windowsOf(runs, life, n)); },
+      then: (looked) => { runs = drawnRuns(at, looked, life, ar); parts = windowsOf(runs, life, n); return framesOf(parts, runs, life); },
       onProgress: (d, t) => setMsg(fill(l.readingShots, { p: Math.round((100 * d) / t) })) });
     stopRun.current = () => { stopped = true; run.stop(); };
     v.pause(); setBusy("ai"); setMsg(l.aiStarting);
-    const poses = await run.done.catch((e) => { import("../errors.js").then((m) => m.recordError(e, "shots")).catch(() => {}); return false; });
+    const read = await run.done.catch((e) => { import("../errors.js").then((m) => m.recordError(e, "shots")).catch(() => {}); return false; });
+    const poses = read && fillHalf(read);
     stopRun.current = null; setBusy(null); setMsg("");
     return stopped ? null : poses && { shots: arrowsAt(poses, runs, life, ar), parts, points: () => toPoints(poses, fps.current) };
   };
@@ -710,9 +712,8 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     const g = c.getContext("2d"); g.drawImage(v, 0, 0, W, H); drawScene(g, W, H, W / 640, frameNow()); v.pause();
     c.toBlob((b) => b && setSnap({ blob: b, url: URL.createObjectURL(b), at: v.currentTime }), "image/jpeg", 0.88);
   };
-  const closeSnap = () => { if (snap) URL.revokeObjectURL(snap.url); setSnap(null); };
   const snapToReport = async () => {
-    try { await putClip({ id: "snap-" + uid(), kind: "snap", athleteId: athleteId || "", clipId, blob: snap.blob, mime: "image/jpeg", size: snap.blob.size, takenAt: Date.now(), inReport: true }); closeSnap(); say(l.snapAdded); }
+    try { await putClip({ id: "snap-" + uid(), kind: "snap", athleteId: athleteId || "", clipId, blob: snap.blob, mime: "image/jpeg", size: snap.blob.size, takenAt: Date.now(), inReport: true }); closeSheet(); say(l.snapAdded); }
     catch { say(l.snapFull); }
   };
   const base = clipId.replace(/\.[^.]+$/, "");
@@ -768,11 +769,11 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     const f0 = Math.round(rel * fps.current), near = POINTS.map((p) => ptAt(shown(x), p.k, f0, gap())).filter((q, i) => q && !/knee|ankle/.test(POINTS[i].k));
     const box = cropRound(near, ar), wanted = [[-0.3, tr.form.full], [0, l.phases.release], [0.3, l.phases.follow]].map(([d, label]) => ({ t: Math.max(0, Math.min(v.duration - 0.05, rel + d * life)), label })), frames = [];
     await grab(url, wanted.map((q) => q.t), (pic) => {
-      const c = document.createElement("canvas"), W = pic.videoWidth, H = pic.videoHeight, k = 480 / (box.w * W);
-      c.width = 480; c.height = 640;
+      const c = document.createElement("canvas"), W = pic.videoWidth, H = pic.videoHeight, cw = box.shape > 1 ? 984 : 480, ch = Math.round(cw / box.shape), k = cw / (box.w * W);
+      c.width = cw; c.height = ch;
       const g = c.getContext("2d");
-      g.drawImage(pic, box.x * W, box.y * H, box.w * W, box.h * H, 0, 0, 480, 640);
-      g.translate(-box.x * W * k, -box.y * H * k); drawScene(g, W * k, H * k, 1, Math.round(wanted[frames.length].t * fps.current), false);
+      g.drawImage(pic, box.x * W, box.y * H, box.w * W, box.h * H, 0, 0, cw, ch);
+      g.translate(-box.x * W * k, -box.y * H * k); drawScene(g, W * k, H * k, cw / 330, Math.round(wanted[frames.length].t * fps.current), false);
       frames.push({ canvas: c, label: wanted[frames.length].label });
     });
     const rows = form ? MEASURES.filter((m) => form[m.key] != null).map((m) => { const c = check(m.key, form[m.key], others, athlete?.formRanges?.[m.key]); return { name: tr.form.names[m.key], value: figure(m.key, form[m.key], tr.form), tag: c && c.at !== "in" ? tr.form[c.at] : "", off: !!c && c.at !== "in" }; }) : [];
@@ -846,7 +847,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
             <span className="lb-wrist" ref={wristLbl} hidden />
             <button className="lb-zoom" ref={zoomLbl} hidden onClick={resetZoom} aria-label={l.zoomReset} />
             {!ready && !err && <span className="lb-loading">{l.loading}</span>}
-            {msg && <span className="lb-msg" role="status">{msg}</span>}
+            {msg && !busy && <span className="lb-msg" role="status">{msg}</span>}
           </div>
           <div className="lb-tl" ref={tlBox} dir="ltr" onPointerDown={tlDown} onPointerMove={tlMove} onPointerUp={tlUp} onPointerCancel={tlUp} aria-label={l.timeline}>
             <canvas ref={tlc} />
@@ -946,7 +947,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
           <div className="lb-row">
             <button className="lb-b y" onClick={() => (snap.sheet ? saveOut(snap.blob, `${base}_sheet.jpg`, "image/jpeg") : download(snap.blob, `${base}_${snap.at.toFixed(2)}s.jpg`))}>{snap.sheet ? tr.form.share : l.download}</button>
             <button className="lb-b" onClick={snapToReport} disabled={!athleteId}>{l.toReport}</button>
-            <button className="lb-b" onClick={closeSnap}>{l.close}</button>
+            <button className="lb-b" onClick={closeSheet}>{l.close}</button>
           </div>
         </div>
       )}
