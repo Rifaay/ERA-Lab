@@ -119,10 +119,11 @@ const rest = async (path, q, method, body, me, prefer = "") => {
   const table = `public.${word(path)}`, params = [], where = [];
   for (const [k, v] of q) {
     if (["select", "order", "limit", "offset", "on_conflict"].includes(k)) continue;
-    const [, not, op, val] = v.match(/^(not\.)?(eq|neq|gt|is)\.(.*)$/s) || [];
+    const [, not, op, val] = v.match(/^(not\.)?(eq|neq|gt|is|in)\.(.*)$/s) || [], [name, key] = k.split("->>"), col = key ? `${word(name)} ->> '${word(key).slice(1, -1)}'` : word(name);
     if (!op || (op === "is" && val !== "null")) throw fail(400, "PGRST100", `Filter not known to the demo: ${k}=${v}`);
-    if (op === "is") where.push(`${word(k)} is ${not ? "not " : ""}null`);
-    else { params.push(val); where.push(`${word(k)} ${{ eq: "=", neq: "<>", gt: ">" }[op]} $${params.length}`); }
+    if (op === "is") where.push(`${col} is ${not ? "not " : ""}null`);
+    else if (op === "in") { params.push(JSON.parse(`[${val.slice(1, -1)}]`)); where.push(`${col} = any($${params.length}::text[])`); }
+    else { params.push(val); where.push(`${col} ${{ eq: "=", neq: "<>", gt: ">" }[op]} $${params.length}`); }
   }
   const cond = where.length ? ` where ${where.join(" and ")}` : "";
   if (method === "GET") {
