@@ -676,7 +676,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     if (!keys.length) { say(l.placeFirst); return; }
     const v = vid.current, L0 = L.current, n = Math.round(v.duration * fps.current), ctl = {};
     const progress = (d) => setMsg(fill(l.tracking, { d: Math.max(0, d - f0), t: n - f0 }));
-    const use = Object.keys(L0.tracked).length && L0.engine ? L0.engine : engine; // one clip, one tracker: two of them read the same arm degrees apart
+    const had = Object.keys(L0.tracked).length > 0, use = (had && L0.engine) || engine; // one clip, one tracker: two of them read the same arm degrees apart
     v.pause(); setBusy("track"); setMsg(l.aiStarting);
     const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, from: Math.max(0, f0 - Math.round(fps.current)) /* a tracker starting cold misreads its first half second */, engine: use, onLoad: loadingModel, onReady: () => setMsg(l.aiRunning), onProgress: progress });
     stopRun.current = () => { ctl.stopped = true; run.stop(); };
@@ -692,7 +692,8 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       for (const f in x.points[k]) if (+f > f0 && x.points[k][f][2] !== "m") delete x.points[k][f];
       x.tracked[k] = { ...Object.fromEntries(Object.entries(x.tracked[k] || {}).filter(([f]) => +f < f0)), ...path };
     }
-    x.engine = use; resteer(); edited(); say(missed.length ? fill(l.notSeen, { n: missed.length }) : l.followed);
+    if (!had) x.engine = use; // older points of an unknown tracker stay unknown
+    resteer(); edited(); say(missed.length ? fill(l.notSeen, { n: missed.length }) : l.followed);
   };
   const aiTrack = async () => {
     const v = vid.current, L0 = L.current, n = Math.round(v.duration * fps.current), ctl = {};
