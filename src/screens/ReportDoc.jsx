@@ -211,7 +211,7 @@ export default function ReportDoc({ d, athlete, tr, lang, show, coach, waCategor
               <tbody>{d.goals.map((g) => (
                 <tr key={g.id}>
                   <td><b>{g.name}</b>{g.specific && <small className="rd-block">{g.specific}</small>}</td>
-                  <td>{g.pct != null ? <><i className="rd-bar"><em style={{ width: `${g.pct}%` }} /></i><small>{fill(rp.goalNow, { last: g.last, target: g.target, label: g.metricLabel || "", pct: g.pct })}</small></> : <small>{rp.noLog}</small>}</td>
+                  <td>{g.pct != null ? <><i className="rd-bar"><em style={{ width: `${g.pct}%` }} /></i><small>{fill(rp.goalNow, { last: g.last, target: g.target, label: g.metricLabel || "", pct: g.pct }).replace(/^: /, "")}</small></> : <small>{rp.noLog}</small>}</td>
                   <td className="n">{g.completed ? rp.done : g.dueDate ? date(g.dueDate, { day: "numeric", month: "short", year: "numeric" }) : "–"}</td>
                 </tr>
               ))}</tbody>
