@@ -3,7 +3,7 @@ import { AppContext } from "./context";
 import { getAthletes, saveAthlete, getRange, saveRange, getSessions } from "./storage";
 import { account } from "./sync";
 import { logOut } from "./push";
-import { myLink, uploadSessions, waiting, leaveCoach, coachWatching, endedByCoach, dropUpload } from "./archer";
+import { myLink, restoreHistory, uploadSessions, waiting, leaveCoach, coachWatching, endedByCoach, dropUpload } from "./archer";
 import Range from "./screens/Range";
 import ArcherHome from "./screens/ArcherHome";
 import { getUi, setUi, openOn } from "./ui";
@@ -76,7 +76,7 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
     const send = async () => {
       if (busy) { again = true; return; }
       busy = true;
-      try { if (navigator.onLine !== false) await uploadSessions(getRange().live, getSessions()); } catch (e) { console.warn("Upload failed", e); }
+      try { if (navigator.onLine !== false) { if (await restoreHistory()) setTick((n) => n + 1); await uploadSessions(getRange().live, getSessions()); } } catch (e) { console.warn("Upload failed", e); }
       busy = false; count();
       if (again) { again = false; send(); }
     };
