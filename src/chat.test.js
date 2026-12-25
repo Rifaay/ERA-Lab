@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { openChat } from "./chat.js";
 
 class FakeWS { constructor(u) { this.url = u; this.sent = []; FakeWS.last = this; setTimeout(() => this.onopen(), 0); } send(m) { this.sent.push(JSON.parse(m)); } close() { this.onclose?.(); } }
-const tick = () => new Promise((r) => setTimeout(r, 5));
+// until this socket has asked to join: a fixed wait was too short on a busy computer, and the open chat then hung the run
+const tick = async () => { while (!FakeWS.last?.sent.length) await new Promise((r) => setTimeout(r, 5)); };
 
 test("joins the private channel, receives and sends chat messages, refuses a denied join", async () => {
   const got = [], states = [];
@@ -24,6 +25,7 @@ test("joins the private channel, receives and sends chat messages, refuses a den
   ws.onmessage({ data: JSON.stringify({ topic: "realtime:chat:arch-1", event: "broadcast", payload: { event: "msg", payload: { from: "archer", text: "ok" } } }) });
   assert.deepEqual(got, [{ from: "archer", text: "ok" }]);
   c.close();
+  FakeWS.last = null;
   const d = openChat("arch-2", { onMessage() {}, onState: (s) => states.push(s), WS: FakeWS, getToken: async () => "jwt", url: "https://p.supabase.co", key: "k" });
   await tick();
   FakeWS.last.onmessage({ data: JSON.stringify({ topic: "realtime:chat:arch-2", event: "phx_reply", payload: { status: "error" } }) });

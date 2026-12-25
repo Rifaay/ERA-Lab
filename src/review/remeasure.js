@@ -1,8 +1,7 @@
 // Clips analysed before the app measured form: their points are still on this device, so they are measured once, here.
 import { listClips } from "../clipStore";
 import { getReviews, saveReview } from "../storage";
-import { formOf } from "./form.js";
-import { slowOf } from "./labels.js";
+import { formsOf } from "./form.js";
 
 const shapeOf = (blob) => new Promise((res) => {
   const v = document.createElement("video"), url = URL.createObjectURL(blob);
@@ -18,10 +17,10 @@ export async function remeasure(athleteId) {
     const r = getReviews().find((x) => x.id === c.id), x = c.labels;
     if (!r || r.athleteId !== athleteId || r.forms || x?.camera_angle !== "side" || !Object.keys(x.points || {}).length) continue;
     const ar = x.aspect || (await shapeOf(c.blob));
-    const forms = ar && (x.arrows || [x.phases]).map((phases) => formOf({ phases, points: x.points, fps: x.playback_fps, ar, slow: slowOf(x), view: "side" })).filter(Boolean);
-    if (!forms?.length) continue;
-    // read again: the record may have changed while the clip's shape was read
-    saveReview({ ...getReviews().find((y) => y.id === c.id), forms, engine: x.engine || "" });
+    const forms = ar && formsOf(x, ar);
+    const now = getReviews().find((y) => y.id === c.id); // read again: the record may have changed, or gone, while the clip's shape was read
+    if (!forms?.length || !now) continue;
+    saveReview({ ...now, forms, engine: x.engine || "" });
     gained++;
   }
   return { here: new Set(clips.map((c) => c.id)), gained };

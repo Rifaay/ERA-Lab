@@ -109,7 +109,9 @@ export default function Form({ tr, lang, selectedId, onGo }) {
   const moved = rows.filter((r) => r.moved != null || r.steadier != null), gap = goodAgainstFault(arrows).slice(0, 2);
   const ranges = athlete?.formRanges || {};
   const setRange = (key, range) => {
-    const now = getAthletes().find((a) => a.id === selectedId), next = { ...now.formRanges, [key]: range };
+    const now = getAthletes().find((a) => a.id === selectedId);
+    if (!now) return; // the archer was removed on another device
+    const next = { ...now.formRanges, [key]: range };
     if (!range) delete next[key];
     saveAthlete({ ...now, formRanges: next }); setTick((n) => n + 1);
   };

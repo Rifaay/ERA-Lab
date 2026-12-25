@@ -50,3 +50,10 @@ test("good shots and faults are compared only with enough of both, one arrow to 
   assert.deepEqual(goodAgainstFault([...five(2, "good"), ...five(4, "fault", 3)]), []);
   assert.deepEqual(goodAgainstFault([...five(2, "good"), ...five(2.1, "fault")]), []);
 });
+
+test("an arrow that couldn't be measured keeps its place, so the clip's score never lands on its neighbour", () => {
+  const [a] = arrowsOf([{ id: "c", athleteId: "a", shot: { end: 1 }, verdict: "good", forms: [{ bow: 170, k: 1, of: 2 }] }], "a");
+  assert.deepEqual([a.k, a.of, a.shot], [1, 2, null]);
+  const [old] = arrowsOf([{ id: "c", athleteId: "a", shot: { end: 1 }, forms: [{ bow: 170 }] }], "a");
+  assert.deepEqual([old.k, old.of, old.shot], [0, 1, { end: 1 }]);
+});

@@ -12,7 +12,8 @@ export async function grab(src, times, draw) {
     await new Promise((res, rej) => { v.addEventListener("loadeddata", res, { once: true }); v.addEventListener("error", () => rej(new Error("clip")), { once: true }); });
     for (const t of times) {
       // a seek that never answers must not hang the rest
-      await new Promise((res) => { const done = () => { clearTimeout(wait); v.removeEventListener("seeked", done); res(); }, wait = setTimeout(done, 1500); v.addEventListener("seeked", done); v.currentTime = Math.min(v.duration, Math.max(0, t)) + 0.001; });
+      await new Promise((res) => { const done = () => { clearTimeout(wait); v.removeEventListener("seeked", done); res(); }, wait = setTimeout(done, 5000); v.addEventListener("seeked", done); v.currentTime = Math.min(v.duration, Math.max(0, t)) + 0.001; });
+      if (v.seeking) throw new Error("the clip did not reach the frame"); // better none than another moment under this one's name
       if (draw(v, t) === false) return;
     }
   } finally { v.removeAttribute("src"); v.load(); }

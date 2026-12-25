@@ -120,12 +120,14 @@ export function toPoints(frames, rate, full = true) {
 // reads the body in this one.
 export function trackPose({ vid, blob, fps, frames, from = 0, only, then, full = true, engine = "mediapipe", onProgress, onLook, onLoad, onReady }) {
   const ctl = { stopped: false };
-  let worker = null;
+  let worker = null, halt, reading = false;
+  const halted = new Promise((_, rej) => { halt = () => rej(new Error("stopped")); });
+  halted.catch(() => {});
+  const copy = document.createElement("video");
   const done = (async () => {
     // A hidden copy of the clip: the coach can play, step and scrub the one on screen while this reads frames.
-    const copy = document.createElement("video");
     copy.muted = true; copy.preload = "auto"; copy.src = vid.currentSrc || vid.src;
-    await new Promise((res, rej) => { copy.addEventListener("loadeddata", res, { once: true }); copy.addEventListener("error", () => rej(new Error("The clip could not be read for tracking")), { once: true }); });
+    await Promise.race([halted, new Promise((res, rej) => { copy.addEventListener("loadeddata", res, { once: true }); copy.addEventListener("error", () => rej(new Error("The clip could not be read for tracking")), { once: true }); })]);
     worker = new Worker(new URL("./pose.worker.js", import.meta.url), { type: "module" });
     const waiting = new Map(), seen = Array(frames).fill(null);
     let ready, failed;
@@ -137,8 +139,9 @@ export function trackPose({ vid, blob, fps, frames, from = 0, only, then, full =
       else if (m.type === "pose") { seen[m.f] = m.pts && m.pts.map((p) => ({ x: p.x, y: p.y, visibility: p.s })); waiting.get(m.f)?.res(); waiting.delete(m.f); }
     };
     worker.postMessage({ type: "init", engine, fps, base: new URL("./", document.baseURI).href });
-    await started;
-    onReady?.();
+    started.catch(() => {});
+    await Promise.race([halted, started]); // a stalled download must not hold the coach
+    reading = true; onReady?.();
     const read = async (source, progress) => {
       const pending = [];
       for await (const { f, bmp } of source) {
@@ -162,6 +165,7 @@ export function trackPose({ vid, blob, fps, frames, from = 0, only, then, full =
     let n = 0;
     await read(framesAt(copy, fps, list, ctl, blob), () => ++n % 5 === 0 && onProgress?.(n, list.length));
     return seen;
-  })().finally(() => worker?.terminate());
-  return { stop: () => { ctl.stopped = true; }, done };
+  })().finally(() => { worker?.terminate(); copy.removeAttribute("src"); copy.load(); });
+  // stopped while the frames are read, what was read so far comes back; before that there is nothing, and done rejects
+  return { stop: () => { ctl.stopped = true; if (!reading) halt(); }, done };
 }

@@ -10,7 +10,7 @@ export const ENOUGH = 5; // arrows before "usual" or "varies" means anything
 // The archer's measured arrows, oldest first.
 export const arrowsOf = (reviews, athleteId) => reviews
   .filter((r) => athleteId && r.athleteId === athleteId && r.forms?.length)
-  .flatMap((r) => r.forms.map((m, k) => ({ ...m, id: r.id, k, of: r.forms.length, date: r.date || "", engine: r.engine || "", verdict: r.verdict, shot: r.forms.length === 1 ? r.shot : null })))
+  .flatMap((r) => r.forms.map((m, k) => ({ k, of: r.forms.length, ...m, id: r.id, date: r.date || "", engine: r.engine || "", verdict: r.verdict, shot: (m.of ?? r.forms.length) === 1 ? r.shot : null })))
   .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id) || a.k - b.k);
 
 // The trackers these arrows were read with, the one with the most arrows first.

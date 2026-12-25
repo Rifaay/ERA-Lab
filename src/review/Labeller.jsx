@@ -575,7 +575,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       onProgress: (d, t) => setMsg(fill(l.readingShots, { p: Math.round((100 * d) / t) })) });
     stopRun.current = () => { stopped = true; run.stop(); };
     v.pause(); setBusy("ai"); setMsg(l.aiStarting);
-    const read = await run.done.catch((e) => { import("../errors.js").then((m) => m.recordError(e, "shots")).catch(() => {}); return false; });
+    const read = await run.done.catch((e) => { if (!stopped) import("../errors.js").then((m) => m.recordError(e, "shots")).catch(() => {}); return false; });
     const poses = read && fillHalf(read);
     stopRun.current = null; setBusy(null); setMsg("");
     return stopped ? null : poses && { use, shots: arrowsAt(poses, runs, life, ar), runs, above, down: cameDown(poses, runs, life, ar), parts, points: () => toPoints(poses, fps.current) };
@@ -592,18 +592,21 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     if (x.release_s != null) { vid.current.pause(); vid.current.currentTime = x.release_s; }
     edited();
   };
+  const pickRelease = () => { if (L.current.phases[6].start_s == null) setSelPhase(6); }; // so Mark means the release
   const findPhases = async (use = engine) => {
     const x = L.current, body = x.camera_angle === "close" ? false : await readBody(use); // the tracker misreads a close-up
     if (L.current !== x) return;
     if (body === null) { say(l.stopped); return; }
     if (body?.shots?.length) { fromShots(body); return; }
-    if (body?.down) { say(l.letDown); return; } // movement alone would call the let-down a release
+    if (body?.down) { pickRelease(); say(l.letDown); return; } // movement alone would call the let-down a release
+    // times read off the body are not traded for a guess from the movement
+    if ((x.arrows || [x.phases]).some((ph) => ph[6].body)) { say(l.keptMarks); return; }
     // Nobody at full draw to be seen (a close-up, or no tracker here): how much the picture moves has to do.
     const m = x.motion?.change ? x.motion : await analyse(); // motion read before this kept no change
     if (!m || L.current !== x) return;
     if (body?.above?.length) {
       const shots = overheadShots(m.values, body.above, m.fps * slowOf(x));
-      if (shots.length) fromShots({ shots, guess: "other" }); else { say(l.fromAbove); if (!x.camera_angle) setAsk({ guess: "other" }); }
+      if (shots.length) fromShots({ shots, guess: "other" }); else { pickRelease(); say(l.fromAbove); if (!x.camera_angle) setAsk({ guess: "other" }); }
       return;
     }
     const start = getStart(clipId), life = m.fps * slowOf(x); // frames in a second of real time: what "a still half second" is counted in
@@ -623,7 +626,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   // The arrows the body showed: their points, phases and times all come with the one run.
   const fromShots = ({ use, shots, parts, points, guess: seen }) => {
     const x = L.current, v = vid.current, f = fps.current, life = f * slowOf(x), n = Math.round(v.duration * f), model = timing(getReviews(), athleteId), start = getStart(clipId);
-    if (points) { mergeTracked(x.tracked, points(), parts); x.engine = use; resteer(); }
+    if (points) { mergeTracked(x.tracked, points(), x.engine === use ? parts : undefined); x.engine = use; resteer(); }
     const made = shots.map(({ release, from }, i) => {
       const sugg = { release, follow: Math.min(n - 1, release + Math.max(2, Math.round(0.08 * life))) }, conf = { release: 0.9, follow: 0.55 };
       adjust(sugg, conf, life, n, i ? "stance" : start, model); // what the coach's own reviews say of the phases the body doesn't show; "Clip starts at" speaks of the first arrow
@@ -673,8 +676,9 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     if (!keys.length) { say(l.placeFirst); return; }
     const v = vid.current, L0 = L.current, n = Math.round(v.duration * fps.current), ctl = {};
     const progress = (d) => setMsg(fill(l.tracking, { d: Math.max(0, d - f0), t: n - f0 }));
+    const use = Object.keys(L0.tracked).length && L0.engine ? L0.engine : engine; // one clip, one tracker: two of them read the same arm degrees apart
     v.pause(); setBusy("track"); setMsg(l.aiStarting);
-    const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, from: Math.max(0, f0 - Math.round(fps.current)) /* a tracker starting cold misreads its first half second */, engine, onLoad: loadingModel, onReady: () => setMsg(l.aiRunning), onProgress: progress });
+    const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, from: Math.max(0, f0 - Math.round(fps.current)) /* a tracker starting cold misreads its first half second */, engine: use, onLoad: loadingModel, onReady: () => setMsg(l.aiRunning), onProgress: progress });
     stopRun.current = () => { ctl.stopped = true; run.stop(); };
     const out = await run.done.catch((e) => { if (!ctl.stopped) import("../errors.js").then((m) => m.recordError(e, "follow")).catch(() => {}); return null; });
     stopRun.current = null; setBusy(null);
@@ -688,7 +692,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       for (const f in x.points[k]) if (+f > f0 && x.points[k][f][2] !== "m") delete x.points[k][f];
       x.tracked[k] = { ...Object.fromEntries(Object.entries(x.tracked[k] || {}).filter(([f]) => +f < f0)), ...path };
     }
-    resteer(); edited(); say(missed.length ? fill(l.notSeen, { n: missed.length }) : l.followed);
+    x.engine = use; resteer(); edited(); say(missed.length ? fill(l.notSeen, { n: missed.length }) : l.followed);
   };
   const aiTrack = async () => {
     const v = vid.current, L0 = L.current, n = Math.round(v.duration * fps.current), ctl = {};
@@ -766,9 +770,11 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const makeSheet = () => {
     if (at?.release == null) { say(tr.form.sheetNeeds); return; }
     vid.current.pause(); setBusy("export"); setMsg(tr.form.sheetMaking);
-    drawSheet().then((blob) => { setSnap({ blob, url: URL.createObjectURL(blob), at: at.release, sheet: true }); setMsg(""); })
+    let off = false;
+    stopRun.current = () => { off = true; };
+    drawSheet().then((blob) => { if (off) { say(l.stopped); return; } setSnap({ blob, url: URL.createObjectURL(blob), at: at.release, sheet: true }); setMsg(""); })
       .catch((e) => { say(tr.form.sheetFail); import("../errors.js").then((m) => m.recordError(e, "sheet")).catch(() => {}); })
-      .then(() => setBusy(null));
+      .then(() => { stopRun.current = null; setBusy(null); });
   };
   const drawSheet = async () => {
     const v = vid.current, life = slowOf(x), rel = at.release;
@@ -796,6 +802,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
         onTrack={() => aiTrack()} tracking={busy ? msg || l.working : null} l={l} />
       <FormPanel form={form} others={others} ranges={athlete?.formRanges} view={x.camera_angle} tracked={hasPoints} released={at?.release != null} busy={busy ? msg || l.working : null} onTrack={() => aiTrack()} onSharper={weak ? () => findPhases("rtm") : null}
         onAll={athleteId ? () => leave(onForm) : null} l={l} fm={tr.form} />
+      {slowOf(x) === 1 && at?.release - at?.anchor > 10 && at.anchor != null && <p className="lb-hint" role="status">{l.slowAsk}</p>}
       <h3>{l.phasesTitle}</h3>
       <ol className="lb-phases">
         {x.phases.map((p, i) => (
@@ -811,7 +818,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       </div>
       <h3>{l.faults}</h3>
       <div className="lb-chips">
-        {FAULTS.map((t, i) => { const on = x.faults.includes(t); return <button key={t} className={on ? "on" : ""} aria-pressed={on} onClick={() => { x.faults = on ? x.faults.filter((y) => y !== t) : [...x.faults, t]; if (x.faults.length) x.verdict = "fault"; edited(); }}>{tr.quick.faults[i] || t}</button>; })}
+        {FAULTS.map((t, i) => { const on = x.faults.includes(t); return <button key={t} className={on ? "on" : ""} aria-pressed={on} onClick={() => { x.faults = on ? x.faults.filter((y) => y !== t) : [...x.faults, t]; if (x.faults.length) x.verdict = "fault"; else if (x.verdict === "fault") x.verdict = null; edited(); }}>{tr.quick.faults[i] || t}</button>; })}
       </div>
       <label className="lb-field">{fill(l.noteTo, { name: athlete?.name?.split(" ")[0] || l.archer })}
         <textarea rows={3} value={x.notes} placeholder={l.notesPh} onChange={(e) => set("notes", e.target.value)} />
@@ -913,7 +920,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
                   <select value={x?.camera_angle || ""} onChange={(e) => setView(e.target.value)}><option value="">{l.viewUnset}</option>{VIEWS.map((k) => <option key={k} value={k}>{l.views[k]}</option>)}</select>
                 </label>
                 <label className="lb-pick"><span>{l.slowLabel}</span>
-                  <select value={x ? slowOf(x) : 1} onChange={(e) => { const k = +e.target.value; x.capture_fps = k > 1 ? fps.current * k : null; edited(); }}>{[1, 2, 4, 8].map((k) => <option key={k} value={k}>{k === 1 ? l.slowOff : fill(l.slowBy, { n: k })}</option>)}</select>
+                  <select value={x ? slowOf(x) : 1} onChange={(e) => { const k = +e.target.value; x.capture_fps = k > 1 ? fps.current * k : null; refine(); edited(); }}>{[1, 2, 4, 8].map((k) => <option key={k} value={k}>{k === 1 ? l.slowOff : fill(l.slowBy, { n: k })}</option>)}</select>
                 </label>
                 <label className="lb-pick"><span>{l.startsAt}</span>
                   <select value={start} onChange={(e) => { setStartS(e.target.value); setStart(clipId, e.target.value); }}>{STARTS.map((k) => <option key={k} value={k}>{l.starts[k]}</option>)}</select>

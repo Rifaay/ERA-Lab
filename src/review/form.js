@@ -1,7 +1,7 @@
 // What one arrow looked like, in numbers: the body at full draw, how it held and how it let go. Pure, so it is tested in
 // Node (form.test.js). Only a clip filmed side on is measured. Angles are read against the archer's own body or the line
 // between the two hands, not the picture's edge, so a tilted phone changes little; the trunk's lean is the exception.
-import { measured, ptAt } from "./labels.js";
+import { measured, ptAt, slowOf } from "./labels.js";
 import { releaseMoves } from "./moves.js";
 import { angleOf } from "./draw.js";
 import { timings } from "./series.js";
@@ -27,6 +27,13 @@ const median = (xs) => { const s = [...xs].sort((a, b) => a - b), m = s.length >
 const DEG = 180 / Math.PI;
 // signed angle from direction u to direction v, up in the picture counted positive whichever way the archer faces
 const rise = (u, v) => Math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1]) * DEG * -Math.sign(u[0] || 1);
+
+// Every arrow of a clip that can be measured, each knowing which one it is (k) and out of how many (of): one that can't be
+// measured must not hand its number, or the clip's score, to its neighbour.
+export const formsOf = (labels, ar) => {
+  const arrows = labels.arrows || [labels.phases || []];
+  return arrows.map((phases, k) => { const m = formOf({ phases, points: labels.points, fps: labels.playback_fps, ar, slow: slowOf(labels), view: labels.camera_angle }); return m && { ...m, k, of: arrows.length }; }).filter(Boolean);
+};
 
 // phases: one arrow's; points, fps, ar (width / height), slow and view: the clip's. null when nothing can be measured.
 export function formOf({ phases, points, fps, ar, slow = 1, view }) {
