@@ -9,7 +9,7 @@ const AR = [
 ];
 const AFTER = /^(من|منذ|خلال|بعد|إلى|في|على)$/; // after these a pair is "…ين", not "…ان"
 export const counted = (text) => text
-  .replace(/(^|[^\d.,/\w-])1 (arrow|session|week|day|archer|clip|shot|end|competition)s\b/g, "$11 $2")
+  .replace(/(^|[^\d.,/\w-])1 ((?:open )?(?:arrow|session|week|day|archer|clip|shot|end|competition|goal))s\b/g, "$11 $2")
   .replace(/(^|[^\d.,/])(?:([\u0621-\u0652]+) )?(\d+) ([\u0621-\u0652]+)/g, (all, lead, before, num, word) => {
     const w = AR.find((x) => x[5].test(word)), n = +num, r = n % 100;
     if (!w) return all;

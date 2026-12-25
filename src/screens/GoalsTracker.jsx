@@ -1,4 +1,4 @@
-import { fill, counted } from "../fill.js";
+import { fill } from "../fill.js";
 import { useMemo, useState } from "react";
 import Icon from "../icons";
 import ArcherSelect from "../ArcherSelect";
@@ -131,7 +131,7 @@ function ProgressPanel({ goal, tr, onUpdate }) {
         {goal.metric && !logs.length && <Badge>{g.sug.auto}</Badge>}
         {goal.dueDate && (
           <Badge tone={dl != null && dl < 0 ? "red" : "gray"}>
-            {dl != null && dl < 0 ? g.overdue : counted(`${dl} ${g.daysLeft}`)}
+            {dl != null && dl < 0 ? g.overdue : fill(g.daysLeft, { n: dl })}
           </Badge>
         )}
       </div>
