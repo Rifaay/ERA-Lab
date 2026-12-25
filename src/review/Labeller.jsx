@@ -576,7 +576,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     const read = await run.done.catch((e) => { import("../errors.js").then((m) => m.recordError(e, "shots")).catch(() => {}); return false; });
     const poses = read && fillHalf(read);
     stopRun.current = null; setBusy(null); setMsg("");
-    return stopped ? null : poses && { use, shots: arrowsAt(poses, runs, life, ar), above, down: cameDown(poses, runs, life, ar), parts, points: () => toPoints(poses, fps.current) };
+    return stopped ? null : poses && { use, shots: arrowsAt(poses, runs, life, ar), runs, above, down: cameDown(poses, runs, life, ar), parts, points: () => toPoints(poses, fps.current) };
   };
   // the body says when the draw began and the anchor landed, better than the picture's movement does
   const refine = () => {
@@ -606,7 +606,8 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     }
     const start = getStart(clipId), life = m.fps * slowOf(x); // frames in a second of real time: what "a still half second" is counted in
     const r = suggestPhases(m.values, life, m.change, start);
-    if (!r) { say(l.noHold); if (!x.camera_angle) setAsk({ guess: null }); return; }
+    // full draws were seen: a release anywhere else is somebody warming up or walking off
+    if (!r || (body?.runs?.length && !body.runs.some(([a, b]) => r.sugg.release >= a && r.sugg.release <= b + life))) { say(l.noHold); if (!x.camera_angle) setAsk({ guess: null }); return; }
     if (!r.held) adjust(r.sugg, r.conf, life, m.values.length, start, timing(getReviews(), athleteId)); // held: nothing before it to fill in
     applySuggested(x.phases, r.sugg, r.conf, m.fps);
     if (x.arrows) x.arrows[x.arrow_i] = x.phases;
