@@ -367,6 +367,8 @@ const runSync = async (f, today) => {
 
   const state = get(STATE, { base: {} });
   const base = { ...state.base };
+  // A new phone starts with an empty name and club. They are not a change by the coach, so the cloud's are taken.
+  if (remote.settings.main && !state.base.settings?.main && !Object.values(lists.settings).some(Boolean)) delete local.settings.main;
   let changedHere = 0, sent = 0;
   const kept = get(CONFLICTS, []);
   for (const kind of KINDS) {

@@ -118,6 +118,16 @@ test("two devices: adds, deletions and conflicts carry over; children never reac
   assert.deepEqual(st.getAthletes().map((a) => a.id).sort(), ["a1", "c1"], "the phone keeps its copy");
   assert.deepEqual(cloud.get("athletes/a1").data, { id: "a1", private: true }, "and never uploads it again");});
 
+test("a new phone takes the coach's name and club from the cloud instead of blanking them", async () => {
+  const c = account2(), first = new Map(), second = new Map();
+  mem = first; asUser("coachA"); st.saveSettings({ coachName: "Coach", club: "Club" }); await syncNow(c.f, today);
+  mem = second; asUser("coachA"); await syncNow(c.f, today);
+  assert.deepEqual(st.getSettings(), { coachName: "Coach", club: "Club" });
+  st.saveSettings({ coachName: "", club: "" }); await syncNow(c.f, today); // emptied on purpose later: that travels
+  mem = first; await syncNow(c.f, today);
+  assert.equal(st.getSettings().coachName, "");
+});
+
 test("a restore on one device merges with the cloud instead of deleting the other device's records", async () => {
   on("phone");
   st.saveSession({ id: "new-on-phone", athleteId: "a1", score: 70 });
