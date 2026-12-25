@@ -2,6 +2,7 @@ import { fill } from "./fill.js";
 import { useEffect, useRef, useState } from "react";
 import { cleanName, USERNAME_RE, myUsername, setUsername, findPeople, myRequests, answerLink, withdrawRequest, problem } from "./people";
 import { getAthletes, saveAthlete, calcAgeBand, uid } from "./storage";
+import { isoDay } from "./stats";
 import { isLinked, canInvite, saveLink, refreshInvites } from "./archer";
 import { Button } from "@/components/ui/button";
 import { Box, Field, Input, Select } from "./components/parts";
@@ -152,7 +153,7 @@ export function Requests({ tr, mode, onChange, onLinked }) {
               </Field>
               {pick === "new" && <>
                 <Field label={p.fullName}><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} /></Field>
-                <Field label={p.dob}><Input type="date" value={dob} onChange={(e) => setDob(e.target.value)} /></Field>
+                <Field label={p.dob}><Input type="date" value={dob} max={isoDay(new Date())} onChange={(e) => setDob(e.target.value)} /></Field>
               </>}
               <div className="flex flex-wrap gap-3">
                 <Button type="submit" className="h-11 px-5" isDisabled={busy || !pick}>{p.confirm}</Button>

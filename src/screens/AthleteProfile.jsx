@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { getAthletes, saveAthlete, deleteAthlete, calcAgeBand, calcWACategory, uid, mergeEdit } from "../storage";
 import { configured, signedIn } from "../sync";
+import { isoDay } from "../stats";
 import { linkOf, unlink, canInvite, queueUnlink } from "../archer";
 import { Button } from "@/components/ui/button";
 import { Box, Badge, Chip, Field, Fold, Input, Select, Textarea } from "../components/parts";
@@ -24,11 +25,12 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
   const [shown, setShown] = useState(selectedId);
   if (shown !== selectedId) { setShown(selectedId); load(formFor(selectedId, athletes)); }
 
-  const ageBand  = calcAgeBand(form.dob);
+  const today = isoDay(new Date()), unborn = form.dob > today;
+  const ageBand  = unborn ? null : calcAgeBand(form.dob);
   const waCategory = calcWACategory(form.discipline, form.gender, ageBand);
 
   const handleSave = () => {
-    if (!form.name.trim()) return;
+    if (!form.name.trim() || unborn) return;
     const id = form.id || uid();
     const edited = { ...form, id, ageBand: ageBand || form.ageBand };
     const updated = mergeEdit(getAthletes().find((x) => x.id === id), opened, edited);
@@ -104,9 +106,11 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
         )}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={p.dob}><Input type="date" value={form.dob} onChange={(e) => set("dob", e.target.value)} /></Field>
+          <Field label={p.dob}><Input type="date" value={form.dob} max={today} aria-invalid={unborn} aria-describedby={unborn ? "athlete-dob-error" : undefined} onChange={(e) => set("dob", e.target.value)} /></Field>
           <Field label={p.startDate}><Input type="date" value={form.startDate || ""} onChange={(e) => set("startDate", e.target.value)} /></Field>
         </div>
+
+        {unborn && <p id="athlete-dob-error" className="font-semibold text-destructive" role="alert">{p.dobFuture}</p>}
 
         {ageBand && (
           <div className="flex flex-wrap gap-2">
@@ -144,7 +148,7 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
         </Fold>
 
         <div className="flex flex-wrap justify-between gap-3">
-          <Button className="h-11 px-6" onPress={handleSave} isDisabled={!form.name.trim()}>{p.save}</Button>
+          <Button className="h-11 px-6" onPress={handleSave} isDisabled={!form.name.trim() || unborn}>{p.save}</Button>
           {form.id && <Button variant="destructive" className="h-11 px-5" onPress={handleDelete}>{p.delete}</Button>}
         </div>
         {saved && <p className="font-semibold text-primary" role="status" aria-live="polite">{p.saved}</p>}
