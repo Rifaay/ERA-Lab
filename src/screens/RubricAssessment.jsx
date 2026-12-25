@@ -119,10 +119,10 @@ export default function RubricAssessment({ tr, lang, selectedId }) {
                 {[1, 2, 3, 4, 5].map((n) => <ToggleGroupItem key={n} id={String(n)} variant="outline" className="h-16 text-2xl font-bold data-selected:!border-black data-selected:!bg-black data-selected:!text-white">{n}</ToggleGroupItem>)}
               </ToggleGroup>
               <div className="grid grid-cols-[1fr_2fr] gap-3">
-                <Button variant="outline" className="h-11" isDisabled={step === 0} onPress={() => setStep(step - 1)}><Icon name={lang === "ar" ? "next" : "prev"} size={18} />{tr.range.ov.back}</Button>
+                <Button variant="outline" className="h-11" isDisabled={step === 0} onPress={() => setStep(step - 1)}><Icon name="prev" size={18} />{tr.range.ov.back}</Button>
                 {final
                   ? <Button className="h-11" onPress={handleSave}>{r.save}</Button>
-                  : <Button className="h-11" onPress={next}>{tr.common.next}<Icon name={lang === "ar" ? "prev" : "next"} size={18} /></Button>}
+                  : <Button className="h-11" onPress={next}>{tr.common.next}<Icon name="next" size={18} /></Button>}
               </div>
             </div>
           );

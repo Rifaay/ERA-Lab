@@ -81,7 +81,7 @@ export default function SessionLogger({ lang, tr, selectedId }) {
                   </span>
                   <span className="flex items-center gap-2">
                     {sess.score && <Figure className="text-2xl">{sess.score}{sess.outOf ? <small className="text-sm font-semibold text-muted-foreground">/{sess.outOf}</small> : null}</Figure>}
-                    {sess.range && <Icon name={lang === "ar" ? "prev" : "next"} size={18} />}
+                    {sess.range && <Icon name="next" size={18} />}
                   </span>
                 </Button>
                 <Actions label={tr.range.ov.more}>
