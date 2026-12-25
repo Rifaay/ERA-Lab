@@ -25,7 +25,7 @@ export const saidIn = (labels) => ({
 
 // The same, once the record has moved on since the labels were opened: another device may have added to it. What wasn't
 // touched here follows the record; fault by fault, both sides' changes count; a note written on both keeps both.
-// opened: saidIn() the labels as last read or saved.
+// opened: saidIn() the record as last read, taken in or saved.
 export function catchUp(labels, record, opened) {
   const now = saidIn(labels);
   if (!record || !opened) return now;
@@ -33,8 +33,9 @@ export function catchUp(labels, record, opened) {
   for (const k in now) out[k] = same(now[k], opened[k]) ? there[k] : now[k];
   out.faults = [...there.faults.filter((f) => now.faults.includes(f) || !opened.faults.includes(f)), ...now.faults.filter((f) => !opened.faults.includes(f) && !there.faults.includes(f))];
   if (now.notes && there.notes && !same(now.notes, opened.notes) && !same(there.notes, opened.notes) && !same(now.notes, there.notes)) {
-    const was = opened.notes; // one side wrote round the old note: the other side's version of it goes in its place
-    out.notes = was && there.notes.includes(was) ? there.notes.replace(was, () => now.notes) : was && now.notes.includes(was) ? now.notes.replace(was, () => there.notes) : `${there.notes}\n${now.notes}`;
+    // whichever side only added lines round the old note takes the other side's version of it in its place; else both stand
+    const was = opened.notes, round = (t) => was && `\n${t}\n`.includes(`\n${was}\n`), put = (t, x) => `\n${t}\n`.replace(`\n${was}\n`, () => `\n${x}\n`).slice(1, -1);
+    out.notes = round(there.notes) ? put(there.notes, now.notes) : round(now.notes) ? put(now.notes, there.notes) : `${there.notes}\n${now.notes}`;
   }
   return out;
 }

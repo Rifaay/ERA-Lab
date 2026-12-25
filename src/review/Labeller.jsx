@@ -102,6 +102,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const L = useRef(null), fps = useRef(30), size = useRef({ w: 1, h: 1 }), Z = useRef({ k: 1, x: 0, y: 0 });
   const G = useRef(null), fingers = useRef(new Map()), pinch = useRef(null), fall = useRef(null), angleDraft = useRef(null);
   const marks = useRef([]), stopRun = useRef(null), saveTimer = useRef(0), msgTimer = useRef(0), wheelTimer = useRef(0), S = useRef({}), viewRun = useRef(null);
+  const held = useRef(false); // leaving was held back once, for a save that failed
   const opened = useRef(null); // what the coach had said when the labels were last read or saved
   const [clip, setClip] = useState(null);
   const [url, setUrl] = useState(null);
@@ -199,18 +200,20 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   // Every edit is kept on this device a moment later: the full labels on the clip, the short review for the rest of the app.
   const keep = async () => {
     const x = L.current;
-    if (!x) return;
+    if (!x) return true;
     x.labelled_at = new Date().toISOString(); x.clip = clipId; x.playback_fps = fps.current;
     let kept = true; // two stores, each with its own room: one being full must not cost the other
     try {
       const record = getReviews().find((r) => r.id === clipId), said = catchUp(x, record, opened.current);
       if (JSON.stringify(said) !== JSON.stringify(saidIn(x))) { Object.assign(x, said); if (!said.shot) delete x.shot; setVer((n) => n + 1); } // another device added something: show it too
+      if (record) opened.current = saidIn(record); // taken in now, even if the write below fails
       const next = reviewFromLabels(x, { sessions: getSessions(), athletes: getAthletes(), selectedId: athleteId, clipStart: getStart(clipId), aspect: size.current.w / size.current.h /* the stage keeps the video's shape, and outlives the video on leaving */ });
       saveReview(mergeReview(record, next));
       opened.current = said;
     } catch { kept = false; }
     await updateClip(clipId, { labels: JSON.parse(JSON.stringify(x)) }).catch(() => { kept = false; });
     if (!kept) say(l.saveFail);
+    return kept;
   };
   useEffect(() => { latest.current = keep; });
   const edited = () => {
@@ -771,7 +774,13 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const others = form && athleteId ? arrowsOf(getReviews(), athleteId).filter((a) => a.id !== clipId && a.engine === (x.engine || "")) : [];
   const drills = [...new Set(getExercises().filter((e) => !e.athleteId || e.athleteId === athleteId).map((e) => e.name))];
   // Leaving this screen drops an edit still waiting for its save, so keep everything first.
-  const leave = async (then) => { clearTimeout(saveTimer.current); saveTimer.current = 0; await keep(); then(); };
+  // A save that failed holds the coach here once, so it is seen; a second tap leaves all the same.
+  const leave = async (then) => {
+    clearTimeout(saveTimer.current); saveTimer.current = 0;
+    const kept = await keep(), warned = held.current;
+    held.current = !kept;
+    if (kept || warned) then();
+  };
   const openCompare = () => leave(() => setPicking(true));
   // One picture for the archer: full draw, release and follow-through with the body drawn on, the numbers, note and drill.
   const makeSheet = () => {

@@ -75,6 +75,9 @@ test("what another device added while the clip was open is taken in, not overwri
   assert.equal(catchUp({ ...blank, notes: "mine" }, there, blank).notes, "late\nmine");
   const old = { ...blank, notes: "Drop shoulder" };
   assert.equal(catchUp({ ...old, notes: "Drop shoulder more" }, { ...old, notes: "Drop shoulder\nGood tempo" }, old).notes, "Drop shoulder more\nGood tempo");
+  assert.equal(catchUp({ ...old, notes: "Drop shoulder\nLow elbow" }, { ...old, notes: "Drop shoulder, arm high" }, old).notes, "Drop shoulder, arm high\nLow elbow");
+  const record = { ...old, notes: "Drop shoulder\nGood tempo" }, merged = catchUp({ ...old, notes: "Drop shoulder more" }, record, old);
+  assert.deepEqual(catchUp(merged, record, record), merged, "taken in once, even when that save failed");
   assert.deepEqual(catchUp({ ...blank }, there, there), blank, "cleared here stays cleared");
 });
 
