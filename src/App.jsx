@@ -70,6 +70,7 @@ export default function App({ tr, lang, setLang, open }) {
   const [selectedId, setSelectedId] = useState(() => getRange().live?.athlete_id || getUi().selectedId || "");
   const lastIn = useRef({}); // the screen last open in each stage: tapping a stage returns there
   const [planId, setPlanId] = useState(() => getUi().planId || null); // the plan open in the planner
+  const [draft, setDraft] = useState(null); // a new archer half filled in on the profile screen
   const [athletesTick, setAthletesTick] = useState(0); // bump to re-read after a save
 
   const athletes = useMemo(() => getAthletes(), [athletesTick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -230,7 +231,7 @@ export default function App({ tr, lang, setLang, open }) {
             )}
             {!split && screen === "roster"    && <Roster tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onNew={newArcher} />}
             {!split && screen === "archer"    && selected && <Archer tr={tr} lang={lang} selectedId={selectedId} onGo={(to) => (to === "planner" ? openPlan(planFor(selectedId, new Date().getFullYear())?.id) : go(to))} onLink={() => setLinkTick((n) => n + 1)} />}
-            {screen === "profile"   && <AthleteProfile    lang={lang} tr={tr} selectedId={selectedId} onSelect={setSelectedId} onSaved={handleAthleteSaved} />}
+            {screen === "profile"   && <AthleteProfile    lang={lang} tr={tr} selectedId={selectedId} onSelect={setSelectedId} onSaved={handleAthleteSaved} draft={draft} onDraft={setDraft} />}
             {screen === "range"     && (!selected || !linked) && <Range key={selectedId} tr={tr} lang={lang} selectedId={selectedId} />}
             {screen === "clips"     && <Clips key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={go} />}
             {screen === "review"    && <Review selectedId={selectedId} tr={tr} lang={lang} onBack={() => go("clips")} onGo={go} />}
@@ -245,7 +246,7 @@ export default function App({ tr, lang, setLang, open }) {
             {screen === "stats"     && <Stats key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={go} />}
             {screen === "report"    && <Report key={selectedId} tr={tr} lang={lang} selectedId={selectedId} />}
             {screen === "equipment" && selected && <div className="screen"><div className="flex flex-col gap-6"><h2 className="mb-0">{tr.equip.title}</h2><Box className="mx-auto w-full max-w-3xl"><EquipmentView key={selectedId} tr={tr} lang={lang} athleteId={selectedId} onSaved={() => setAthletesTick((n) => n + 1)} /></Box></div></div>}
-            {screen === "settings"  && <Settings          lang={lang} tr={tr} onDataCleared={() => { setSelectedId(""); setAthletesTick((n) => n + 1); }} onGo={go} />}
+            {screen === "settings"  && <Settings          lang={lang} tr={tr} onDataCleared={() => { setSelectedId(""); setDraft(null); setAthletesTick((n) => n + 1); }} onGo={go} />}
             {screen === "legal"     && <Legal lang={lang} />}
             </Fragment>
           </main>

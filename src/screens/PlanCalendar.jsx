@@ -20,7 +20,7 @@ export function SeasonChart({ plan, year, lang, pl, comps, nowWeek, onOpen }) {
   const max = Math.max(1, ...Object.values(plan.targets || {}).map((t) => +t?.arrows || 0));
   const wide = useWide(900), [at, setAt] = useState(nowWeek || 1);
   const nameOf = (w) => { const k = plan.weeks?.[w], n = +plan.targets?.[w]?.arrows || 0; return `${pl.wk}${w} · ${k ? pl.phases[k] : pl.flow.notPlanned}${n ? ` · ${fill(pl.flow.arrowsN, { n })}` : ""}`; };
-  const slide = (e) => { const r = e.currentTarget.getBoundingClientRect(); setAt(Math.min(52, Math.max(1, Math.ceil(((e.clientX - r.left) / r.width) * 52)))); };
+  const slide = (e) => { if (e.type === "pointermove" && !e.buttons) return; const r = e.currentTarget.getBoundingClientRect(); setAt(Math.min(52, Math.max(1, Math.ceil(((e.clientX - r.left) / r.width) * 52)))); };
   const months = Array.from({ length: 12 }, (_, m) => new Date(year, m, 1).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { month: lang === "ar" ? "narrow" : "short" }));
   return (
     <div dir="ltr" className="flex flex-col gap-1">
