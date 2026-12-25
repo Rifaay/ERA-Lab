@@ -38,10 +38,10 @@ export function SeasonChart({ plan, year, lang, pl, comps, nowWeek, onOpen }) {
           );
         })}
       </div>
-      <div className="grid grid-cols-12 text-center text-xs text-muted-foreground" aria-hidden="true">{months.map((m, i) => <span key={i}>{m}</span>)}</div>
+      <div className="grid grid-cols-12 whitespace-nowrap text-center text-[11px] tracking-tighter text-muted-foreground" aria-hidden="true">{months.map((m, i) => <span key={i}>{m}</span>)}</div>
       {!wide && <div className="mt-2 flex gap-2">
         <Button variant="outline" className="size-11" isDisabled={at === 1} aria-label={pl.flow.prevWeek} onPress={() => setAt(at - 1)}><Icon name="prev" size={18} /></Button>
-        <Button variant="outline" className="h-11 min-w-0 flex-1 px-2" onPress={() => onOpen(at)}><span className="truncate">{nameOf(at)}</span></Button>
+        <Button variant="outline" className="h-11 min-w-0 flex-1 px-2" onPress={() => onOpen(at)}><span className="text-sm leading-tight whitespace-normal">{nameOf(at)}</span></Button>
         <Button variant="outline" className="size-11" isDisabled={at === 52} aria-label={pl.flow.nextWeek} onPress={() => setAt(at + 1)}><Icon name="next" size={18} /></Button>
       </div>}
     </div>

@@ -196,7 +196,7 @@ export const t = {
       start: "Start range session", profile: "Edit profile", back: "All archers",
     },
     profile: {
-      title: "Athlete profile", namePh: "e.g. Sam Ali",
+      title: "Athlete profile", namePh: "e.g. Sam Ali", nameRequired: "Write the archer's name",
       newTitle: "Add a new athlete",
       newDescription: "Create an athlete profile to record sessions, plans, assessments, and progress.",
       name: "Full name", dob: "Date of Birth",
@@ -926,7 +926,7 @@ followers: {
       start: "ابدأ جلسة ميدان", profile: "تعديل الملف", back: "كل الرماة",
     },
     profile: {
-      title: "ملف الرياضي", namePh: "مثال: أحمد علي",
+      title: "ملف الرياضي", namePh: "مثال: أحمد علي", nameRequired: "اكتب اسم الرامي",
       newTitle: "إضافة رامٍ جديد",
       newDescription: "أنشئ ملفاً للرامي لتسجيل الجلسات والخطط والتقييمات والتقدم.",
       name: "الاسم الكامل", dob: "تاريخ الميلاد",

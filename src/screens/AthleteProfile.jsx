@@ -95,7 +95,7 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved, draf
               onChange={(e) => { set("name", e.target.value); setNameTouched(true); }}
               placeholder={p.namePh}
             />
-            {nameTouched && !form.name.trim() && <p id="athlete-name-error" className="font-semibold text-destructive" role="alert">{p.nameRequired || "Athlete name is required"}</p>}
+            {nameTouched && !form.name.trim() && <p id="athlete-name-error" className="font-semibold text-destructive" role="alert">{p.nameRequired}</p>}
           </Field>
           <Field label={p.gender}>
             <Select value={form.gender} onChange={(e) => set("gender", e.target.value)}>
