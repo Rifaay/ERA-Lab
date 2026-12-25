@@ -12,6 +12,8 @@
 @import "@mantine/core/styles/Group.layer.css";
 @import "@mantine/core/styles/ColorSwatch.layer.css";
 @import "@mantine/charts/styles.layer.css";
+/* The app has one light theme: without this, `dark:` classes follow the phone and turn white buttons grey. */
+@custom-variant dark (&:where(.dark, .dark *));
 /* Only redesigned files are scanned: old class names such as "grow" would otherwise turn into utilities. Add each as it moves. */
 @source "./components";
 @source "./screens/CoachDashboard.jsx";
