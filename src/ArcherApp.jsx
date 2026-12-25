@@ -76,7 +76,7 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
     const send = async () => {
       if (busy) { again = true; return; }
       busy = true;
-      try { if (navigator.onLine !== false) { if (await restoreHistory()) setTick((n) => n + 1); await uploadSessions(getRange().live, getSessions()); } } catch (e) { console.warn("Upload failed", e); }
+      try { if (navigator.onLine !== false) { if (await restoreHistory().catch((e) => { console.warn("Earlier sessions not loaded", e); return 0; })) setTick((n) => n + 1); await uploadSessions(getRange().live, getSessions()); } } catch (e) { console.warn("Upload failed", e); }
       busy = false; count();
       if (again) { again = false; send(); }
     };
