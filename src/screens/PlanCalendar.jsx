@@ -20,12 +20,12 @@ export function SeasonChart({ plan, year, lang, pl, comps, nowWeek, onOpen }) {
   const max = Math.max(1, ...Object.values(plan.targets || {}).map((t) => +t?.arrows || 0));
   const wide = useWide(900), [at, setAt] = useState(nowWeek || 1);
   const nameOf = (w) => { const k = plan.weeks?.[w], n = +plan.targets?.[w]?.arrows || 0; return `${pl.wk}${w} · ${k ? pl.phases[k] : pl.flow.notPlanned}${n ? ` · ${fill(pl.flow.arrowsN, { n })}` : ""}`; };
-  const slide = (e) => { if (e.type === "pointermove" && !e.buttons) return; const r = e.currentTarget.getBoundingClientRect(); setAt(Math.min(52, Math.max(1, Math.ceil(((e.clientX - r.left) / r.width) * 52)))); };
+  const slide = (e) => { if (e.type === "pointermove" && !e.buttons) return; const r = e.currentTarget.getBoundingClientRect(); const x = lang === "ar" ? r.right - e.clientX : e.clientX - r.left; setAt(Math.min(52, Math.max(1, Math.ceil((x / r.width) * 52)))); };
   const months = Array.from({ length: 12 }, (_, m) => new Date(year, m, 1).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { month: lang === "ar" ? "narrow" : "short" }));
   return (
-    <div dir="ltr" className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1">
       <div className="relative h-5" aria-hidden="true">
-        {comps.map((c) => <b key={c.id} className="absolute grid size-5 -translate-x-1/2 place-items-center rounded-full bg-black text-[11px] text-white" style={{ left: `${((c.week - 0.5) / 52) * 100}%` }}>{c.priority}</b>)}
+        {comps.map((c) => <b key={c.id} className="absolute grid size-5 -translate-x-1/2 rtl:translate-x-1/2 place-items-center rounded-full bg-black text-[11px] text-white" style={{ insetInlineStart: `${((c.week - 0.5) / 52) * 100}%` }}>{c.priority}</b>)}
       </div>
       <div className="flex h-32 touch-pan-y items-end gap-px" onPointerDownCapture={wide ? undefined : slide} onPointerMoveCapture={wide ? undefined : slide}>
         {Array.from({ length: 52 }, (_, i) => i + 1).map((w) => {
@@ -39,7 +39,7 @@ export function SeasonChart({ plan, year, lang, pl, comps, nowWeek, onOpen }) {
         })}
       </div>
       <div className="grid grid-cols-12 text-center text-xs text-muted-foreground" aria-hidden="true">{months.map((m, i) => <span key={i}>{m}</span>)}</div>
-      {!wide && <div className="mt-2 flex gap-2" dir={lang === "ar" ? "rtl" : "ltr"}>
+      {!wide && <div className="mt-2 flex gap-2">
         <Button variant="outline" className="size-11" isDisabled={at === 1} aria-label={pl.flow.prevWeek} onPress={() => setAt(at - 1)}><Icon name="prev" size={18} /></Button>
         <Button variant="outline" className="h-11 min-w-0 flex-1 px-2" onPress={() => onOpen(at)}><span className="truncate">{nameOf(at)}</span></Button>
         <Button variant="outline" className="size-11" isDisabled={at === 52} aria-label={pl.flow.nextWeek} onPress={() => setAt(at + 1)}><Icon name="next" size={18} /></Button>

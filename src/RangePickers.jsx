@@ -66,7 +66,7 @@ export function Pick({ values, value, onChange, max, other }) {
       <Chip isSelected={typing} onChange={() => setTyping(true)} className="flex-1 justify-center rounded-lg">{other}</Chip>
       {/* the margin keeps the field clear of the Start bar when it takes the focus */}
       {typing && <label className="flex scroll-mb-32 items-center gap-2 text-sm text-muted-foreground"><input className={`${inputCls} w-24 scroll-mb-32`} type="number" inputMode="numeric" min={1} max={max} step={1} value={value} aria-label={other}
-        autoFocus onChange={(e) => onChange(e.target.value)} onBlur={() => onChange(String(Math.min(max, Math.max(1, Math.round(+value) || 1))))} /><bdi>1–{max}</bdi></label>}
+        autoFocus onChange={(e) => onChange(+e.target.value > max ? String(max) : e.target.value)} onBlur={() => onChange(String(Math.min(max, Math.max(1, Math.round(+value) || 1))))} /><bdi>1–{max}</bdi></label>}
     </div>
   );
 }

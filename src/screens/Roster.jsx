@@ -56,7 +56,7 @@ export default function Roster({ tr, tick, live = [], onOpen, onNew, activeId = 
               );
             })}
           </ul>
-        ) : <p>{r.none}</p>}
+        ) : <p>{rows.length ? r.none : r.empty}</p>}
 
         <Button variant="outline" className="h-11 w-full" onPress={onNew}><Icon name="plus" size={18} />{r.add}</Button>
       </Box>

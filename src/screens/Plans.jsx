@@ -92,16 +92,16 @@ export default function Plans({ tr, onOpen }) {
             <SwipeRow key={x.id} label={p.delete} onDelete={() => remove(x)}>
               <Button variant="outline" onPress={() => onOpen(x.id)} className={`h-auto w-full flex-col items-stretch gap-3 whitespace-normal rounded-xl p-4 text-start ${x.archers.length ? "" : "border-dashed"}`}>
                 <span className="flex items-start justify-between gap-3">
-                  <span className="flex min-w-0 flex-col"><b className="text-lg">{x.name}</b><small className="text-muted-foreground">{k ? `${pl.phases[k]} · ${pl.wk}${week}` : x.year !== year ? String(x.year) : p.notStarted}</small></span>
+                  <span className="flex min-w-0 flex-col"><b className="text-lg">{x.name}</b><small className="text-muted-foreground">{k ? `${pl.phases[k]} · ${pl.wk}${week}` : x.year !== year ? String(x.year) : `${pl.flow.notPlanned} · ${pl.wk}${week}`}</small></span>
                   <span className="flex" aria-label={fill(p.archersN, { n: x.archers.length })}>
                     {x.archers.slice(0, 3).map((id) => <i key={id} className="-ms-1.5 grid size-8 place-items-center rounded-full border-2 border-background bg-muted text-xs font-bold not-italic first:ms-0">{initials(byId[id]?.name || "?")}</i>)}
                     {x.archers.length > 3 && <i className="-ms-1.5 grid size-8 place-items-center rounded-full border-2 border-background bg-muted text-xs font-bold not-italic">+{x.archers.length - 3}</i>}
                   </span>
                 </span>
-                <span className="flex h-3 gap-px" dir="ltr" aria-hidden="true">
+                <span className="flex h-3 gap-px" aria-hidden="true">
                   {Array.from({ length: 52 }, (_, i) => i + 1).map((w) => <i key={w} className={`flex-1 rounded-[1px] bg-muted ${x.year === year && w === week ? "outline-2 outline-black" : ""}`} style={x.weeks?.[w] ? { background: COLORS[x.weeks[w]] } : undefined} />)}
                 </span>
-                <small className="text-muted-foreground">{!x.archers.length ? p.draft : next ? fill(p.next, { prio: next.priority, name: next.name, n: inWeeks }) : p.noComps}</small>
+                <small className="text-muted-foreground">{!x.archers.length ? p.draft : next ? fill(p.next, { prio: next.priority, name: next.name, n: inWeeks }) : compsIn(x.comps, x.year).length ? p.compsDone : p.noComps}</small>
               </Button>
             </SwipeRow>
           );

@@ -156,7 +156,7 @@ export default function App({ tr, lang, setLang, open }) {
   const live = liveOf(liveRows, athletes);
   const linked = isLinked(selectedId); // read each time: an archer may have joined since the last screen
   const pickFirst = NEEDS_ARCHER.includes(screen) && !selected && !split;
-  const up = UP[screen] && (screen !== "profile" || selected ? UP[screen] : "dashboard");
+  const up = UP[screen] && (screen !== "profile" || selected ? UP[screen] : "roster");
   const activeHub = split && screen === "roster" ? "archer" : screen;
   const hubNav = (hub || (split && selected)) && (
     <nav className="hub-nav grid gap-1 rounded-xl bg-muted p-1" aria-label={selected.name}>

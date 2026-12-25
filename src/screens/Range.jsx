@@ -171,7 +171,7 @@ export default function Range({ tr, lang, selectedId }) {
     </>
   );
 
-  const last = getRange().setups?.[selectedId], same = !!last && ["distance", "face", "perEnd", "type"].every((k) => last[k] === setup[k]);
+  const last = getRange().setups?.[selectedId], same = !!last && !(setup.match && !setup.tuning) && ["distance", "face", "perEnd", "type"].every((k) => last[k] === setup[k]);
   if (step === "setup") return (
     <div className="screen rg-setup-screen" key={step}>
       <div className="flex flex-col gap-6 !max-w-[1280px]">

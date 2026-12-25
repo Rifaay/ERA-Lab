@@ -145,7 +145,7 @@ export const t = {
     },
     roster: {
       search: "Search archers", all: "All {n}", need: "Needs you {n}", linked: "Own app {n}", add: "Add an archer",
-      live: "shooting now", minor: "Under 18 · stays on this phone", none: "No archer matches.",
+      live: "shooting now", minor: "Under 18 · stays on this phone", none: "No archer matches.", empty: "No archers yet.",
     },
     readiness: {
       label: "Readiness", score: "{n} / 100", none: "Not enough data yet", noneHint: "Shoot a few sessions on the range and answer the questions after each.",
@@ -382,7 +382,7 @@ export const t = {
       levelSub: { foundation: "Form first, low volume", developing: "First competitions", performance: "National level", elite: "International" },
       levelNote: "Sets how many arrows the biggest week has. You can change it later in the plan's rules.",
       season: "Season", create: "Make the plan", afterCreate: "Next: add the competitions, build the season, then choose who follows it.",
-      notStarted: "Not started", draft: "Not given to anyone yet", next: "Next: {prio} · {name} in {n} weeks", noComps: "No competitions yet",
+      draft: "Not given to anyone yet", next: "Next: {prio} · {name} in {n} weeks", noComps: "No competitions yet", compsDone: "No competitions left this season",
       archersN: "{n} archers", withoutOne: "1 archer has no plan this season", withoutN: "{n} archers have no plan this season",
       delete: "Delete", confirmDelete: "Delete the plan “{name}”? Archers who follow it keep the copy on their phone until you send them another.",
       swipe: "Swipe a plan towards the start of the line to delete it.",
@@ -875,7 +875,7 @@ followers: {
     },
     roster: {
       search: "ابحث عن رامٍ", all: "الكل {n}", need: "يحتاجونك {n}", linked: "بتطبيقهم {n}", add: "أضف رامياً",
-      live: "يرمي الآن", minor: "أقل من ١٨ · يبقى على هذا الهاتف", none: "لا يوجد رامٍ مطابق.",
+      live: "يرمي الآن", minor: "أقل من ١٨ · يبقى على هذا الهاتف", none: "لا يوجد رامٍ مطابق.", empty: "لا يوجد رماة بعد.",
     },
     readiness: {
       label: "الجاهزية", score: "{n} / ١٠٠", none: "لا بيانات كافية بعد", noneHint: "ارمِ بضع جلسات في الميدان وأجب عن الأسئلة بعد كل جلسة.",
@@ -1108,7 +1108,7 @@ followers: {
       levelSub: { foundation: "الأسلوب أولاً، حجم قليل", developing: "أولى البطولات", performance: "مستوى وطني", elite: "مستوى دولي" },
       levelNote: "يحدد عدد سهام أكبر أسبوع. يمكنك تغييره لاحقاً من قواعد الخطة.",
       season: "الموسم", create: "أنشئ الخطة", afterCreate: "بعدها: أضف البطولات، ابنِ الموسم، ثم اختر من يتبعها.",
-      notStarted: "لم تبدأ", draft: "لم تُعطَ لأحد بعد", next: "التالي: {prio} · {name} بعد {n} أسابيع", noComps: "لا بطولات بعد",
+      draft: "لم تُعطَ لأحد بعد", next: "التالي: {prio} · {name} بعد {n} أسابيع", noComps: "لا بطولات بعد", compsDone: "لا بطولات متبقية هذا الموسم",
       archersN: "{n} رماة", withoutOne: "رامٍ واحد بلا خطة هذا الموسم", withoutN: "{n} رماة بلا خطة هذا الموسم",
       delete: "احذف", confirmDelete: "حذف الخطة «{name}»؟ يحتفظ متبعوها بالنسخة على هواتفهم حتى ترسل لهم غيرها.",
       swipe: "اسحب الخطة نحو بداية السطر لحذفها.",
@@ -1232,7 +1232,7 @@ followers: {
       rubricScale: "درجات المقياس من ١ (غائب) إلى ٥ (متقن)، متوسط لكل مجال.", rubricOld: "آخر تقييم في {date}، قبل هذه الفترة. الدرجات من ١ إلى ٥.",
       snapRemove: "إزالة هذه اللقطة من التقرير؟ تُحذف من هذا الجهاز.",
       videoTitle: "مراجعة الفيديو", noVideo: "لم تُوسم مقاطع في هذه الفترة.", videoLead: "{n} مقاطع موسومة؛ {good} منها رميات جيدة.", fault: "الخطأ", clips: "المقاطع", coachNotes: "ملاحظات المدرب",
-      goalsTitle: "الأهداف", noGoals: "لا توجد أهداف مفتوحة.", goal: "الهدف", progress: "التقدم", due: "الموعد", goalNow: "الآن {last}، والهدف {target} {label} · قطع {pct}% من الطريق", noLog: "لم يُسجَّل تقدم بعد", done: "تم",
+      goalsTitle: "الأهداف", noGoals: "لا توجد أهداف مفتوحة.", goal: "الهدف", progress: "التقدم", due: "الموعد", goalNow: "{label}: الآن {last}، والهدف {target} · قطع {pct}% من الطريق", noLog: "لم يُسجَّل تقدم بعد", done: "تم",
       sessionsTitle: "الجلسات",
     },
     results: {
@@ -1353,7 +1353,7 @@ followers: {
       },
     },
     att: {
-      title: "الحضور", today: "حضر {n} من {total} اليوم", none: "لم يُسجَّل أحد بعد", date: "التاريخ", mark: "سجّل حضوره", again: "أضف مرة أخرى", remove: "حذف", time: "وقت الوصول", dup: "مسجَّل بالفعل خلال هذه الساعة.", byArcher: "سجّله الرامي", empty: "أضف رامياً أولاً.",
+      title: "الحضور", today: "حضر {n} من {total} اليوم", none: "لم يُسجَّل أحد بعد", date: "التاريخ", mark: "سجّل الحضور", again: "أضف مرة أخرى", remove: "حذف", time: "وقت الوصول", dup: "مسجَّل بالفعل خلال هذه الساعة.", byArcher: "سجّله الرامي", empty: "أضف رامياً أولاً.",
       waiting: "حضور بانتظار موافقتك", says: "{name} سجّل حضوره: {when}", approve: "موافقة", reject: "رفض", failed: "لم يتم ذلك. حاول من جديد.",
       here: "أنا هنا", sent: "بانتظار مدربك", queued: "حُفظ. يُرسل عند اتصالك بالإنترنت.", done: "أُرسل الساعة {time}", refused: "لم يُقبل آخر تسجيل حضور. تأكد من ساعة هاتفك وأخبر مدربك.",
       month: "الحضور هذا الشهر", days: "الأيام: {n}",

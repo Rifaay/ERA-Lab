@@ -4,7 +4,7 @@ import { ringOf } from "./insights";
 // Yellow may only sit on black (the brand's rule), so the bar is part of the mark, not decoration.
 export default function EndStrip({ scores }) {
   return (
-    <span className="endstrip" dir="ltr">
+    <span className="endstrip">
       {scores.map((s, i) => <span key={i} className={`cell ${s == null ? "ring-none" : `ring-${ringOf(s)}`}`}>{s ?? "·"}</span>)}
     </span>
   );
