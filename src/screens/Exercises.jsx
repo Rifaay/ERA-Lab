@@ -101,8 +101,8 @@ export default function Exercises({ tr }) {
                   <span className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-foreground"><i className="size-2.5 rounded-full" style={{ background: catColor }} />{e.categories[ex.category]}</span>
                     {ex.sets && <span>{ex.sets} {e.sets.toLowerCase()}</span>}
-                    {ex.reps && <span>× {ex.reps}</span>}
-                    {ex.frequency && <span>· {ex.frequency}</span>}
+                    {ex.reps && <span>× <bdi>{ex.reps}</bdi></span>}
+                    {ex.frequency && <span>· <bdi>{ex.frequency}</bdi></span>}
                     {linkedGoal && <span>· {linkedGoal.name}</span>}
                   </span>
                 </span>

@@ -18,7 +18,7 @@ export function DayEditor({ iso, plan, lang, pl, exercises, comps, onChange, onW
         <Button variant="outline" className="size-11" onPress={onClose} aria-label={pl.close}><Icon name="x" size={16} /></Button></span>}>
         {comps.map((x) => <p key={x.id}><b className="me-1 rounded-full bg-black px-2 text-white">{x.priority}</b>{x.name}</p>)}
         <Button variant="ghost" className="h-11 self-start px-2 text-primary" onPress={() => onWeek(w)}>
-          {c.openWeek.replace("{w}", w).replace("{phase}", k ? pl.phases[k] : "—")}
+          {c.openWeek.replace("{w}", w).replace("{phase}", k ? pl.phases[k] : pl.flow.notPlanned)}
         </Button>
         <div className="flex flex-col gap-1">
           <span className="text-sm font-semibold">{c.areasLabel}</span>

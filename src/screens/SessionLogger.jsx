@@ -19,14 +19,15 @@ import { configured, signedIn } from "../sync";
 import { forgetArcherSession } from "../archer";
 import SwipeRow from "../SwipeRow";
 
-
+// By the day shot, not the order saved: a session can arrive late from an archer's phone or another device.
+const newest = (id) => getSessions().filter((x) => x.athleteId === id).reverse().sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 12);
 
 export default function SessionLogger({ lang, tr, selectedId }) {
   const s = tr.session;
   const athletes = getAthletes();
   const athlete = athletes.find((a) => a.id === selectedId) || null;
   const wide = useWide();
-  const [sessions, setSessions] = useState(() => getSessions().filter((x) => x.athleteId === selectedId).reverse().slice(0, 12));
+  const [sessions, setSessions] = useState(() => newest(selectedId));
 
   // Sessions recorded on the Range screen: the same scorecard web file the Range screen saves when the session ends.
   const sheetOf = (r) => {
@@ -47,7 +48,7 @@ export default function SessionLogger({ lang, tr, selectedId }) {
       try { await forgetArcherSession(shotIn(x).session_id); } catch { window.alert(tr.sync.offline); return; } // kept here, or it would come back
     }
     deleteSession(id);
-    setSessions(getSessions().filter((x) => x.athleteId === selectedId).reverse().slice(0, 12));
+    setSessions(newest(selectedId));
   };
 
   if (!athlete) return (

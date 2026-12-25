@@ -131,10 +131,10 @@ export default function Welcome({ tr, lang, setLang, onDone }) {
                 value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} />
             </Field>
             <Button type="submit" className="h-11 w-full text-base font-bold" isDisabled={busy || code.length !== 8}>{w.join}</Button>
-            {err && <p className="font-semibold text-destructive" role="alert">{err}</p>}
+            {err && err !== tr.people.nameFirst && <p className="font-semibold text-destructive" role="alert">{err}</p>}
           </Box></form>
           <Requests tr={tr} mode="archer" onLinked={() => finish("archer")} />
-          {err === tr.people.nameFirst && <UsernameLine tr={tr} />}
+          {err === tr.people.nameFirst && <><p className="font-semibold text-destructive" role="alert">{err}</p><UsernameLine tr={tr} onSaved={() => setErr("")} /></>}
           <FindPeople tr={tr} label={tr.people.findCoach} busy={busy} onPick={async (u) => {
             setBusy(true); setErr("");
             try { await requestLink(u); setAsked(tr.people.sentTo.replace("{name}", u)); } catch (x) { setErr(problem(x, tr.people)); }

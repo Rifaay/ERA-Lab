@@ -149,7 +149,7 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
       <Button variant="ghost" className="h-11 self-start px-2" onPress={view === "season" ? onBack : () => history.back()}><Icon name="prev" size={16} />{view === "season" ? pl.flow.allPlans : pl.backToSeason}</Button>
       <div className="flex flex-wrap items-center justify-between gap-3">
         {name == null ? <h2 className="mb-0">{plan.name}</h2> : (
-          <form className="flex min-w-0 flex-1 gap-3" onSubmit={rename}>
+          <form className="flex min-w-0 basis-full gap-3 md:flex-1" onSubmit={rename}>
             <Input value={name} onChange={(e) => setName(e.target.value)} aria-label={pl.flow.nameLabel} autoFocus />
             <Button type="submit" className="h-11 px-4" isDisabled={!name.trim()}>{pl.flow.saveName}</Button>
           </form>
