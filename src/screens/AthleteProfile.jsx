@@ -143,11 +143,11 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
           <Field label={p.notes}><Textarea rows={2} value={form.notes || ""} onChange={(e) => set("notes", e.target.value)} /></Field>
         </Fold>
 
+        {saved && <Saved>{p.saved}</Saved>}
         <div className="flex flex-wrap justify-between gap-3">
           <Button className="h-11 px-6" onPress={handleSave} isDisabled={!form.name.trim()}>{p.save}</Button>
           {form.id && <Button variant="destructive" className="h-11 px-5" onPress={handleDelete}>{p.delete}</Button>}
         </div>
-        {saved && <Saved>{p.saved}</Saved>}
       </Box>
       </div>
     </div>
