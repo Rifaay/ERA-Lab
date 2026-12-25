@@ -211,6 +211,7 @@ button.row { cursor: pointer; }
 .rg-fold[open] > summary { margin-bottom: 12px; }
 .rg-endbar { display: flex; align-items: center; gap: 8px; padding: 6px; background: var(--black); color: var(--white); border-radius: var(--r-md) var(--r-md) 0 0; }
 .rg-endbar b { font: 800 24px var(--font-head); text-transform: uppercase; padding: 0 4px; }
+.rg-endbar b small { display: block; max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px var(--font-body); text-transform: none; }
 .rg-endbar button { width: var(--tap); min-height: var(--tap); padding: 0; background: none; border: 0; color: var(--white); }
 .rg-endbar button:hover { background: var(--g800); }
 .rg-endbar button:disabled { color: var(--g500); background: none; }
@@ -405,7 +406,7 @@ button.row { cursor: pointer; }
 .res-score { font: 800 28px var(--font-head); font-variant-numeric: tabular-nums; }
 .rg-ends { font-variant-numeric: tabular-nums; }
 .rg-end { display: grid; grid-template-columns: 44px repeat(var(--per), minmax(0, 1fr)) 48px; align-items: center; min-height: 44px; border-bottom: 1px solid var(--g200); text-align: center; }
-.rg-end.head { color: var(--g500); font-size: 13px; min-height: 32px; }
+.rg-end.head { color: var(--g500); font-size: 12px; min-height: 32px; white-space: nowrap; }
 .swipe-card { margin-bottom: 6px; border-radius: var(--r-lg); }
 .rg-zoom { position: absolute; top: 28px; inset-inline-end: 8px; min-height: 36px; min-width: 48px; border-radius: 18px; border: 0; background: var(--black); color: var(--white); font: 700 14px var(--font-body); cursor: pointer; }
 .swipe.on .swipe-del { visibility: visible; }
@@ -477,7 +478,7 @@ button.row { cursor: pointer; }
 .rg-session-actions > button { width: 100%; min-height: var(--tap); }
 @media (max-width: 639px) { /* a phone: only Save stays in reach; going back and discarding wait at the end of the page */
   .screen:not(.rg-plot) .rg-session-actions { display: contents; }
-  .screen:not(.rg-plot) .rg-session-actions > :first-child { position: sticky; bottom: 0; z-index: 25; }
+  .screen:not(.rg-plot) .rg-session-actions > :first-child { position: sticky; bottom: 0; z-index: 25; box-shadow: 0 0 0 12px var(--white); }
 }
 .rg-plot .rg-session-actions { position: static; box-shadow: none; } /* while plotting it sits after the sections, never over the target or its buttons */
 

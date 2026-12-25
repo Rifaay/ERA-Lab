@@ -258,6 +258,7 @@ export default function Range({ tr, lang, selectedId }) {
       <div className="screen" key={step}>
         <div className="flex flex-col gap-6 !max-w-[1280px]">
         {header}
+        {!archer && <b className="text-lg">{live.athlete}</b>}
         {live.tuning && <Box><TuningVerdict tr={tr} s={live} /></Box>}
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-6">
@@ -310,7 +311,7 @@ export default function Range({ tr, lang, selectedId }) {
             onShootOff={(opts) => { const out = change((s) => shootOff(s, opts)); setView(getRange().live.ends.length - 1); return out; }} />}
           <div className="rg-endbar">
             <button aria-label={r.prevEnd} disabled={view === 0} onClick={() => { setView(view - 1); setPick(null); }}><Icon name="prev" /></button>
-            <b>{e.so ? tr.match.shootOff : live.match ? `${tr.match.set} ${e.end}` : `${r.end} ${e.end}`}</b>
+            <b>{e.so ? tr.match.shootOff : live.match ? `${tr.match.set} ${e.end}` : `${r.end} ${e.end}`}{!archer && <small>{live.athlete}</small>}</b>
             <button aria-label={r.nextEnd} onClick={nextEnd}><Icon name="next" /></button>
             <span className="rg-tot">{e.warmup ? <em>{r.warmShort}</em> : endSum(e)}<small>{r.total} {scoredEnds(live).reduce((t, x) => t + endSum(x), 0)}</small></span>
           </div>
@@ -337,7 +338,7 @@ export default function Range({ tr, lang, selectedId }) {
             {pick != null ? fill(r.hintPicked, { n: e.arrows[pick].arrow })
               : live.match && (view < live.match.done || live.match.result) ? tr.match.locked
               : e.so ? tr.match.soHint
-              : e.arrows.length >= per ? (live.match ? tr.match.setFull : live.tuning ? tr.tuning.roundFull : fill(r.hintFull, { n: e.end, m: e.end + 1 }))
+              : e.arrows.length >= per ? (live.match ? (live.match.opponent === "person" ? tr.match.setFullTheirs : tr.match.setFull) : live.tuning ? tr.tuning.roundFull : fill(r.hintFull, { n: e.end, m: e.end + 1 }))
               : fill(r.hintPlot, { n: e.arrows.length + 1, per })}
           </p>
           {live.tuning && <ShaftPicker tr={tr} s={live} end={e} picked={pick != null ? e.arrows[pick] : null}

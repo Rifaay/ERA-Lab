@@ -232,7 +232,7 @@ export const t = {
       round: "Round", rounds: { QF: "Quarter-final", SF: "Semi-final", bronze: "Bronze match", gold: "Gold match" }, event: "Event",
       you: "You", them: "Opponent", setPoints: "set points", total: "total", practice: "practice", set: "Set", theirSet: "Opponent's set total", theirArrow: "Opponent's arrow", finishSet: "Finish set", reveal: "Finish set, show opponent",
       shootOff: "Shoot-off", soHint: "One arrow: the higher score wins, then the closest to the centre.", settle: "Settle shoot-off", closer: "Same score. Whose arrow is closer to the centre?", soLine: "Shoot-off {a} to {b}",
-      won: "Match won", lost: "Match lost", unfinished: "Match not finished", save: "Save match", locked: "This set is closed: the opponent's score has been shown.", setFull: "Set complete. Finish it above.",
+      won: "Match won", lost: "Match lost", unfinished: "Match not finished", save: "Save match", locked: "This set is closed: the opponent's score has been shown.", setFull: "Set complete. Tap the blue button.", setFullTheirs: "Set full: opponent's total, then Finish set.",
     },
     range: {
       warm: "Warm-up", warmShort: "W-up", warmQ: "What was this warm-up shot on?", onFace: "Target face", onBale: "Blank bale", cancel: "Cancel", baleShot: "arrows on the bale", baleAdd: "Add {n} arrows", baleDel: "Remove {n} arrows", placeNote: "Applies to this end if nothing is shot on it, else it starts the next end.", nock: "Arrow no.", warmShot: "Warm-up arrows",
@@ -250,7 +250,7 @@ export const t = {
       start: "Start session",
       end: "End", total: "total", prevEnd: "Previous end", nextEnd: "Next end",
       hintPlot: "Arrow {n} of {per}: press, slide cross to hole, lift.",
-      hintFull: "End {n} is complete. The next arrow you plot starts end {m}.",
+      hintFull: "End {n} is full. The next arrow starts end {m}.",
       hintPicked: "Arrow {n} picked: press on the target to move it, or tap it again to let go.",
       miss: "Miss", undo: "Undo last arrow", undoShort: "Undo", scoreOnly: "Score only", pattern: "Pattern", moreShort: "More", detailsShort: "Details", close: "Close",
       lastArrow: "Last arrow", pickedArrow: "Arrow {n} (picked)", feel: "How did the shot feel? (optional)",
@@ -961,7 +961,7 @@ followers: {
       round: "الدور", rounds: { QF: "ربع النهائي", SF: "نصف النهائي", bronze: "مباراة البرونزية", gold: "مباراة الذهبية" }, event: "البطولة",
       you: "أنت", them: "المنافس", setPoints: "نقاط المجموعات", total: "المجموع", practice: "تدريبية", set: "المجموعة", theirSet: "مجموع المنافس في المجموعة", theirArrow: "سهم المنافس", finishSet: "إنهاء المجموعة", reveal: "إنهاء المجموعة وإظهار المنافس",
       shootOff: "سهم الحسم", soHint: "سهم واحد: تفوز الدرجة الأعلى، ثم الأقرب إلى المركز.", settle: "احسم المباراة", closer: "الدرجة متساوية. أي السهمين أقرب إلى المركز؟", soLine: "سهم الحسم {a} مقابل {b}",
-      won: "فزت بالمباراة", lost: "خسرت المباراة", unfinished: "مباراة غير مكتملة", save: "احفظ المباراة", locked: "هذه المجموعة مغلقة: ظهرت درجة المنافس.", setFull: "اكتملت المجموعة. أنهها من الأعلى.",
+      won: "فزت بالمباراة", lost: "خسرت المباراة", unfinished: "مباراة غير مكتملة", save: "احفظ المباراة", locked: "هذه المجموعة مغلقة: ظهرت درجة المنافس.", setFull: "اكتملت المجموعة. اضغط الزر الأزرق.", setFullTheirs: "اكتملت: اكتب مجموع المنافس ثم أنهِ المجموعة.",
     },
     range: {
       warm: "تسخين", warmShort: "تسخين", warmQ: "على ماذا رُمي هذا التسخين؟", onFace: "هدف", onBale: "بالة فارغة", cancel: "إلغاء", baleShot: "عدد الأسهم على البالة", baleAdd: "إضافة {n}", baleDel: "حذف {n}", placeNote: "يطبّق على هذه المجموعة إن لم يُرمَ فيها شيء، وإلا تبدأ مجموعة جديدة.", nock: "رقم السهم", warmShot: "أسهم التسخين",

@@ -83,7 +83,7 @@ export function MatchBar({ tr, s, onFinish, onShootOff, onSave }) {
       {now === "so" && !soReady && <p className="mt-msg">{m.shootOff}</p>}
       {ready && (
         <form className="mt-next" onSubmit={(e) => { e.preventDefault(); onFinish(theirs); setTheirs(""); }}>
-          {person && <Input aria-label={m.theirSet} placeholder={them} type="number" inputMode="numeric" min="0" max="30" required value={theirs} onChange={(e) => setTheirs(e.target.value)} />}
+          {person && <Input aria-label={m.theirSet} placeholder="0–30" type="number" inputMode="numeric" min="0" max="30" required value={theirs} onChange={(e) => setTheirs(e.target.value)} />}
           <Button type="submit" className="h-11">{person ? m.finishSet : m.reveal}</Button>
         </form>
       )}
