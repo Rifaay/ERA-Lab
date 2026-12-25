@@ -1,10 +1,12 @@
 // In Arabic the app shows Arabic-Indic digits (١٢٣) everywhere: scores, counts, times, the labeller, exported sheets.
 // Done in one place, on the text the page shows, so no screen has to format its own numbers.
-// Left alone: anything typed (inputs), codes and keys the reader must copy exactly, emails, links and file names.
+// Left alone: anything typed (inputs), codes and keys the reader must copy exactly, emails, links and file names, and
+// English wording ("Hoyt Formula Xi 25in"): Arabic digits there would also put its words out of order.
 const AR = "٠١٢٣٤٥٦٧٨٩";
 export const SKIP = "input, textarea, code, script, style, .invite-code, .code-input, .acct-qr";
 const exact = (t) => /@|https?:|\.(mp4|mov|webm|json|html|csv)\b/i.test(t);
-export const toArabic = (t) => (exact(t) ? t : t.replace(/\d/g, (d) => AR[d]));
+const PART = /([\u0600-\u06FF·()\n]|: )/; // where English wording ends inside a longer text
+export const toArabic = (t) => (exact(t) ? t : t.split(PART).map((p) => (/[A-Za-z]{2}/.test(p) ? p : p.replace(/\d/g, (d) => AR[d]))).join(""));
 export const toLatin = (t) => t.replace(/[٠-٩]/g, (d) => AR.indexOf(d));
 
 const fix = (node, lang) => {
