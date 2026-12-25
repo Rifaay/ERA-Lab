@@ -83,13 +83,13 @@ export function MatchBar({ tr, s, onFinish, onShootOff, onSave }) {
       {now === "so" && !soReady && <p className="mt-msg">{m.shootOff}</p>}
       {ready && (
         <form className="mt-next" onSubmit={(e) => { e.preventDefault(); onFinish(theirs); setTheirs(""); }}>
-          {person && <Field label={m.theirSet}><Input type="number" inputMode="numeric" min="0" max="30" required value={theirs} onChange={(e) => setTheirs(e.target.value)} /></Field>}
+          {person && <Input aria-label={m.theirSet} placeholder={them} type="number" inputMode="numeric" min="0" max="30" required value={theirs} onChange={(e) => setTheirs(e.target.value)} />}
           <Button type="submit" className="h-11">{person ? m.finishSet : m.reveal}</Button>
         </form>
       )}
       {soReady && !ask && (
         <form className="mt-next" onSubmit={(e) => { e.preventDefault(); settle(); }}>
-          {person && <Field label={m.theirArrow}><Select required value={theirs} onChange={(e) => setTheirs(e.target.value)}><option value="">–</option>{scoreKeys(faceOf(s, end), innerTenFor(s, faceOf(s, end))).map((k) => <option key={k} value={k}>{k}</option>)}</Select></Field>}
+          {person && <Select aria-label={m.theirArrow} required value={theirs} onChange={(e) => setTheirs(e.target.value)}><option value="">{them}</option>{scoreKeys(faceOf(s, end), innerTenFor(s, faceOf(s, end))).map((k) => <option key={k} value={k}>{k}</option>)}</Select>}
           <Button type="submit" className="h-11">{m.settle}</Button>
         </form>
       )}

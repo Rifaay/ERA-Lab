@@ -490,8 +490,13 @@ button.row { cursor: pointer; }
    leave. Its place never changes between arrows: the hint keeps the same height whatever it says. */
 @media (max-width: 899px) {
   .rg-plot .rg-board { display: contents; }
-  .rg-page { display: flex; flex-direction: column; min-height: calc(100% + 24px); }
+  .rg-page { position: relative; display: flex; flex-direction: column; min-height: calc(100% + 24px); }
   .rg-page > * { flex: none; }
+  /* a full set: "Finish set" stands where Miss and Record were, so the face does not move */
+  .rg-page:has(.mt-next) .rg-thumb > :not(:first-child) { visibility: hidden; }
+  .rg-page .mt-next { position: absolute; bottom: 8px; inset-inline: calc((100% - 16px) / 3.4 + 8px) 0; z-index: 31; margin: 0; display: flex; align-items: flex-end; flex-wrap: wrap; background: var(--white); }
+  .rg-page .mt-next > * { flex: 1 1 90px; min-width: 0; }
+  .rg-page .mt-next .mt-msg { margin: 0; align-self: center; }
   .rg-plot .rg-field { flex: 1 0 160px; container-type: size; position: relative; z-index: 30; display: grid; align-items: center; } /* above the page: the loupe reaches past it */
   .rg-plot .rg-target, .rg-plot .rg-target.spots { width: 100%; max-width: min(100cqw, 100cqh); margin: 0 auto; }
   .rg-plot .rg-target.spots { max-width: 100cqw; }
