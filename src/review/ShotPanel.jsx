@@ -2,6 +2,7 @@ import { fromTracked } from "./labels.js";
 import { useEffect, useRef, useState } from "react";
 import { fill } from "../fill.js";
 import { timings, jointSeries } from "./series.js";
+import { grab } from "./shotSheet.js";
 
 const STRIP = [-0.2, -0.1, 0, 0.1, 0.3]; // real seconds either side of the release
 const W = 300, H = 72, PAD = 8;
@@ -12,24 +13,18 @@ function Filmstrip({ src, at, slow, l, onSeek, seen }) {
   useEffect(() => {
     if (!seen || at == null) return;
     let alive = true;
-    const v = document.createElement("video");
-    v.muted = true; v.playsInline = true; v.preload = "auto"; v.src = src;
-    (async () => {
-      await new Promise((res, rej) => { v.addEventListener("loadeddata", res, { once: true }); v.addEventListener("error", rej, { once: true }); });
-      const c = document.createElement("canvas");
+    const c = document.createElement("canvas"), out = [];
+    // STRIP is in real seconds, the clip may be slowed down; times outside the clip are left out
+    const wanted = STRIP.map((d) => ({ d, t: at + d * slow })).filter((q) => q.t >= 0);
+    grab(src, wanted.map((q) => q.t), (v, t) => {
+      if (!alive) return false;
+      if (t > v.duration) return;
       c.height = 160; c.width = Math.round((160 * v.videoWidth) / v.videoHeight);
-      const out = [];
-      for (const d of STRIP) {
-        const t = at + d * slow;
-        if (!alive || t < 0 || t > v.duration) continue;
-        // a seek that never answers must not hang the rest
-        await new Promise((res) => { const done = () => { clearTimeout(wait); v.removeEventListener("seeked", done); res(); }; const wait = setTimeout(done, 1500); v.addEventListener("seeked", done); v.currentTime = t + 0.001; });
-        c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
-        out.push({ d, t, url: c.toDataURL("image/jpeg", 0.8) });
-        if (alive) setShots([...out]);
-      }
-    })().catch(() => {}); // a clip that can't be read again just has no strip
-    return () => { alive = false; v.removeAttribute("src"); v.load(); };
+      c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+      out.push({ d: wanted.find((q) => q.t === t).d, t, url: c.toDataURL("image/jpeg", 0.8) });
+      setShots([...out]);
+    }).catch(() => {}); // a clip that can't be read again just has no strip
+    return () => { alive = false; };
   }, [src, at, slow, seen]);
   const strip = useRef(null);
   // wide pictures don't all fit: open on the release

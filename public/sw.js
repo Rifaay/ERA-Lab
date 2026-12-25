@@ -1,6 +1,6 @@
 // Offline support for the hosted app. It only ever serves the app's own files; athlete data never passes through here
 // (that lives in the browser's storage on the device).
-const CACHE = "racm-v2";
+const CACHE = "racm-v2", MODELS = "racm-models"; // MODELS: the body tracker's model, kept across releases (src/review/model.js)
 
 // Cache the app as it installs, so it opens offline even if this first visit is the only one with a connection.
 // The script and stylesheet names change with every release, so they are read from the page itself.
@@ -32,7 +32,7 @@ self.addEventListener("install", (e) => e.waitUntil((async () => {
   self.skipWaiting();
 })()));
 self.addEventListener("activate", (e) =>
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== MODELS).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 
 const WAIT_MS = 3000; // weak signal: after this long the saved copy opens, if there is one
 

@@ -6,6 +6,7 @@ import FaceRings from "../FaceRings";
 import { groupOf, isoDay } from "../stats";
 import { findingText } from "../findingText";
 import { FAULTS } from "../clips";
+import { figure } from "../review/FormPanel";
 
 // The archer report as a document: no buttons, no app frame. On screen it is a page preview; printed it is A4.
 // d: reportData() for one archer and one period. show: the sections the coach ticked.
@@ -187,6 +188,14 @@ export default function ReportDoc({ d, athlete, tr, lang, show, coach, waCategor
               <p>{fill(rp.videoLead, { n: d.video.clips, good: d.video.good })}</p>
               {d.video.faults.length > 0 && <table className="rd-table"><thead><tr><th>{rp.fault}</th><th className="n">{rp.clips}</th></tr></thead>
                 <tbody>{d.video.faults.map(([f, n]) => <tr key={f}><td>{faultName(f)}</td><td className="n">{n}</td></tr>)}</tbody></table>}
+              {d.video.form.length > 0 && <><h3>{tr.form.reportTitle}</h3>
+                <table className="rd-table"><thead><tr><th>{tr.form.measureCol}</th><th className="n">{tr.form.usualCol}</th><th className="n">{tr.form.spreadCol}</th><th className="n">{tr.form.change}</th></tr></thead>
+                  <tbody>{d.video.form.map((r) => {
+                    const by = r.before?.n >= 3 ? r.now.mid - r.before.mid : null;
+                    return <tr key={r.key}><td>{tr.form.names[r.key]}</td><td className="n" dir="ltr">{figure(r.key, r.now.mid, tr.form)}</td><td className="n" dir="ltr">{r.now.spread == null ? "–" : `±${figure(r.key, r.now.spread, tr.form).replace("+", "")}`}</td>
+                      <td className="n" dir="ltr">{by == null ? "–" : Math.abs(by) <= r.noise ? "=" : `${by > 0 ? "+" : ""}${figure(r.key, by, tr.form).replace("+", "")}`}</td></tr>;
+                  })}</tbody></table>
+                <p className="rd-note">{fill(tr.form.reportNote, { n: d.video.arrows })}</p></>}
               {d.video.notes.length > 0 && <><h3>{rp.coachNotes}</h3><ul className="rd-notes">{d.video.notes.map((r) => <li key={r.id}><b>{short(r.date)}{r.shot ? ` · ${r.shot.whole ? fill(tr.clips.wholeEnd, r.shot) : fill(tr.clips.endArrow, { end: r.shot.end, n: r.shot.arrow })}` : ""}</b> {r.notes}</li>)}</ul></>}
             </>
           )}

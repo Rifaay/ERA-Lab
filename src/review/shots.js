@@ -8,8 +8,9 @@ import { unswap } from "./pose.js";
 const median = (xs) => [...xs].sort((a, b) => a - b)[xs.length >> 1];
 const SHOULDER = 11, ELBOW = 13, WRIST = 15, NOSE = 0;
 
-// Which frames to look at first: about five a second.
-export const sampleFrames = (n, f) => { const step = Math.max(1, Math.round(f / 5)); return Array.from({ length: Math.ceil(n / step) }, (_, i) => i * step); };
+// Which frames to look at first: about five a second, three in a clip over half a minute, where the looking takes longest
+// (three found every arrow in the clips this was tried on, but left less room for a look that misses).
+export const sampleFrames = (n, f) => { const step = Math.max(1, Math.round(f / (n > 30 * f ? 3 : 5))); return Array.from({ length: Math.ceil(n / step) }, (_, i) => i * step); };
 
 // Stretches of full draw, [first, last] frames. at: the frames looked at; poses: what was seen on each. One or two missed
 // looks don't end a stretch, and anything shorter than 0.8 s is a hand passing the face.

@@ -1,5 +1,7 @@
 // What the archer report shows for one period: the period's statistics compared with the same length of time before,
 // progress over time, technique from the rubric, video review, goals. Plain data; screens/ReportDoc.jsx draws it.
+import { arrowsOf, enginesIn, usual } from "./review/habits.js";
+import { MEASURES } from "./review/form.js";
 import { periodStats, findings, addDays, daysBetween, isoDay } from "./stats.js";
 import { volumeOf, scoreValue } from "./range.js";
 
@@ -59,11 +61,16 @@ export function reportData(period, { athlete, sessions, reviews = [], assessment
     return { ...g, last, pct, logsInPeriod: gl.filter((l) => inside(l.date)).length };
   }).filter((g) => !g.completed || (g.dueDate && inside(g.dueDate)));
 
+  // Form measured on video: this period against the one before it, one tracker's arrows only (see review/habits.js)
+  const all = arrowsOf(reviews, id), now = all.filter((a) => inside(a.date)), engine = enginesIn(now)[0];
+  const then = all.filter((a) => a.engine === engine && a.date >= before.from && a.date <= before.to), mineNow = now.filter((a) => a.engine === engine);
+  const form = MEASURES.map((m) => ({ key: m.key, noise: m.noise, now: usual(mineNow, m.key), before: usual(then, m.key) })).filter((r) => r.now?.n >= 3);
+
   return {
     period, before, st, prev, says: findings(st, prev.count.sessions ? prev : null),
     progress: progress(period, st.sessions),
     rubric: latest && { date: latest.date, now: rubricDomains(latest), before: earlier && { date: earlier.date, domains: rubricDomains(earlier) }, inPeriod: inside(latest.date) },
-    video: { clips: tagged.length, good: tagged.filter((r) => r.verdict === "good").length, faults: Object.entries(faultCount).sort((a, b) => b[1] - a[1]), notes: tagged.filter((r) => r.notes).slice(-5) },
+    video: { clips: tagged.length, good: tagged.filter((r) => r.verdict === "good").length, faults: Object.entries(faultCount).sort((a, b) => b[1] - a[1]), notes: tagged.filter((r) => r.notes).slice(-5), form, arrows: mineNow.length },
     goals: goalRows,
   };
 }

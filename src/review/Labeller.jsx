@@ -5,12 +5,11 @@ import { exportVideo } from "./export";
 import { fill } from "../fill.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getClip, updateClip, putClip, listClips } from "../clipStore";
-import { getAthletes, getSessions, getReviews, saveReview, getRange, uid } from "../storage";
+import { getAthletes, getSessions, getReviews, saveReview, getRange, getExercises, uid } from "../storage";
 import { reviewFromLabels, mergeReview, guessedIn } from "../review";
 import { FAULTS, arrowChoices } from "../clips";
 import { PHASES, POINTS, BONES, blank, ptAt, pathOf, phaseAt, enforceOrder, applySuggested, mergeTracked, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape, followBody, arrowsFrom, viewOf, VIEWS, slowOf, fromBody } from "./labels";
 import { adjust, timing, getStart, setStart, STARTS, notice } from "./learn";
-import { MOVES, releaseMoves, usualMoves } from "./moves";
 import { steer, trackedIn, marksOnly } from "./markers";
 import { useNotesSheet } from "./useNotesSheet";
 import { readMotion } from "./reading";
@@ -24,6 +23,10 @@ import "./labeller.css";
 import ComparePick from "./ComparePick";
 import VoiceNotes from "./VoiceNotes";
 import ShotPanel from "./ShotPanel";
+import FormPanel, { figure } from "./FormPanel";
+import { formOf, MEASURES } from "./form";
+import { arrowsOf, check } from "./habits";
+import { grab, cropRound, shotSheet } from "./shotSheet";
 
 const COLORS = ["#ffff00", "#ff3b30", "#00e0c6", "#ffffff"];
 const ic = (d) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
@@ -92,7 +95,7 @@ function paintShapes(c, shapes, w, h, ar, s) {
 // one hand: the picture takes the screen, one tray of tools at a time, and anything on the picture is moved by
 // pressing and holding it and removed by flicking it down. Every change is kept on this device as it is made.
 // Speed: playing only moves the playhead and redraws one overlay; nothing in React changes frame by frame.
-export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompare, onOpenClip }) {
+export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompare, onOpenClip, onForm }) {
   const l = tr.lab;
   const vid = useRef(null), viewer = useRef(null), stage = useRef(null), cv = useRef(null), tlBox = useRef(null), tlc = useRef(null);
   const head = useRef(null), hud = useRef(null), zoomLbl = useRef(null), wristLbl = useRef(null), loupe = useRef(null);
@@ -180,7 +183,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       x.verdict = rv.verdict ?? null; x.faults = [...(rv.faults || [])]; x.notes = rv.notes || "";
       if (rv.shot) x.shot = { ...rv.shot }; else delete x.shot;
     }
-    x.athlete = athlete?.name || x.athlete; x.date ||= isoDay(new Date(clip.recordedAt || Date.now()));
+    x.aspect = v.videoWidth / v.videoHeight; x.athlete = athlete?.name || x.athlete; x.date ||= isoDay(new Date(clip.recordedAt || Date.now()));
     if (x.arrows) x.arrows[x.arrow_i] = x.phases; // saved as two copies; make them one again
     x.tracked ||= trackedIn(x.points);
     x.points = steer(x.points, x.tracked, fps.current);
@@ -558,13 +561,14 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     L.current.motion = m; L.current.hints.motion_analysed = true; edited();
     return m;
   };
+  const loadingModel = (share) => setMsg(fill(l.aiLoading, { p: Math.round(100 * share) }));
   // Looks through the clip for full draws, then reads the body in full round each one. Returns { shots, parts, points },
   // null when stopped, or false when there is no tracker here (offline the first time) and the movement alone must decide.
   const readBody = async () => {
     const v = vid.current, x = L.current, n = Math.round(v.duration * fps.current), life = fps.current * slowOf(x), ar = v.videoWidth / v.videoHeight;
     const at = sampleFrames(n, life);
     let runs = [], parts = [], stopped = false;
-    const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, only: at, engine, onReady: () => setMsg(l.findingShots),
+    const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, only: at, engine, onLoad: loadingModel, onReady: () => setMsg(l.findingShots), onLook: (d, t) => setMsg(`${l.findingShots} ${Math.round((100 * d) / t)}%`),
       then: (looked) => { runs = drawnRuns(at, looked, life, ar); return (parts = windowsOf(runs, life, n)); },
       onProgress: (d, t) => setMsg(fill(l.readingShots, { p: Math.round((100 * d) / t) })) });
     stopRun.current = () => { stopped = true; run.stop(); };
@@ -661,7 +665,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     const v = vid.current, L0 = L.current, n = Math.round(v.duration * fps.current), ctl = {};
     const progress = (d) => setMsg(fill(l.tracking, { d: Math.max(0, d - f0), t: n - f0 }));
     v.pause(); setBusy("track"); setMsg(l.aiStarting);
-    const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, from: Math.max(0, f0 - Math.round(fps.current)) /* a tracker starting cold misreads its first half second */, engine, onReady: () => setMsg(l.aiRunning), onProgress: progress });
+    const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, from: Math.max(0, f0 - Math.round(fps.current)) /* a tracker starting cold misreads its first half second */, engine, onLoad: loadingModel, onReady: () => setMsg(l.aiRunning), onProgress: progress });
     stopRun.current = () => { ctl.stopped = true; run.stop(); };
     const out = await run.done.catch((e) => { if (!ctl.stopped) import("../errors.js").then((m) => m.recordError(e, "follow")).catch(() => {}); return null; });
     stopRun.current = null; setBusy(null);
@@ -684,7 +688,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     // a one-off "try Sharper" isn't the new default
     try { if (use === engine) localStorage.setItem("racm_ai_engine", use); } catch { /* storage full */ }
     v.pause(); setBusy("ai"); setMsg(l.aiStarting);
-    const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, engine: use, onReady: () => setMsg(l.aiRunning), onProgress: (d, t) => setMsg(fill(l.tracking, { d, t })) });
+    const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, engine: use, onLoad: loadingModel, onReady: () => setMsg(l.aiRunning), onProgress: (d, t) => setMsg(fill(l.tracking, { d, t })) });
     stopRun.current = run.stop;
     try {
       const out = await run.done;
@@ -744,16 +748,47 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const at = x ? Object.fromEntries(x.phases.filter((p) => p.start_s != null).map((p) => [p.key, p.start_s])) : null;
   const seen = x && athleteId ? notice(getReviews(), athleteId, at, clipId, slowOf(x)) : null;
   const set = (k, v) => { x[k] = v; edited(); };
-  const moves = x && at?.release != null && vid.current?.videoWidth ? releaseMoves(x.points, at.release, fps.current, vid.current.videoWidth / vid.current.videoHeight, x.camera_angle, slowOf(x)) : null;
-  const usual = moves && athleteId ? usualMoves(getReviews(), athleteId, clipId) : null;
+  const ar = vid.current?.videoWidth ? vid.current.videoWidth / vid.current.videoHeight : null;
+  const form = x && ar ? formOf({ phases: x.phases, points: x.points, fps: fps.current, ar, slow: slowOf(x), view: x.camera_angle }) : null;
+  const others = form && athleteId ? arrowsOf(getReviews(), athleteId).filter((a) => a.id !== clipId && a.engine === (x.engine || "")) : [];
+  const drills = [...new Set(getExercises().filter((e) => !e.athleteId || e.athleteId === athleteId).map((e) => e.name))];
   // Leaving this screen drops an edit still waiting for its save, so keep everything first.
-  const openCompare = async () => { clearTimeout(saveTimer.current); await keep(); setPicking(true); };
+  const leave = async (then) => { clearTimeout(saveTimer.current); saveTimer.current = 0; await keep(); then(); };
+  const openCompare = () => leave(() => setPicking(true));
+  // One picture for the archer: full draw, release and follow-through with the body drawn on, the numbers, note and drill.
+  const makeSheet = () => {
+    if (at?.release == null) { say(tr.form.sheetNeeds); return; }
+    vid.current.pause(); setBusy("export"); setMsg(tr.form.sheetMaking);
+    drawSheet().then((blob) => { setSnap({ blob, url: URL.createObjectURL(blob), at: at.release, sheet: true }); setMsg(""); })
+      .catch((e) => { say(tr.form.sheetFail); import("../errors.js").then((m) => m.recordError(e, "sheet")).catch(() => {}); })
+      .then(() => setBusy(null));
+  };
+  const drawSheet = async () => {
+    const v = vid.current, life = slowOf(x), rel = at.release;
+    const f0 = Math.round(rel * fps.current), near = POINTS.map((p) => ptAt(shown(x), p.k, f0, gap())).filter((q, i) => q && !/knee|ankle/.test(POINTS[i].k));
+    const box = cropRound(near, ar), wanted = [[-0.3, tr.form.full], [0, l.phases.release], [0.3, l.phases.follow]].map(([d, label]) => ({ t: Math.max(0, Math.min(v.duration - 0.05, rel + d * life)), label })), frames = [];
+    await grab(url, wanted.map((q) => q.t), (pic) => {
+      const c = document.createElement("canvas"), W = pic.videoWidth, H = pic.videoHeight, k = 480 / (box.w * W);
+      c.width = 480; c.height = 640;
+      const g = c.getContext("2d");
+      g.drawImage(pic, box.x * W, box.y * H, box.w * W, box.h * H, 0, 0, 480, 640);
+      g.translate(-box.x * W * k, -box.y * H * k); drawScene(g, W * k, H * k, 1, Math.round(wanted[frames.length].t * fps.current), false);
+      frames.push({ canvas: c, label: wanted[frames.length].label });
+    });
+    const rows = form ? MEASURES.filter((m) => form[m.key] != null).map((m) => { const c = check(m.key, form[m.key], others, athlete?.formRanges?.[m.key]); return { name: tr.form.names[m.key], value: figure(m.key, form[m.key], tr.form), tag: c && c.at !== "in" ? tr.form[c.at] : "", off: !!c && c.at !== "in" }; }) : [];
+    const faults = x.faults.map((t) => tr.quick.faults[FAULTS.indexOf(t)] || t).join(lang === "ar" ? "، " : ", ");
+    return shotSheet({ lang, title: tr.form.sheetTitle, name: athlete?.name || l.archer, frames, rows,
+      line: [new Date(x.date + "T12:00").toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "long", year: "numeric" }), shot && fill(l.endArrow, { end: shot.end, n: shot.arrow }), x.verdict === "good" && l.good].filter(Boolean).join(" · "),
+      parts: [{ title: l.faults, text: faults }, { title: tr.form.noteTitle, text: x.notes }, { title: tr.form.drill, text: x.drill }], foot: rows.length ? tr.form.note : "" });
+  };
 
   const notes = x && (
     <div className="lb-notes">
       <ShotPanel phases={x.phases} points={x.points} fps={fps.current} slow={slowOf(x)} ar={vid.current.videoWidth / vid.current.videoHeight} view={x.camera_angle}
         src={url} video={vid.current} onSeek={(t) => { vid.current.pause(); vid.current.currentTime = Math.max(0, Math.min(vid.current.duration, t)); }}
         onTrack={() => aiTrack()} tracking={busy ? msg || l.working : null} l={l} />
+      <FormPanel form={form} others={others} ranges={athlete?.formRanges} view={x.camera_angle} tracked={hasPoints} busy={busy ? msg || l.working : null} onTrack={() => aiTrack()}
+        onAll={athleteId ? () => leave(onForm) : null} l={l} fm={tr.form} />
       <h3>{l.phasesTitle}</h3>
       <ol className="lb-phases">
         {x.phases.map((p, i) => (
@@ -774,6 +809,11 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       <label className="lb-field">{fill(l.noteTo, { name: athlete?.name?.split(" ")[0] || l.archer })}
         <textarea rows={3} value={x.notes} placeholder={l.notesPh} onChange={(e) => set("notes", e.target.value)} />
       </label>
+      <label className="lb-field">{tr.form.drill}
+        <input list="lb-drills" value={x.drill || ""} placeholder={tr.form.drillPh} onChange={(e) => set("drill", e.target.value)} />
+        <datalist id="lb-drills">{drills.map((d) => <option key={d} value={d} />)}</datalist>
+      </label>
+      <button className="lb-b y" onClick={makeSheet} disabled={!!busy}>{tr.form.sheet}</button>
       <VoiceNotes tr={tr} clipId={clipId} athleteId={athleteId} />
       <label className="lb-field">{l.arrowLink}
         <select value={shot ? keyOf(shot) : ""} onChange={(e) => { const a = choices.find((c) => keyOf(c) === e.target.value); if (a) x.shot = { session_id: a.session_id, end: a.end, arrow: a.arrow, score: a.score }; else delete x.shot; edited(); }}>
@@ -782,11 +822,6 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
           {choices.map((a) => <option key={keyOf(a)} value={keyOf(a)}>{a.date} · {fill(l.endArrow, { end: a.end, n: a.arrow })} ({a.score})</option>)}
         </select>
       </label>
-      {moves && <div className="lb-seen">
-        <b>{l.movesTitle}</b>
-        {MOVES.filter((m) => moves[m.key] != null).map((m) => <p key={m.key}>{l.moves[m.key]}: <bdi dir="ltr">{moves[m.key]}%</bdi>{usual?.[m.key] != null && <> · {l.usualGood} <bdi dir="ltr">{usual[m.key]}%</bdi></>}</p>)}
-        <p className="lb-hint">{l.movesNote}</p>
-      </div>}
       <p className="lb-kept">{l.kept}</p>
     </div>
   );
@@ -858,6 +893,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
                 <p className="lb-hint">{["angle", "level", "plumb"].includes(tool) ? l.hints[tool] : l.drawGestures}</p>
               </>}
               {tray === "more" && <>
+                <button className="lb-b y" onClick={makeSheet} disabled={!ready}>{tr.form.sheet}</button>
                 <button className="lb-b" onClick={snapshot} disabled={!ready}>{l.snapshot}</button>
                 <button className="lb-b" onClick={() => makeVideo(false)} disabled={!ready}>{l.exportVideo}</button>
                 <button className="lb-b" onClick={() => makeVideo(true)} disabled={!ready || !hasPoints}>{l.exportSkeleton}</button>
@@ -905,10 +941,10 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
         </div>
       )}
       {snap && (
-        <div className="lb-snap" role="dialog" aria-label={l.snapshot}>
+        <div className="lb-snap" role="dialog" aria-label={snap.sheet ? tr.form.sheet : l.snapshot}>
           <img src={snap.url} alt="" />
           <div className="lb-row">
-            <button className="lb-b y" onClick={() => download(snap.blob, `${base}_${snap.at.toFixed(2)}s.jpg`)}>{l.download}</button>
+            <button className="lb-b y" onClick={() => (snap.sheet ? saveOut(snap.blob, `${base}_sheet.jpg`, "image/jpeg") : download(snap.blob, `${base}_${snap.at.toFixed(2)}s.jpg`))}>{snap.sheet ? tr.form.share : l.download}</button>
             <button className="lb-b" onClick={snapToReport} disabled={!athleteId}>{l.toReport}</button>
             <button className="lb-b" onClick={closeSnap}>{l.close}</button>
           </div>

@@ -3,7 +3,7 @@
 // "mediapipe", Google's Pose Landmarker heavy model (Apache-2.0, about 30 MB, fetched from Google once), and "rtm",
 // OpenMMLab's RTMPose-m (Apache-2.0, 54 MB, served with the app), sharper on elbows and wrists but without a hand point.
 // The points come back in the Labeller's own form, so placing, correcting and saving work as before.
-import { frames as readFrames } from "./frames.js";
+import { frames as readFrames, framesAt } from "./frames.js";
 
 const SURE = 0.5, UNSURE = 0.2; // only sure points are drawn; unsure ones still help tell left from right
 // (short holes are drawn in between their neighbours by the Labeller's ptAt, so they aren't filled here)
@@ -113,12 +113,12 @@ export function toPoints(frames, rate, full = true) {
   return out;
 }
 
-// Tracks the whole clip, or with `only` (rising frame numbers) reads just those and gives the model's own points back.
-// With `then` as well, those first poses choose stretches [[from, to), ...] that are read in full by the same worker, and
-// the model's own points come back one per frame of the clip, null outside the stretches.
+// Tracks the whole clip. With `only` (rising frame numbers) and `then` it looks at just those first; `then` is given
+// their poses and chooses stretches [[from, to), ...] that the same worker reads in full, and the model's own points come
+// back one per frame of the clip, null outside the stretches. onLoad reports the model's first download, onLook the looking, onProgress the reading.
 // Returns { stop(), done: Promise }. Two frames are in flight at once: the next one is being read while the worker
 // reads the body in this one.
-export function trackPose({ vid, blob, fps, frames, from = 0, only, then, full = true, engine = "mediapipe", onProgress, onReady }) {
+export function trackPose({ vid, blob, fps, frames, from = 0, only, then, full = true, engine = "mediapipe", onProgress, onLook, onLoad, onReady }) {
   const ctl = { stopped: false };
   let worker = null;
   const done = (async () => {
@@ -132,6 +132,7 @@ export function trackPose({ vid, blob, fps, frames, from = 0, only, then, full =
     const started = new Promise((res, rej) => { ready = res; failed = rej; });
     worker.onmessage = ({ data: m }) => {
       if (m.type === "ready") ready();
+      else if (m.type === "loading") onLoad?.(m.share);
       else if (m.type === "error") { failed(new Error(m.message)); for (const w of waiting.values()) w.rej(new Error(m.message)); }
       else if (m.type === "pose") { seen[m.f] = m.pts && m.pts.map((p) => ({ x: p.x, y: p.y, visibility: p.s })); waiting.get(m.f)?.res(); waiting.delete(m.f); }
     };
@@ -146,20 +147,21 @@ export function trackPose({ vid, blob, fps, frames, from = 0, only, then, full =
         pending.push(p);
         worker.postMessage({ type: "frame", f, bmp }, [bmp]);
         if (pending.length >= 2) await pending.shift();
-        if (f % 5 === 0) progress?.(f);
+        progress?.(f);
       }
       await Promise.all(pending);
     };
-    async function* picked() { for (const k of only) yield* readFrames(copy, fps, k, k + 1, ctl); } // sought: decoding everything between them would take longer
-    await read(only ? picked() : readFrames(copy, fps, from, frames, ctl, blob), only ? null : (f) => onProgress?.(f, frames));
-    if (!only) return toPoints(seen, fps, full);
+    if (!only) {
+      await read(readFrames(copy, fps, from, frames, ctl, blob), (f) => f % 5 === 0 && onProgress?.(f, frames));
+      return toPoints(seen, fps, full);
+    }
+    await read(framesAt(copy, fps, only, ctl, blob), (f) => onLook?.(f, frames));
     const looked = only.map((k) => seen[k]);
-    if (!then) return looked;
     const parts = ctl.stopped ? [] : then(looked), total = parts.reduce((t, [a, b]) => t + b - a, 0);
     seen.fill(null);
     let before = 0;
     for (const [a, b] of parts) {
-      await read(readFrames(copy, fps, a, b, ctl, blob), (f) => onProgress?.(before + f - a, total));
+      await read(readFrames(copy, fps, a, b, ctl, blob), (f) => f % 5 === 0 && onProgress?.(before + f - a, total));
       before += b - a;
     }
     return seen;

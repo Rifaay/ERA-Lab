@@ -4,6 +4,7 @@
 // sharper on joints). MediaPipe runs in video mode, where it follows the body from frame to frame itself; RTMPose has no
 // such mode, so each of its frames is cropped round where the archer was in the last one.
 import { boxFrom, wholeBox, toTensor, decodeSimcc, sane, COCO_TO_MP, IN_W, IN_H } from "./crop.js";
+import { modelBytes } from "./model.js";
 
 const mpModel = (size) => `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${size}/float16/1/pose_landmarker_${size}.task`;
 let run = null, last = null; // the engine's frame → points function; the points of the last frame
@@ -11,8 +12,9 @@ let run = null, last = null; // the engine's frame → points function; the poin
 async function mediapipe(base, size, fps) {
   const { FilesetResolver, PoseLandmarker } = await import("@mediapipe/tasks-vision");
   const files = await FilesetResolver.forVisionTasks(`${base}vendor/mediapipe`, true); // the module build: workers like this one can't importScripts
+  const bytes = await modelBytes(mpModel(size), (share) => self.postMessage({ type: "loading", share }));
   const make = (delegate) => PoseLandmarker.createFromOptions(files, {
-    baseOptions: { modelAssetPath: mpModel(size), delegate }, runningMode: "VIDEO", numPoses: 1,
+    baseOptions: { modelAssetBuffer: bytes, delegate }, runningMode: "VIDEO", numPoses: 1,
     canvas: delegate === "GPU" ? new OffscreenCanvas(1, 1) : undefined,
     minPoseDetectionConfidence: 0.4, minPosePresenceConfidence: 0.4, minTrackingConfidence: 0.4,
   });

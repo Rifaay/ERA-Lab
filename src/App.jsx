@@ -31,6 +31,7 @@ import Attendance        from "./screens/Attendance";
 import Archer            from "./screens/Archer";
 import Report            from "./screens/Report";
 import Stats             from "./screens/Stats";
+import Form              from "./screens/Form";
 import Clips             from "./screens/Clips";
 import Settings          from "./screens/Settings";
 import EquipmentView from "./EquipmentView";
@@ -46,7 +47,7 @@ const STAGES = [
   { key: "archers", icon: "archer",   screens: ["roster", "archer", "session", "rubric", "goals", "stats", "report", "profile", "equipment"] },
   { key: "range",   icon: "target",   screens: ["live", "range"] },
   { key: "plan",    icon: "calendar", screens: ["plans", "planner", "exercises"] },
-  { key: "review",  icon: "clip",     screens: ["clips", "review", "compare"] },
+  { key: "review",  icon: "clip",     screens: ["clips", "review", "compare", "form"] },
 ];
 const CENTER = "range";
 const HUB = ["archer", "session", "rubric", "goals"]; // one archer's page: one switch between its four views
@@ -60,7 +61,7 @@ const STAYS = [...KEEPS_INPUT, "profile"];
 // Screens about one archer. With none chosen they show the list of archers instead of a dead end.
 const NEEDS_ARCHER = ["archer", "session", "equipment"]; // the rest work for every archer, or ask for one where it matters
 // Screens with no tabs of their own get a way back: screen → where "back" goes.
-const UP = { team: "dashboard", attendance: "dashboard", range: "live", profile: "archer", stats: "archer", report: "archer", equipment: "archer", settings: "dashboard", legal: "settings" };
+const UP = { team: "dashboard", attendance: "dashboard", range: "live", profile: "archer", stats: "archer", report: "archer", equipment: "archer", settings: "dashboard", legal: "settings", form: "clips" };
 
 export default function App({ tr, lang, setLang, open }) {
   // A new day or a new sign-in starts at the dashboard; a session being shot at the range. Otherwise the coach comes
@@ -233,6 +234,7 @@ export default function App({ tr, lang, setLang, open }) {
             {screen === "range"     && (!selected || !linked) && <Range key={selectedId} tr={tr} lang={lang} selectedId={selectedId} />}
             {screen === "clips"     && <Clips key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={go} />}
             {screen === "review"    && <Review selectedId={selectedId} tr={tr} lang={lang} onBack={() => go("clips")} onGo={go} />}
+            {screen === "form"      && <Form key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={go} />}
             {screen === "compare"   && <Compare tr={tr} lang={lang} onBack={() => go("review")} />}
             {!split && screen === "session" && selected && <SessionLogger key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />}
             {!split && screen === "rubric"    && <RubricAssessment key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />}

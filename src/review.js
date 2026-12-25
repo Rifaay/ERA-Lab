@@ -1,5 +1,6 @@
 import { releaseMoves } from "./review/moves.js";
 import { slowOf } from "./review/labels.js";
+import { formOf } from "./review/form.js";
 // Turns a clip's saved labels into the short record the rest of the app keeps: who, when, verdict, faults, hold time.
 // The full labels (phases frame by frame, body points) stay in the .labels.json next to the clip on disk.
 
@@ -27,6 +28,9 @@ export function reviewFromLabels(labels, ctx) {
     date: labels.date || (labels.labelled_at || "").slice(0, 10), cameraAngle: labels.camera_angle || "",
     verdict: labels.verdict || null, faults: [...(labels.faults || [])], notes: labels.notes || "",
     moves: releaseMoves(labels.points, at.release, labels.playback_fps, ctx.aspect, labels.camera_angle, slow),
+    // every arrow in the clip, measured (review/form.js), and the tracker its points came from
+    forms: (labels.arrows || [phases || []]).map((ph) => formOf({ phases: ph, points: labels.points, fps: labels.playback_fps, ar: ctx.aspect, slow, view: labels.camera_angle })).filter(Boolean),
+    engine: labels.engine || "", drill: labels.drill || "",
     slow,
     holdS: hold, phasesMarked: Object.values(at).filter((t) => t != null).length,
     phases: Object.fromEntries(Object.entries(at).filter(([, t]) => t != null).map(([k, t]) => [k, +(+t).toFixed(3)])),

@@ -5,6 +5,7 @@ import { athleteFacts, arrowAvg, daysSince } from "../insights";
 import { readiness } from "../readiness";
 import { readyText } from "../readinessText";
 import { reviewFacts } from "../review";
+import { arrowsOf } from "../review/habits";
 import Icon from "../icons";
 import { isoDay as isoDayOf } from "../stats";
 import { daysIn } from "../attendance";
@@ -45,6 +46,7 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
   const now = new Date();
   const f = athleteFacts(athlete, { sessions: getSessions(), assessments: getAssessments(), goals: getGoals() }, now);
   const rv = reviewFacts(getReviews(), athlete.id);
+  const measured = arrowsOf(getReviews(), athlete.id);
   const when = (days) => (days === 0 ? h.today : days === 1 ? h.yesterday : fill(h.daysAgo, { days }));
   const locale = lang === "ar" ? "ar-EG" : "en-GB";
   
@@ -114,6 +116,7 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
                 fact={!rv.count ? a.noReview : rv.count === 1 ? a.reviewOne : fill(a.reviewMany, { n: rv.count })}
                 sub={rv.waiting ? fill(a.clipsWaiting, { n: rv.waiting }) : null}
                 warn={rv.faulty > 0 && rv.faulty === rv.count} />
+              {measured.length > 0 && <Stand onGo={onGo} to="form" label={tr.form.screen} fact={fill(tr.form.count, { n: measured.length, days: new Set(measured.map((x) => x.date)).size })} />}
             </ul>
             <Button variant="outline" className="h-11 w-full" onPress={() => onGo("range")}><Icon name="target" size={20} />{a.start}</Button>
           </Box>
