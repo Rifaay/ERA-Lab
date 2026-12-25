@@ -157,12 +157,9 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 .badge.gray { background: var(--g100); color: var(--g600); }
 .error-msg { color: var(--red-text); font-size: 14px; font-weight: 600; margin-top: 4px; }
 .muted { color: var(--g500); font-size: 14px; }
-.toast { position: fixed; bottom: calc(var(--nav-h) + 16px); left: 50%; translate: -50% 0; background: var(--black); color: var(--white); padding: 10px 18px; border-radius: var(--r-md); font-weight: 600; z-index: 99; }
 
 /* ── Numbers ──────────────────────────────────────────────────── */
-.stat-num { font: 800 30px/1 var(--font-head); font-variant-numeric: tabular-nums; }
 .progress-track { flex: 1; height: 8px; background: var(--g200); border-radius: 4px; overflow: hidden; }
-.progress-pct { font: 800 16px var(--font-head); min-width: 40px; font-variant-numeric: tabular-nums; }
 
 /* ── End strip: arrow values in target colours on a black bar ── */
 .endstrip { display: inline-flex; gap: 2px; padding: 3px; background: var(--black); border-radius: var(--r-sm); }
@@ -190,9 +187,6 @@ button.row { cursor: pointer; }
 /* ── Archer: one archer's cycle ───────────────────────────────── */
 
 /* ── Rubric ───────────────────────────────────────────────────── */
-.score-btn { width: 40px; height: 40px; display: grid; place-items: center; background: var(--white); border: 1.5px solid var(--edge); border-radius: var(--r-md); color: var(--black); font: 700 17px var(--font-head); cursor: pointer; }
-.score-btn:hover { border-color: var(--black); }
-.score-btn.selected { background: var(--black); border-color: var(--black); color: var(--white); }
 
 /* ── Planner ──────────────────────────────────────────────────── */
 
@@ -241,14 +235,13 @@ button.row { cursor: pointer; }
   .screen { padding: 32px 32px 48px; }
   .hero { padding: 24px 32px 32px; }
   .list { padding: 0 32px; }
-  .rg-toast, .toast { bottom: 24px; }
+  .rg-toast { bottom: 24px; }
 }
 @media (max-width: 600px) {
   .screen { padding: 20px 16px calc(32px + env(safe-area-inset-bottom)); }
-  .stat-num { font-size: 26px; }
   .subnav { padding-inline: 10px; }
   .subnav button { min-height: 44px; }
-  .chip, .seg button, .score-btn { min-height: 44px; }
+  .chip, .seg button { min-height: 44px; }
   .hub-nav { margin-inline: 10px; }
   .hub-nav button { padding-inline: 6px; }
   .btn-row { width: 100%; }
@@ -266,7 +259,6 @@ button.row { cursor: pointer; }
 }
 
 /* Coach profile */
-.acct { display: grid; gap: 10px; margin-bottom: 18px; }
 .acct-qr { display: grid; gap: 6px; justify-items: start; }
 .acct-qr img { image-rendering: pixelated; background: var(--white); padding: 8px; border: 1.5px solid var(--g200); border-radius: var(--r-md); }
 .acct-qr code { word-break: break-all; font-size: 13px; }
@@ -341,13 +333,6 @@ button.row { cursor: pointer; }
 .live-end > span:first-child { min-width: 48px; color: var(--g600); }
 .live-end b { margin-inline-start: auto; font: 700 18px var(--font-head); }
 .live-end.past { opacity: .6; margin-top: 4px; }
-.live-mini { display: grid; gap: 4px; justify-items: start; text-align: start; padding: 10px 2px 8px; margin: 0; cursor: pointer; font: inherit; color: inherit; min-width: 0; background: none; border: 0; border-top: 2px solid var(--black); }
-.live-mini:hover { border-top-color: var(--blue); }
-.live-mini.done { opacity: .75; }
-.live-mini-total { font: 800 30px var(--font-head); line-height: 1; }
-.live-mini-total small { font-size: 15px; color: var(--g500); }
-.live-mini .endstrip { max-width: 100%; flex-wrap: wrap; } /* a long end (8 arrows or more) wraps inside its card instead of running into the next one */
-.live-mini .muted { font-size: 12px; }
 .live-end-card { display: grid; gap: 8px; padding: 10px 12px; }
 .live-end-card .live-end { margin-top: 0; }
 .end-video { display: grid; gap: 6px; justify-items: start; margin-top: 6px; }
@@ -401,8 +386,6 @@ button.row { cursor: pointer; }
 .swipe-del { visibility: hidden; position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding-inline-end: 18px; border: 0; background: var(--red-text); color: var(--white); font: 700 16px var(--font-head); text-transform: uppercase; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .swipe-row { transition: none !important; } }
 /* Archer app: results */
-.res-big { font: 800 56px/1 var(--font-head); font-variant-numeric: tabular-nums; }
-.res-score { font: 800 28px var(--font-head); font-variant-numeric: tabular-nums; }
 .rg-ends { font-variant-numeric: tabular-nums; }
 .rg-end { display: grid; grid-template-columns: 44px repeat(var(--per), minmax(0, 1fr)) 48px; align-items: center; min-height: 44px; border-bottom: 1px solid var(--g200); text-align: center; }
 .rg-end.head { color: var(--g500); font-size: 13px; min-height: 32px; }
@@ -435,7 +418,6 @@ button.row { cursor: pointer; }
   .pz-sheet-wrap.dock .pz-scrim, .pz-sheet-wrap.dock .grip { display: none; }
   .pz-sheet-wrap.dock .pz-sheet { pointer-events: auto; top: var(--topbar-h); padding-top: 20px; border-inline-start: 2px solid var(--black); }
   body[data-dock] .main-area { padding-inline-end: 420px; }
-  .screen.pz > * { max-width: 1120px; }
 }
 .pz-sheet-wrap { z-index: 1000; }
 .pz-sheet { overscroll-behavior: contain; } /* a swipe past the end of the sheet doesn't scroll the page under it */
@@ -469,7 +451,6 @@ button.row { cursor: pointer; }
 
 /* ── Range: setup in four short rows, Start always in reach ───── */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.rg-setup { gap: 12px; }
 .screen.rg-setup-screen { padding-bottom: 0; }
 .rg-startbar { position: sticky; bottom: 0; z-index: 20; display: grid; justify-items: center; padding: 8px 0; background: var(--white); border-top: 1px solid var(--g200); }
 .rg-startbar p { font-size: 13px; color: var(--g600); text-align: center; margin-bottom: 4px; }
@@ -558,13 +539,6 @@ button.row { cursor: pointer; }
 /* The button is the target (44px tall, sharing the row's width); the dot is drawn inside it. */
 
 /* "More details": closed unless something is in it */
-.fold { border-top: 1px solid var(--g200); }
-.fold > summary { min-height: var(--tap); display: flex; align-items: center; justify-content: space-between; cursor: pointer; font: 700 15px var(--font-head); text-transform: uppercase; letter-spacing: .04em; color: var(--g600); list-style: none; }
-.fold > summary::-webkit-details-marker { display: none; }
-.fold > summary::after { content: ""; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .18s var(--ease); }
-.fold[open] > summary::after { transform: rotate(-135deg); }
-.fold[open] > summary { margin-bottom: 8px; }
-@media (prefers-reduced-motion: reduce) { .fold > summary::after { transition: none; } }
 
 /* From 1024 px: list on the left, the chosen item beside it */
 .split { flex: 1; display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); min-height: 0; }
@@ -609,7 +583,6 @@ button.row { cursor: pointer; }
 
 /* Live, 1280 px and up: board | archer | chat. The chat stays open beside the target. */
 .live-main { display: contents; }
-.live-mini.current { border-top-color: var(--blue); background: var(--white); }
 @media (min-width: 1280px) {
   .screen.live-dock { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; max-width: none; }
   .screen.live-dock > * { max-width: none; margin-inline: 0; }
