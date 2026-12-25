@@ -16,7 +16,9 @@ const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch 
 // Otherwise a signed-in account decides which app opens; device-only coach mode is available only before logout.
 export const appRole = (cloud = true) => {
   if (getUi().loggedOut) return "";
-  if (read("racm_auth")) return read("racm_auth").role || "coach";
+  const a = read("racm_auth");
+  if (a?.role === "archer") return "archer";
+  if (a) return cloud && (a.aal !== "aal2" || a.recovery) ? "" : "coach"; // the sign-in page asks for the authenticator code, then the new password; opening the app first hid both
   if (!cloud && (getUi().local || read("racm_athletes")?.length)) return "coach"; // with a cloud copy there is no skipping the sign-in
   return "";
 };
