@@ -103,6 +103,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const G = useRef(null), fingers = useRef(new Map()), pinch = useRef(null), fall = useRef(null), angleDraft = useRef(null);
   const marks = useRef([]), stopRun = useRef(null), saveTimer = useRef(0), msgTimer = useRef(0), wheelTimer = useRef(0), S = useRef({}), viewRun = useRef(null);
   const held = useRef(false); // leaving was held back once, for a save that failed
+  const unsaved = useRef(false), leaving = useRef(false), gone = useRef(false); // gone: this screen has closed, so its own message can't be seen
   const opened = useRef(null); // what the coach had said when the labels were last read or saved
   const [clip, setClip] = useState(null);
   const [url, setUrl] = useState(null);
@@ -160,12 +161,13 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   // ---- the clip ----
   useEffect(() => {
     let alive = true, u = null;
+    gone.current = false;
     getClip(clipId).then((c) => {
       if (!alive) return;
       if (!c) { setErr(l.missing); return; }
       u = URL.createObjectURL(c.blob); setClip(c); setUrl(u);
     }).catch(() => alive && setErr(l.missing));
-    return () => { alive = false; if (u) URL.revokeObjectURL(u); flush(); stopRun.current?.(); viewRun.current?.stop(); };
+    return () => { alive = false; if (u) URL.revokeObjectURL(u); gone.current = true; flush(); stopRun.current?.(); viewRun.current?.stop(); };
   }, [clipId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onMeta = async () => {
@@ -202,6 +204,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     const x = L.current;
     if (!x) return true;
     x.labelled_at = new Date().toISOString(); x.clip = clipId; x.playback_fps = fps.current;
+    unsaved.current = false;
     let kept = true; // two stores, each with its own room: one being full must not cost the other
     try {
       const record = getReviews().find((r) => r.id === clipId), said = catchUp(x, record, opened.current);
@@ -211,12 +214,16 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       saveReview(mergeReview(record, next));
       opened.current = said;
     } catch { kept = false; }
-    await updateClip(clipId, { labels: JSON.parse(JSON.stringify(x)) }).catch(() => { kept = false; });
-    if (!kept) say(l.saveFail);
+    await updateClip(clipId, { labels: JSON.parse(JSON.stringify(x)) }).catch(() => {
+      kept = false;
+      if (gone.current) window.alert(l.saveFail); // left by the phone's Back or a tab, which can't wait; the record's own failure already alerts
+    });
+    if (!kept) { unsaved.current = true; say(l.saveFail); }
     return kept;
   };
   useEffect(() => { latest.current = keep; });
   const edited = () => {
+    unsaved.current = true;
     setVer((n) => n + 1); drawTimeline(); paint();
     clearTimeout(saveTimer.current); saveTimer.current = setTimeout(() => { saveTimer.current = 0; keep(); }, 700);
   };
@@ -776,11 +783,14 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   // Leaving this screen drops an edit still waiting for its save, so keep everything first.
   // A save that failed holds the coach here once, so it is seen; a second tap leaves all the same.
   const leave = async (then) => {
+    if (leaving.current) return; // a double tap leaves once
+    leaving.current = true;
     clearTimeout(saveTimer.current); saveTimer.current = 0;
     const kept = await keep(), warned = held.current;
-    held.current = !kept;
+    held.current = !kept; leaving.current = false;
     if (kept || warned) then();
   };
+  const back = () => (unsaved.current || leaving.current ? leave(onBack) : onBack()); // a clip only looked at gets no review
   const openCompare = () => leave(() => setPicking(true));
   // One picture for the archer: full draw, release and follow-through with the body drawn on, the numbers, note and drill.
   const makeSheet = () => {
@@ -859,7 +869,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   return (
     <div className={`lb ${sheet.at === "closed" ? "" : `sheet-open sheet-${sheet.at}`}`}>
       <header className="lb-hd">
-        <button className="lb-back" onClick={onBack}><Icon name="prev" size={20} />{l.back}</button>
+        <button className="lb-back" onClick={back}><Icon name="prev" size={20} />{l.back}</button>
         <span className="lb-title">{athlete?.name || ""}{shot ? ` · ${fill(l.endArrow, { end: shot.end, n: shot.arrow })}` : ""}</span>
         <button className="lb-link lb-cmp" onClick={openCompare} disabled={!ready}>{tr.cmp.open}</button>
         <button className="lb-link" onClick={sheet.open} aria-expanded={sheet.at !== "closed"}>{l.notesBtn}</button>
