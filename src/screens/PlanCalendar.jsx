@@ -5,6 +5,7 @@ import Sheet, { closeSheet } from "../Sheet";
 import { PHASES, COLORS, short, weekStart, weekDays, weekEnd, dayFilled } from "../plan";
 import { isoDay, planWeek } from "../stats";
 import Icon from "../icons";
+import useWide from "../useWide";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -13,27 +14,36 @@ import { DayEditor } from "./SeasonCalendar";
 import { WeekEditor } from "./PlanPanels";
 
 // The season as a chart: a bar per week, coloured by phase and as tall as the week's planned arrows, the competitions
-// marked above it and this week outlined. A bar opens its week.
+// marked above it and this week outlined. A bar opens its week; on a phone 52 bars are too thin for a finger, so a tap
+// (or a slide along them) picks a week and the row under the chart names and opens it.
 export function SeasonChart({ plan, year, lang, pl, comps, nowWeek, onOpen }) {
   const max = Math.max(1, ...Object.values(plan.targets || {}).map((t) => +t?.arrows || 0));
+  const wide = useWide(900), [at, setAt] = useState(nowWeek || 1);
+  const nameOf = (w) => { const k = plan.weeks?.[w], n = +plan.targets?.[w]?.arrows || 0; return `${pl.wk}${w} · ${k ? pl.phases[k] : pl.flow.notPlanned}${n ? ` · ${fill(pl.flow.arrowsN, { n })}` : ""}`; };
+  const slide = (e) => { const r = e.currentTarget.getBoundingClientRect(); setAt(Math.min(52, Math.max(1, Math.ceil(((e.clientX - r.left) / r.width) * 52)))); };
   const months = Array.from({ length: 12 }, (_, m) => new Date(year, m, 1).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { month: lang === "ar" ? "narrow" : "short" }));
   return (
     <div dir="ltr" className="flex flex-col gap-1">
       <div className="relative h-5" aria-hidden="true">
         {comps.map((c) => <b key={c.id} className="absolute grid size-5 -translate-x-1/2 place-items-center rounded-full bg-black text-[11px] text-white" style={{ left: `${((c.week - 0.5) / 52) * 100}%` }}>{c.priority}</b>)}
       </div>
-      <div className="flex h-32 items-end gap-px">
+      <div className="flex h-32 touch-pan-y items-end gap-px" onPointerDownCapture={wide ? undefined : slide} onPointerMoveCapture={wide ? undefined : slide}>
         {Array.from({ length: 52 }, (_, i) => i + 1).map((w) => {
           const k = plan.weeks?.[w], n = +plan.targets?.[w]?.arrows || 0;
           return (
-            <Button key={w} variant="ghost" className={`h-full min-w-0 flex-1 items-end rounded-sm p-0 ${w === nowWeek ? "outline-2 outline-black" : ""}`} onPress={() => onOpen(w)}
-              aria-label={`${pl.wk}${w} · ${k ? pl.phases[k] : pl.flow.notPlanned}${n ? ` · ${fill(pl.flow.arrowsN, { n })}` : ""}`}>
+            <Button key={w} variant="ghost" className={`h-full min-w-0 flex-1 items-end rounded-sm p-0 ${(wide ? w === nowWeek : w === at) ? "outline-2 outline-black" : ""}`} onPress={() => (wide ? onOpen(w) : setAt(w))}
+              aria-label={nameOf(w)}>
               <i className="block w-full rounded-t-sm bg-muted" style={{ height: `${k ? Math.max(8, (n / max) * 100) : 4}%`, background: k ? COLORS[k] : undefined }} />
             </Button>
           );
         })}
       </div>
       <div className="grid grid-cols-12 text-center text-xs text-muted-foreground" aria-hidden="true">{months.map((m, i) => <span key={i}>{m}</span>)}</div>
+      {!wide && <div className="mt-2 flex gap-2" dir={lang === "ar" ? "rtl" : "ltr"}>
+        <Button variant="outline" className="size-11" isDisabled={at === 1} aria-label={pl.flow.prevWeek} onPress={() => setAt(at - 1)}><Icon name="prev" size={18} /></Button>
+        <Button variant="outline" className="h-11 min-w-0 flex-1 px-2" onPress={() => onOpen(at)}><span className="truncate">{nameOf(at)}</span></Button>
+        <Button variant="outline" className="size-11" isDisabled={at === 52} aria-label={pl.flow.nextWeek} onPress={() => setAt(at + 1)}><Icon name="next" size={18} /></Button>
+      </div>}
     </div>
   );
 }

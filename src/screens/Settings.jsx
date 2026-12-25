@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { initials } from "../ui";
 import Icon from "../icons";
 import Account from "./Account";
 import Notifications from "./Notifications";
@@ -28,7 +29,6 @@ export default function Settings({ tr, onDataCleared, onGo }) {
 
   const [, setTick] = useState(0); // the status chips re-read the lock and sign-in after a change below
   const changed = () => setTick((n) => n + 1);
-  const initials = (settings.coachName || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => [...w][0]).join("").toUpperCase();
   const set = (k, v) => setSettings((x) => ({ ...x, [k]: v }));
 
   const handleSave = () => {
@@ -73,7 +73,7 @@ export default function Settings({ tr, onDataCleared, onGo }) {
       {!open && <>
       <Box>
         <div className="flex items-center gap-4">
-          <span className="grid size-14 flex-none place-items-center rounded-full bg-black text-xl font-bold text-[#ffff00]" aria-hidden="true">{initials || "?"}</span>
+          <span className="grid size-14 flex-none place-items-center rounded-full bg-black text-xl font-bold text-[#ffff00]" aria-hidden="true">{initials(settings.coachName) || "?"}</span>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <b className="text-lg">{settings.coachName || s.noName}</b>
             {settings.club && <span className="text-muted-foreground">{settings.club}</span>}
@@ -121,9 +121,9 @@ export default function Settings({ tr, onDataCleared, onGo }) {
       {open === "backup" && <Box>
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" className="h-11 px-4" onPress={() => { exportBackup(); setBackupDays(daysSinceBackup()); }}>{s.backupBtn}</Button>
-          <label className="inline-flex h-11 cursor-pointer items-center rounded-lg border border-border px-4 text-[15px] font-medium">
+          <label className="relative inline-flex h-11 cursor-pointer items-center justify-center rounded-lg border border-border px-4 text-[15px] font-medium has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
             {s.restoreBtn}
-            <input type="file" accept=".json" className="hidden" onChange={handleRestore} />
+            <input type="file" accept=".json" className="sr-only" onChange={handleRestore} />
           </label>
         </div>
         {restoreMsg && <p className="font-semibold text-primary" role="status">{restoreMsg}</p>}

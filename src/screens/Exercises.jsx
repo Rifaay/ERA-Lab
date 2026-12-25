@@ -29,7 +29,7 @@ function ExForm({ athleteId, existing, tr, onSaved, onCancel }) {
           </Select>
         </Field>
       </div>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid items-end gap-3 sm:grid-cols-3">
         <Field label={e.sets}><Input type="number" inputMode="numeric" value={form.sets} onChange={(x) => set("sets", x.target.value)} min="0" /></Field>
         <Field label={e.reps}><Input value={form.reps} onChange={(x) => set("reps", x.target.value)} /></Field>
         <Field label={e.frequency}><Input value={form.frequency} onChange={(x) => set("frequency", x.target.value)} placeholder={e.freqNote} /></Field>
@@ -42,7 +42,7 @@ function ExForm({ athleteId, existing, tr, onSaved, onCancel }) {
           </Select>
         </Field>
       )}
-      <Field label={e.videoUrl}><Input type="url" value={form.videoUrl} onChange={(x) => set("videoUrl", x.target.value)} placeholder="https://…" /></Field>
+      <Field label={e.videoUrl}><Input type="url" dir="ltr" value={form.videoUrl} onChange={(x) => set("videoUrl", x.target.value)} placeholder="https://…" /></Field>
       <Field label={e.notes}><Textarea rows={2} value={form.notes} onChange={(x) => set("notes", x.target.value)} /></Field>
       <div className="flex gap-3">
         <Button className="h-11 flex-1" onPress={handleSave} isDisabled={!form.name.trim()}>{e.save}</Button>

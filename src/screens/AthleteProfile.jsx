@@ -7,10 +7,12 @@ import { Box, Badge, Chip, Field, Fold, Input, Select, Textarea } from "../compo
 
 const BLANK = { id: "", name: "", dob: "", gender: "male", discipline: "recurve", stage: "0", startDate: "", focusArea: ["technical"], coachNotes: "", notes: "" };
 
+let draft = null; // a new archer half filled in: still there after leaving the screen by accident
+
 export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
   const p = tr.profile;
   const [athletes, setAthletes] = useState(getAthletes);
-  const formFor = (id, list) => { const a = list.find((x) => x.id === id); return a ? { ...a } : { ...BLANK }; };
+  const formFor = (id, list) => { const a = list.find((x) => x.id === id); return a ? { ...a } : { ...BLANK, ...draft }; };
   const [form, setForm] = useState(() => formFor(selectedId, getAthletes()));
   const [opened, setOpened] = useState(form); // as read: only what is changed here is written over newer data
   const [saved, setSaved] = useState(false);
@@ -18,7 +20,7 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
   const load = (f) => { setForm(f); setOpened(f); };
 
   const refresh = () => { setAthletes(getAthletes()); };
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k, v) => setForm((f) => { const next = { ...f, [k]: v }; if (!f.id) draft = next; return next; });
 
   // Another archer chosen outside this screen: show theirs. Once per change, also when that archer no longer exists.
   const [shown, setShown] = useState(selectedId);
@@ -37,6 +39,7 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
       queueUnlink(id);
     }
     saveAthlete(updated);
+    if (!form.id) draft = null;
     refresh();
     load({ ...updated });
     onSelect(id);
@@ -59,6 +62,7 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
   };
 
   const handleNew = () => {
+    draft = null;
     load({ ...BLANK });
     onSelect("");
   };
@@ -88,7 +92,7 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
               aria-describedby={nameTouched && !form.name.trim() ? "athlete-name-error" : undefined}
               onBlur={() => setNameTouched(true)}
               onChange={(e) => { set("name", e.target.value); setNameTouched(true); }}
-              placeholder="e.g. Ahmed Ali"
+              placeholder={p.namePh}
             />
           </Field>
           <Field label={p.gender}>

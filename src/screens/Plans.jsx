@@ -1,4 +1,5 @@
 import { fill } from "../fill.js";
+import { initials } from "../ui";
 import { useState } from "react";
 import { getPlans, getAthletes, newPlan, deletePlan, LEVELS } from "../storage";
 import { COLORS, compsIn } from "../plan";
@@ -10,7 +11,6 @@ import { Progress } from "@/components/ui/progress";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Box, Field, Input } from "../components/parts";
 
-const initials = (name) => name.split(/\s+/).map((w) => [...w][0]).slice(0, 2).join("").toUpperCase();
 
 // Plan tab: every plan the coach has made, each with its season at a glance, who follows it and what comes next.
 // A plan is made once (name, level, season) and then given to archers from inside it.

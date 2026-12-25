@@ -6,9 +6,9 @@
 .so h3 { margin: 0 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--black); }
 .so section { min-width: 0; }
 .so-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 4px 16px; padding: 12px 14px; background: var(--black); color: var(--white); border-radius: var(--r-md); }
-.so-head div { display: grid; }
+.so-head div { display: grid; min-width: 0; }
 .so-head small { color: var(--yellow); font: 700 13px var(--font-head); text-transform: uppercase; letter-spacing: .08em; }
-.so-head b { font: 800 24px/1.1 var(--font-head); text-transform: uppercase; }
+.so-head b { overflow-wrap: anywhere; font: 800 24px/1.1 var(--font-head); text-transform: uppercase; }
 .so-head span { color: var(--g300); font-size: 13px; }
 
 .so-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }

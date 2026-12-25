@@ -63,7 +63,7 @@ export default function SessionLogger({ lang, tr, selectedId }) {
   const list = (
     <div className="screen">
       <div className="flex flex-col gap-6 !max-w-[1280px]">
-      <h2 className="mb-0">{s.title}</h2>
+      <div><h2 className="mb-0">{s.title}</h2><p className="text-muted-foreground">{athlete.name}</p></div>
 
       {sessions.length === 0 && <Box><p className="text-muted-foreground">{s.noSessions}</p></Box>}
       {sessions.length > 0 && (

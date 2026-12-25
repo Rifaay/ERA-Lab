@@ -313,7 +313,7 @@ function GoalSuggestions({ athlete, goals, tr, lang, onUse }) {
   const idOf = (x) => x.kind + (x.fault || "");
   const shown = suggestions.filter((x) => !hidden.includes(idOf(x)));
   const locale = lang === "ar" ? "ar-EG" : "en-GB";
-  const date = (iso) => new Date(`${iso}T12:00`).toLocaleDateString(locale, { day: "numeric", month: "short" });
+  const date = (iso) => new Date(`${iso}T12:00`).toLocaleDateString(locale, { day: "numeric", month: "short", year: iso.slice(0, 4) === String(new Date().getFullYear()) ? undefined : "numeric" });
 
   const words = (x) => {
     const v = {
