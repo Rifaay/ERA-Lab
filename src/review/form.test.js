@@ -53,3 +53,9 @@ test("nothing is measured from another view, without a release, or without point
   const guess = read({}, { phases: phases({ source: "auto", confidence: 0.4 }) });
   assert.deepEqual([guess.hold, guess.draw, guess.bow], [null, null, 180]);
 });
+
+test("a reading no archer can make is thrown away whole", () => {
+  const points = shot();
+  for (const f in points.bow_elbow) points.bow_elbow[f] = [0.72 / AR, 0.8, "t"]; // the bow arm folded in two: the tracker took another arm
+  assert.equal(formOf({ phases: phases(), points, fps: F, ar: AR, view: "side" }), null);
+});

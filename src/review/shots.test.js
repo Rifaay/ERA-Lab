@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sampleFrames, drawnRuns, windowsOf, arrowsAt, framesOf, fillHalf } from "./shots.js";
+import { sampleFrames, drawnRuns, windowsOf, arrowsAt, framesOf, fillHalf, cameDown } from "./shots.js";
 
 // A made-up archer facing right, shot after shot: hands together, draw, hold, let go. shake moves the whole picture.
 const F = 30;
@@ -30,7 +30,12 @@ test("each arrow is found where the hand lets go, with the camera still or movin
 });
 
 test("a full draw brought down without shooting is not an arrow", () => {
-  assert.deepEqual(read([{ at: 8, down: true }], 12).arrows, []);
+  const { arrows, poses, runs } = read([{ at: 8, down: true }], 12);
+  assert.deepEqual(arrows, []);
+  assert.equal(cameDown(poses, runs, F, 1), true);
+  const blind = poses.map((p) => p.map((q, i) => (i === 15 ? { ...q, visibility: 0.1 } : q)));
+  assert.equal(cameDown(blind, runs, F, 1), false, "a hand that can't be seen proves nothing");
+  assert.equal(cameDown(poses, [], F, 1), false);
 });
 
 test("only the time round each full draw is read in full, and stretches that meet are read once", () => {

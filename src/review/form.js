@@ -56,6 +56,8 @@ export function formOf({ phases, points, fps, ar, slow = 1, view }) {
     creep: arm && early != null && late != null ? ((late - early) / arm) * 100 : null,
     ...releaseMoves(points, rel, fps, ar, view, slow),
   };
+  // No drawn bow looks like this: the tracker took one arm for the other, or the clip isn't side on. Then none of it holds.
+  if ((out.bow != null && out.bow < 110) || Math.abs(out.line) > 60 || Math.abs(out.shoulders) > 60) return null;
   const t = timings(measured(phases), slow);
   out.draw = t.draw; out.hold = t.hold;
   for (const k in out) out[k] = out[k] == null ? null : +out[k].toFixed(k === "draw" || k === "hold" ? 2 : 1);

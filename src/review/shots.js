@@ -58,6 +58,14 @@ export const arrowsAt = (poses, runs, f, ar) => {
   return out;
 };
 
+// Whether every full draw was plainly brought down: within a second of its end both hands are seen, well inside where they
+// stood. Hands that can't be seen prove nothing, and then how much the picture moves may still show a release.
+export const cameDown = (poses, runs, f, ar) => runs.length > 0 && runs.every(([from, to]) => {
+  const apart = (p, sure) => (p && p[WRIST].visibility >= sure && p[WRIST + 1].visibility >= sure ? Math.hypot((p[WRIST].x - p[WRIST + 1].x) * ar, p[WRIST].y - p[WRIST + 1].y) : null);
+  const held = poses.slice(from, to).map((p) => apart(p, 0.2)).filter((d) => d != null), after = poses.slice(to, Math.round(to + f)).map((p) => apart(p, 0.4)).filter((d) => d != null);
+  return held.length >= 0.5 * f && after.filter((d) => d < 0.65 * median(held)).length >= 0.15 * f;
+});
+
 // The frame the string leaves in one stretch, or null when nothing was let go (a let-down, or the coach talking at full
 // draw). After a calm hold the drawing elbow and hand jump together; the camera's own movement cancels out, because each
 // is measured from the archer's shoulder and head. poses: one per frame of the clip, null where not read.

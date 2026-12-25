@@ -83,7 +83,7 @@ export async function shotSheet({ lang, title, name, line, frames, rows, parts, 
   g.textAlign = "start";
   for (const p of texts) {
     y += 44; g.fillStyle = "#0004ff"; font(28, 800); g.fillText(p.title, start, y); y += 40;
-    g.fillStyle = "#000"; font(32); for (const ln of p.lines) { g.fillText(ln, start, y + 4, inner); y += 44; }
+    g.fillStyle = "#000"; font(32); for (const ln of p.lines) { g.fillText(`\u2068${ln}\u2069`, start, y + 4, inner); y += 44; }
   }
   g.fillStyle = "#606060"; font(21); g.fillText(num(foot), start, c.height - 34, inner);
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("sheet"))), "image/jpeg", 0.9));

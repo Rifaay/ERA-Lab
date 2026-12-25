@@ -8,7 +8,7 @@ export const figure = (key, v, fm) => { const m = MEASURES.find((x) => x.key ===
 
 // This arrow's form in numbers, each against the coach's own range or the archer's usual.
 // form: formOf() of the arrow on screen; others: the archer's other arrows by the same tracker; ranges: the coach's.
-export default function FormPanel({ form, others, ranges, view, tracked, busy, onTrack, onAll, l, fm }) {
+export default function FormPanel({ form, others, ranges, view, tracked, released, busy, onTrack, onSharper, onAll, l, fm }) {
   const rows = form ? MEASURES.filter((m) => form[m.key] != null).map((m) => ({ m, v: form[m.key], c: check(m.key, form[m.key], others, ranges?.[m.key]) })) : [];
   const off = rows.filter((r) => r.c && r.c.at !== "in").length, judged = rows.some((r) => r.c);
   return (
@@ -16,7 +16,7 @@ export default function FormPanel({ form, others, ranges, view, tracked, busy, o
       <h3>{fm.title}</h3>
       {!form ? (
         <>
-          <p className="lb-hint" role="status">{busy || (view && view !== "side" ? fm.needSide : !tracked ? fm.needTrack : !view ? fm.needView : fm.needRelease)}</p>
+          <p className="lb-hint" role="status">{busy || (view && view !== "side" ? fm.needSide : !tracked ? fm.needTrack : !view ? fm.needView : !released ? fm.needRelease : fm.needClear)}</p>
           {!busy && !tracked && (!view || view === "side") && <button className="lb-b y" onClick={onTrack}>{l.ai}</button>}
         </>
       ) : (
@@ -37,6 +37,7 @@ export default function FormPanel({ form, others, ranges, view, tracked, busy, o
           <p className="lb-hint">{fm.note}</p>
         </>
       )}
+      {onSharper && <><p className="lb-hint" role="status">{l.weakArm}</p><button className="lb-b y" onClick={onSharper}>{l.trySharper}</button></>}
       {onAll && <button className="lb-b" onClick={onAll}>{fm.openAll}</button>}
     </section>
   );
