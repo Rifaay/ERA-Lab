@@ -53,6 +53,7 @@ export const seed = async (db, coach, archer) => {
   const rows = Object.entries(demoRecords()).flatMap(([kind, list]) => list.map((data) => ({ coach_id: coach, kind, id: data.id, data })));
   await db.query("insert into records (coach_id, kind, id, data) select coach_id, kind, id, data from jsonb_populate_recordset(null::records, $1::jsonb)", [JSON.stringify(rows)]);
   await db.query("insert into invites (code, coach_id, athlete_id, name, claimed_by) values ('DEMAAAAA', $1, 'a1', 'Sam Demo', $2), ('DEMQCQDE', $1, 'a2', 'Lina Demo', null)", [coach, archer]);
+  await db.query("update profiles set username = case id when $1 then 'demo_coach' else 'demo_sam' end where id in ($1, $2)", [coach, archer]);
   const live = demoSession(athletes[0], 0.13, 0.4, { ends: 2, live: true });
   await db.query("insert into archer_sessions (archer_id, session_id, coach_id, athlete_id, data) values ($1, $2, $3, 'a1', $4)", [archer, live.session_id, coach, live]);
 };
