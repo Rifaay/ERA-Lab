@@ -14,6 +14,7 @@ export async function readMotion(v, f, ctl, blob) {
   v.pause();
   for await (const { f: i, bmp } of readFrames(v, f, 0, n - 1, ctl, blob)) {
     cx.drawImage(bmp, 0, 0, W, H); bmp.close();
+    if (i % 30 === 0) ctl.onProgress?.(i / n);
     const d = cx.getImageData(0, 0, W, H).data, g = new Float32Array(W * H);
     for (let p = 0, j = 0; p < d.length; p += 4, j++) g[j] = d[p] * 0.3 + d[p + 1] * 0.59 + d[p + 2] * 0.11;
     if (prev) raw[i] = motionScore(prev, g, W, H);

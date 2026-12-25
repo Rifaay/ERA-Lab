@@ -203,13 +203,13 @@ export function followBody(points, pose, keys, f0) {
 
 // A clip that begins at full draw (a close-up, or filming started late) has no raise or draw to find. Its one sign is a
 // single change that stands far out from everything before it: the release. change: how different the picture is just
-// before and just after each frame.
+// before and just after each frame. Nobody holds full draw past 25 s: a change after that is the camera being put down.
 // shortcut: judged from the picture alone, so a very still full shot could read as held; "Clip starts at" overrides it.
 function heldRelease(values, change, f) {
   const k = Math.round(f / 3), mid = change.slice(k, -k);
   if (mid.length < f) return null;
   const top = Math.max(...mid), at = mid.indexOf(top) + k, med = [...mid].sort((a, b) => a - b)[mid.length >> 1];
-  if (at < 2 * f || Math.max(...change.slice(0, at - f)) >= 0.55 * top || med >= 0.2 * top) return null;
+  if (at < 2 * f || at > 25 * f || Math.max(...change.slice(0, at - f)) >= 0.55 * top || med >= 0.2 * top) return null;
   const from = Math.max(0, at - 2 * k), near = values.slice(from, at + k), half = Math.max(...near) / 2;
   return from + near.findIndex((x) => x >= half); // where the burst of movement starts, not where it is fastest
 }

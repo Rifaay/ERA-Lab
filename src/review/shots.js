@@ -58,6 +58,33 @@ export const arrowsAt = (poses, runs, f, ar) => {
   return out;
 };
 
+// Filmed from above, the bow arm lies straight and points up the picture for the whole shot, and the drawing hand is hidden
+// under the head: so the body says where each arrow is, and how much the picture moves says when it left.
+const overhead = (p, ar) => !!p && [0, 1].some((s) => {
+  const S = p[SHOULDER + s], E = p[ELBOW + s], W = p[WRIST + s], d = (a, b) => Math.hypot((a.x - b.x) * ar, a.y - b.y), arm = d(S, E) + d(E, W);
+  return arm > 0 && d(S, W) > 0.95 * arm && S.y - W.y > 0.9 * arm;
+});
+// Stretches with the bow arm up, [first, last] frames. The arm is lost for a second or two in between.
+export function overheadRuns(at, poses, f, ar) {
+  const runs = [];
+  at.forEach((k, i) => { if (overhead(poses[i], ar)) { const cur = runs.at(-1); if (cur && k - cur[1] <= 2.5 * f) cur[1] = k; else runs.push([k, k]); } });
+  return runs.filter(([a, b]) => b - a >= 1.5 * f);
+}
+// The release in each of them: the sharpest burst of movement straight after a still half second. values: movement, frame
+// by frame, 0-1. A camera that follows the arrow or shakes gives none: a wrong mark is worse than no mark.
+export const overheadShots = (values, runs, f) => {
+  const out = [], mean = (a, b) => { let t = 0; for (let k = a; k < b; k++) t += values[k]; return t / (b - a); }, still = Math.round(0.5 * f), burst = Math.round(0.2 * f);
+  for (const [a, b] of runs) {
+    let best = null;
+    for (let k = Math.max(still, Math.round(a + f)); k < Math.min(values.length - burst, b + f); k++) {
+      const was = mean(k - still, k), now = mean(k, k + burst);
+      if (was <= 0.045 && now - was >= 0.05 && now >= 4 * was && !(now - was <= best?.by)) best = { k, by: now - was };
+    }
+    if (best) out.push({ release: best.k, from: out.length ? Math.round(out.at(-1).release + f) : 0 });
+  }
+  return out;
+};
+
 // Whether every full draw was plainly brought down: within a second of its end both hands are seen, well inside where they
 // stood. Hands that can't be seen prove nothing, and then how much the picture moves may still show a release.
 export const cameDown = (poses, runs, f, ar) => runs.length > 0 && runs.every(([from, to]) => {

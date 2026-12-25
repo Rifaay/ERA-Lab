@@ -14,7 +14,7 @@ import { steer, trackedIn, marksOnly } from "./markers";
 import { useNotesSheet } from "./useNotesSheet";
 import { readMotion } from "./reading";
 import { trackPose, toPoints } from "./pose";
-import { sampleFrames, drawnRuns, windowsOf, framesOf, fillHalf, arrowsAt, cameDown } from "./shots";
+import { sampleFrames, drawnRuns, windowsOf, framesOf, fillHalf, arrowsAt, cameDown, overheadRuns, overheadShots } from "./shots";
 import { fileRate, commonRate } from "./frames";
 import { angleOf } from "./draw";
 import { isoDay } from "../stats";
@@ -552,8 +552,8 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   };
   const analyse = async () => {
     const v = vid.current;
-    setBusy("analyse"); say(l.finding);
-    const ctl = {};
+    setBusy("analyse"); clearTimeout(msgTimer.current); setMsg(l.finding);
+    const ctl = { onProgress: (p) => setMsg(`${l.finding} ${Math.round(100 * p)}%`) };
     stopRun.current = () => { ctl.stopped = true; };
     const m = await readMotion(v, fps.current, ctl, clip.blob);
     stopRun.current = null; setBusy(null);
@@ -567,16 +567,16 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const readBody = async (use) => {
     const v = vid.current, x = L.current, n = Math.round(v.duration * fps.current), life = fps.current * slowOf(x), ar = v.videoWidth / v.videoHeight;
     const at = sampleFrames(n, life);
-    let runs = [], parts = [], stopped = false;
+    let runs = [], above = [], parts = [], stopped = false;
     const run = trackPose({ vid: v, blob: clip.blob, fps: fps.current, frames: n, only: at, engine: use, onLoad: loadingModel, onReady: () => setMsg(l.findingShots), onLook: (d, t) => setMsg(`${l.findingShots} ${Math.round((100 * d) / t)}%`),
-      then: (looked) => { runs = drawnRuns(at, looked, life, ar); parts = windowsOf(runs, life, n); return framesOf(parts, runs, life); },
+      then: (looked) => { runs = drawnRuns(at, looked, life, ar); above = runs.length ? [] : overheadRuns(at, looked, life, ar); parts = windowsOf(runs, life, n); return framesOf(parts, runs, life); },
       onProgress: (d, t) => setMsg(fill(l.readingShots, { p: Math.round((100 * d) / t) })) });
     stopRun.current = () => { stopped = true; run.stop(); };
     v.pause(); setBusy("ai"); setMsg(l.aiStarting);
     const read = await run.done.catch((e) => { import("../errors.js").then((m) => m.recordError(e, "shots")).catch(() => {}); return false; });
     const poses = read && fillHalf(read);
     stopRun.current = null; setBusy(null); setMsg("");
-    return stopped ? null : poses && { use, shots: arrowsAt(poses, runs, life, ar), down: cameDown(poses, runs, life, ar), parts, points: () => toPoints(poses, fps.current) };
+    return stopped ? null : poses && { use, shots: arrowsAt(poses, runs, life, ar), above, down: cameDown(poses, runs, life, ar), parts, points: () => toPoints(poses, fps.current) };
   };
   // the body says when the draw began and the anchor landed, better than the picture's movement does
   const refine = () => {
@@ -599,6 +599,11 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     // Nobody at full draw to be seen (a close-up, or no tracker here): how much the picture moves has to do.
     const m = x.motion?.change ? x.motion : await analyse(); // motion read before this kept no change
     if (!m || L.current !== x) return;
+    if (body?.above?.length) {
+      const shots = overheadShots(m.values, body.above, m.fps * slowOf(x));
+      if (shots.length) fromShots({ shots, guess: "other" }); else { say(l.fromAbove); if (!x.camera_angle) setAsk({ guess: "other" }); }
+      return;
+    }
     const start = getStart(clipId), life = m.fps * slowOf(x); // frames in a second of real time: what "a still half second" is counted in
     const r = suggestPhases(m.values, life, m.change, start);
     if (!r) { say(l.noHold); if (!x.camera_angle) setAsk({ guess: null }); return; }
@@ -613,9 +618,9 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     say(r.held ? l.heldFound : l.found);
   };
   // The arrows the body showed: their points, phases and times all come with the one run.
-  const fromShots = ({ use, shots, parts, points }) => {
+  const fromShots = ({ use, shots, parts, points, guess: seen }) => {
     const x = L.current, v = vid.current, f = fps.current, life = f * slowOf(x), n = Math.round(v.duration * f), model = timing(getReviews(), athleteId), start = getStart(clipId);
-    mergeTracked(x.tracked, points(), parts); x.engine = use; resteer();
+    if (points) { mergeTracked(x.tracked, points(), parts); x.engine = use; resteer(); }
     const made = shots.map(({ release, from }, i) => {
       const sugg = { release, follow: Math.min(n - 1, release + Math.max(2, Math.round(0.08 * life))) }, conf = { release: 0.9, follow: 0.55 };
       adjust(sugg, conf, life, n, i ? "stance" : start, model); // what the coach's own reviews say of the phases the body doesn't show; "Clip starts at" speaks of the first arrow
@@ -623,9 +628,9 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       return { sugg, conf };
     });
     const arrows = arrowsFrom(x.arrows || [x.phases], made, f);
-    for (const ph of arrows) if (ph[6].source === "auto") ph[6].body = true;
+    if (points) for (const ph of arrows) if (ph[6].source === "auto") ph[6].body = true;
     if (arrows.length > 1) x.arrows = arrows; else { delete x.arrows; delete x.arrow_i; x.phases = arrows[0]; }
-    const guess = x.camera_angle || guessView(x.points, shots[0].release, v.videoWidth / v.videoHeight);
+    const guess = x.camera_angle || seen || guessView(x.points, shots[0].release, v.videoWidth / v.videoHeight);
     if (!x.camera_angle) setAsk({ guess });
     refine();
     x.hints.suggested = true;

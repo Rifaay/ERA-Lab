@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sampleFrames, drawnRuns, windowsOf, arrowsAt, framesOf, fillHalf, cameDown } from "./shots.js";
+import { sampleFrames, drawnRuns, windowsOf, arrowsAt, framesOf, fillHalf, cameDown, overheadRuns, overheadShots } from "./shots.js";
 
 // A made-up archer facing right, shot after shot: hands together, draw, hold, let go. shake moves the whole picture.
 const F = 30;
@@ -54,4 +54,14 @@ test("the draw is read lightly, the end of a full draw frame by frame", () => {
   const filled = fillHalf([p(0), null, p(1), null, null, p(2)]);
   assert.equal(filled[1][0].x, 0.5);
   assert.equal(filled[3], null, "a longer gap stays a gap");
+});
+
+test("filmed from above, the straight arm says where the arrows are and the first burst after stillness when they left", () => {
+  const pose = (up) => Array.from({ length: 33 }, (_, i) => ({ x: 0.5, y: up && i === 13 ? 0.4 : up && i === 15 ? 0.2 : i === 13 ? 0.7 : i === 15 ? 0.6 : 0.6, visibility: 0.3 }));
+  const at = Array.from({ length: 80 }, (_, i) => i * 10), runs = overheadRuns(at, at.map((k) => pose((k >= 100 && k <= 300) || (k >= 500 && k <= 700))), F, 1);
+  assert.deepEqual(runs, [[100, 300], [500, 700]]);
+  assert.deepEqual(drawnRuns(at, at.map(() => pose(true)), F, 1), []);
+  const move = (calm) => Array.from({ length: 800 }, (_, k) => ((k >= 250 && k < 280) || (k >= 640 && k < 670) ? 0.15 : k < 180 || (k > 280 && k < 560) || k > 670 ? 0.12 : calm));
+  assert.ok(overheadShots(move(0.02), runs, F).every((s, i) => Math.abs(s.release - [250, 640][i]) <= 1) && overheadShots(move(0.02), runs, F).length === 2);
+  assert.deepEqual(overheadShots(move(0.08), runs, F), [], "a camera that never rests gives no marks");
 });
