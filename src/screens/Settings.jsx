@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { initials } from "../ui";
 import Icon from "../icons";
 import Account from "./Account";
 import Notifications from "./Notifications";
@@ -13,6 +12,7 @@ import { leaveDevice, logOut } from "../push";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Box, Badge, Field, Input, RowButton } from "../components/parts";
+import { initials } from "../ui";
 
 export default function Settings({ tr, onDataCleared, onGo }) {
   const s = tr.settings;

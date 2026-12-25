@@ -220,7 +220,7 @@ export default function App({ tr, lang, setLang, open }) {
                     ? screen === "session"
                       ? <SessionLogger key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />
                       : screen === "rubric"
-                        ? <RubricAssessment key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />
+                        ? <RubricAssessment key={selectedId} tr={tr} selectedId={selectedId} />
                         : screen === "goals"
                           ? <GoalsTracker lang={lang} tr={tr} selectedId={selectedId} />
                           : <Archer key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={(to) => (to === "planner" ? openPlan(planFor(selectedId, new Date().getFullYear())?.id) : go(to))} onLink={() => setLinkTick((n) => n + 1)} />
@@ -237,7 +237,7 @@ export default function App({ tr, lang, setLang, open }) {
             {screen === "form"      && <Form key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={go} />}
             {screen === "compare"   && <Compare tr={tr} lang={lang} onBack={() => go("review")} />}
             {!split && screen === "session" && selected && <SessionLogger key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />}
-            {!split && screen === "rubric"    && <RubricAssessment key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />}
+            {!split && screen === "rubric"    && <RubricAssessment key={selectedId} tr={tr} selectedId={selectedId} />}
             {screen === "exercises" && <Exercises lang={lang} tr={tr} />}
             {!split && screen === "goals"     && <GoalsTracker      lang={lang} tr={tr} selectedId={selectedId} />}
             {screen === "plans"     && <Plans tr={tr} onOpen={openPlan} />}

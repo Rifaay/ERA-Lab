@@ -23,7 +23,7 @@ const DOMAIN_MAP = {
 };
 
 
-export default function RubricAssessment({ tr, lang, selectedId }) {
+export default function RubricAssessment({ tr, selectedId }) {
   const r = tr.rubric;
   const { setSelectedId } = useApp();
   const athletes = getAthletes();
