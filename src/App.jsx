@@ -86,7 +86,9 @@ export default function App({ tr, lang, setLang, open }) {
   };
   const goStage = (s) => {
     const to = stage.key === s.key ? s.screens[0] : lastIn.current[s.key] || s.screens[0];
-    if (to === screen) toTop(); else go(to);
+    if (to === screen) return toTop();
+    if (to === "range") history.pushState({ screen: "live" }, ""); // a session opens from its tab: Back goes to the Range home, not past it
+    go(to);
   };
   useEffect(() => {
     lastIn.current[stageOf(screen).key] = screen;
