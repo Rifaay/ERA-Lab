@@ -1,4 +1,5 @@
 import { points } from "../match";
+import { fill } from "../fill.js";
 import { MatchResult } from "../MatchViews";
 import FaceRings from "../FaceRings";
 import { placeAt, rings, RING_FILL, shotCount, shotIn } from "../range";
@@ -206,7 +207,7 @@ function LiveDetail({ tr, lang, item: { athlete, archer, session: s, updated }, 
           <Face s={s} />
           <div>
             <div className="live-total"><CountUp value={sum.total} /><small> / {sum.outOf}</small></div>
-            <div className="muted">{l.line.replace("{avg}", sum.avg == null ? "–" : sum.avg.toFixed(2)).replace("{arrows}", sum.arrows).replace("{dist}", placeAt(s).context.distance_m)}</div>
+            <div className="muted">{fill(l.line, { avg: sum.avg == null ? "–" : sum.avg.toFixed(2), arrows: sum.arrows, dist: placeAt(s).context.distance_m })}</div>
           </div>
         </div>
       </article>}

@@ -1,7 +1,7 @@
 import { download } from "../download.js";
 import { PHONE } from "../ui.js";
 import { TYPES, WINDS } from "../range.js";
-import { fill } from "../fill.js";
+import { fill, counted } from "../fill.js";
 import { useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import Grip from "../Grip";
@@ -262,7 +262,7 @@ export default function Range({ tr, lang, selectedId }) {
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-6">
             <Box title={r.summary}>
-              <div className="rg-total">{sum.total}<span> / {sum.outOf} · {sum.arrows} {r.arrowsWord} · {r.avg} {sum.avg == null ? "–" : sum.avg.toFixed(2)}</span></div>
+              <div className="rg-total">{sum.total}<span> / {sum.outOf} · {counted(`${sum.arrows} ${r.arrowsWord}`)} · {r.avg} {sum.avg == null ? "–" : sum.avg.toFixed(2)}</span></div>
               <p>{r.tens}: {sum.tens} · {r.misses}: {sum.misses}{sum.warm > 0 && ` · ${r.warmShot}: ${sum.warm}`}
                 {sum.cx != null && places(live).length < 2 && ` · ${r.centre} ${sum.cx > 0 ? r.right : r.left} ${Math.abs(sum.cx * 100).toFixed(0)}%, ${sum.cy > 0 ? r.high : r.low} ${Math.abs(sum.cy * 100).toFixed(0)}%`}</p>
             </Box>

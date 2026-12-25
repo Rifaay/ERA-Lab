@@ -18,6 +18,7 @@ import { localize } from "../digits";
 import { configured, signedIn } from "../sync";
 import { forgetArcherSession } from "../archer";
 import SwipeRow from "../SwipeRow";
+import { counted } from "../fill";
 
 
 
@@ -77,7 +78,7 @@ export default function SessionLogger({ lang, tr, selectedId }) {
                 <Button variant="ghost" className="h-auto min-h-12 flex-1 justify-between gap-3 whitespace-normal px-2 py-1 text-start" isDisabled={!sess.range} onPress={() => sess.range && setViewing(sess.range)}>
                   <span className="flex min-w-0 flex-col">
                     <b className="text-base">{sess.date}</b>
-                    <small className="text-muted-foreground">{[s.types[TYPES.indexOf(sess.type)] ?? sess.type, sess.duration && `${sess.duration} ${tr.common.min}`, sess.arrows && `${sess.arrows} ${tr.range.arrowsWord}`].filter(Boolean).join(" · ")}{sess.ramadan && <Icon name="moon" size={13} />}</small>
+                    <small className="text-muted-foreground">{[s.types[TYPES.indexOf(sess.type)] ?? sess.type, sess.duration && `${sess.duration} ${tr.common.min}`, sess.arrows && counted(`${sess.arrows} ${tr.range.arrowsWord}`)].filter(Boolean).join(" · ")}{sess.ramadan && <Icon name="moon" size={13} />}</small>
                   </span>
                   <span className="flex items-center gap-2">
                     {sess.score && <Figure className="text-2xl">{sess.score}{sess.outOf ? <small className="text-sm font-semibold text-muted-foreground">/{sess.outOf}</small> : null}</Figure>}
