@@ -192,7 +192,7 @@ export default function ReportDoc({ d, athlete, tr, lang, show, coach, waCategor
                 <table className="rd-table"><thead><tr><th>{tr.form.measureCol}</th><th className="n">{tr.form.usualCol}</th><th className="n">{tr.form.spreadCol}</th><th className="n">{tr.form.change}</th></tr></thead>
                   <tbody>{d.video.form.map((r) => {
                     const by = r.before?.n >= 3 ? r.now.mid - r.before.mid : null;
-                    return <tr key={r.key}><td>{tr.form.names[r.key]}</td><td className="n" dir="ltr">{figure(r.key, r.now.mid, tr.form)}</td><td className="n" dir="ltr">{r.now.spread == null ? "–" : `±${figure(r.key, r.now.spread, tr.form).replace("+", "")}`}</td>
+                    return <tr key={r.key}><td>{tr.form.names[r.key]}</td><td className="n" dir="ltr">{figure(r.key, r.now.mid, tr.form)}</td><td className="n" dir={r.now.spread > r.noise ? "ltr" : undefined}>{r.now.spread == null ? "–" : r.now.spread <= r.noise ? tr.form.steady : `±${figure(r.key, r.now.spread, tr.form).replace("+", "")}`}</td>
                       <td className="n" dir="ltr">{by == null ? "–" : Math.abs(by) <= r.noise ? "=" : `${by > 0 ? "+" : ""}${figure(r.key, by, tr.form).replace("+", "")}`}</td></tr>;
                   })}</tbody></table>
                 <p className="rd-note">{fill(tr.form.reportNote, { n: d.video.arrows })}</p></>}

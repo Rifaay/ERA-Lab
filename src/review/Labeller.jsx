@@ -135,7 +135,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const athlete = getAthletes().find((a) => a.id === athleteId);
   const frameNow = () => Math.round((vid.current?.currentTime || 0) * fps.current);
   const gap = () => Math.max(2, Math.round(fps.current / 4)); // fill a hole between two marks only if it lasts a quarter second or less
-  const say = (t) => { setMsg(t); clearTimeout(msgTimer.current); msgTimer.current = setTimeout(() => setMsg(""), 2600); };
+  const say = (t) => { setMsg(t); clearTimeout(msgTimer.current); msgTimer.current = setTimeout(() => setMsg(""), Math.max(2600, 70 * t.length)); };
 
   // Leaving the screen or the app within that moment must not lose the edit.
   const latest = useRef(null);
