@@ -22,6 +22,10 @@
 @keyframes fade { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+.saved-ok { animation: fade var(--t-xs) var(--ease-out); }
+.saved-ok svg { animation: pop var(--t-s) var(--ease-out); }
+.saved-ok path { stroke-dasharray: 1; animation: draw var(--t-s) 80ms var(--ease-out) backwards; }
 @keyframes shake { 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
 @keyframes dot-in { from { opacity: 0; transform: scale(.6); } }
 
@@ -99,6 +103,7 @@ input, select, textarea { transition: border-color var(--t-xs) var(--ease-out); 
   @keyframes slide-in-rtl { from { opacity: 0; } }
   @keyframes drop { from { opacity: 0; } }
   @keyframes pop { from { opacity: 0; } }
+  .saved-ok path { animation: none; }
   @keyframes grow-x { from { opacity: 0; } }
   @keyframes shake { from { opacity: 1; } }
   @keyframes dot-in { from { opacity: 0; } }

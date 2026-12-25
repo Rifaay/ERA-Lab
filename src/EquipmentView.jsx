@@ -2,7 +2,7 @@ import { fill } from "./fill.js";
 import { useState } from "react";
 import { gearOf, saveGear, legacyGear, SHAFTS, gearLine } from "./gear";
 import { Button } from "@/components/ui/button";
-import { Chip, Field, Group, Input } from "./components/parts";
+import { Chip, Field, Group, Input, Saved } from "./components/parts";
 
 const BLANK = { bowType: "", bow: "", drawWeight: "", drawLength: "", arrows: "", shaftMm: "", arrowCount: "", notes: "" };
 
@@ -77,7 +77,7 @@ export default function EquipmentView({ tr, lang, athleteId, onSaved }) {
     <div className="flex flex-col gap-4">
       {cur ? <dl>{rows.map(([k, v]) => <div key={k} className="flex items-baseline justify-between gap-4 border-b border-border py-2 last:border-b-0"><dt className="text-muted-foreground">{k}</dt><dd className="text-end font-semibold">{v}</dd></div>)}</dl> : <p className="text-muted-foreground">{q.none}</p>}
       <Button className="h-11 self-start px-5" onPress={() => (cur ? setMode("choose") : open("new"))}>{cur ? q.change : q.add}</Button>
-      {msg && <p className="font-semibold text-primary" role="status">{msg}</p>}
+      {msg && <Saved>{msg}</Saved>}
       {list.length > 1 && (
         <details>
           <summary className="min-h-11 cursor-pointer py-3 font-semibold">{fill(q.historyN, { n: list.length })}</summary>

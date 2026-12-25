@@ -3,7 +3,7 @@ import { getAthletes, saveAthlete, deleteAthlete, calcAgeBand, calcWACategory, u
 import { configured, signedIn } from "../sync";
 import { linkOf, unlink, canInvite, queueUnlink } from "../archer";
 import { Button } from "@/components/ui/button";
-import { Box, Badge, Chip, Field, Fold, Input, Select, Textarea } from "../components/parts";
+import { Box, Badge, Chip, Field, Fold, Input, Select, Textarea, Saved } from "../components/parts";
 
 const BLANK = { id: "", name: "", dob: "", gender: "male", discipline: "recurve", stage: "0", startDate: "", focusArea: ["technical"], coachNotes: "", notes: "" };
 
@@ -147,7 +147,7 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
           <Button className="h-11 px-6" onPress={handleSave} isDisabled={!form.name.trim()}>{p.save}</Button>
           {form.id && <Button variant="destructive" className="h-11 px-5" onPress={handleDelete}>{p.delete}</Button>}
         </div>
-        {saved && <p className="font-semibold text-primary" role="status" aria-live="polite">{p.saved}</p>}
+        {saved && <Saved>{p.saved}</Saved>}
       </Box>
       </div>
     </div>

@@ -5,7 +5,7 @@ import { useApp } from "../context";
 import { isoDay } from "../stats";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Box, Badge, Field, Input, RowButton } from "../components/parts";
+import { Box, Badge, Field, Input, RowButton, Saved } from "../components/parts";
 
 const DOMAIN_MAP = {
   recurve: {
@@ -128,7 +128,7 @@ export default function RubricAssessment({ tr, lang, selectedId }) {
           );
         })()}
 
-        {saved && <p className="font-semibold text-primary" role="status">{r.saved}</p>}
+        {saved && <Saved>{r.saved}</Saved>}
       </Box>
 
       {history.length > 0 && (

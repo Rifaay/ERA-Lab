@@ -6,7 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Box, Field, Input, Textarea, Tick } from "../components/parts";
 
 // One day of a plan: what the coach writes for it is kept in plan.days and goes into the plan sent to the archers.
-export function DayEditor({ iso, plan, lang, pl, exercises, comps, onChange, onWeek, onClose }) {
+export function DayEditor({ iso, plan, lang, pl, exercises, comps, onChange, onWeek, onClose, prev, next, onDay }) {
   const c = pl.cal, d = plan.days?.[iso] || {}, w = planWeek(iso), k = plan.weeks?.[w];
   const set = (patch) => onChange({ ...d, ...patch });
   const toggle = (field, id) => { const list = d[field] || []; set({ [field]: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] }); };
@@ -15,7 +15,11 @@ export function DayEditor({ iso, plan, lang, pl, exercises, comps, onChange, onW
   return (
     <div role="region" aria-label={iso}>
       <Box title={<span className="flex items-center justify-between gap-3">{new Date(y, mo - 1, da).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { weekday: "long", day: "numeric", month: "long" })}
-        <Button variant="outline" className="size-11" onPress={onClose} aria-label={pl.close}><Icon name="x" size={16} /></Button></span>}>
+        <span className="flex shrink-0 gap-1">
+          <Button variant="ghost" className="size-11" isDisabled={!prev} onPress={() => onDay(prev)} aria-label={pl.flow.prevDay}><Icon name="prev" size={18} /></Button>
+          <Button variant="ghost" className="size-11" isDisabled={!next} onPress={() => onDay(next)} aria-label={pl.flow.nextDay}><Icon name="next" size={18} /></Button>
+          <Button variant="outline" className="size-11" onPress={onClose} aria-label={pl.close}><Icon name="x" size={16} /></Button>
+        </span></span>}>
         {comps.map((x) => <p key={x.id}><b className="me-1 rounded-full bg-black px-2 text-white">{x.priority}</b>{x.name}</p>)}
         <Button variant="ghost" className="h-11 self-start px-2 text-primary" onPress={() => onWeek(w)}>
           {c.openWeek.replace("{w}", w).replace("{phase}", k ? pl.phases[k] : "—")}
