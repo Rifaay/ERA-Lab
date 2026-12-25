@@ -317,7 +317,7 @@ export const t = {
       frequency: "Frequency", freqNote: "e.g. 3x/week",
       goalLink: "Linked goal", videoUrl: "Video URL (optional)", notes: "Notes",
       save: "Save", saved: "Saved.", cancel: "Cancel",
-      noExercises: "No exercises yet. Add one below.",
+      noExercises: "No exercises yet. Add one above.",
       categories: {
         strength: "Strength", flexibility: "Flexibility", cardio: "Cardio",
         technique: "Technique", mental: "Mental", recovery: "Recovery", other: "Other",
@@ -1046,7 +1046,7 @@ followers: {
       frequency: "التكرار الأسبوعي", freqNote: "مثال: ٣ مرات/أسبوع",
       goalLink: "هدف مرتبط", videoUrl: "رابط الفيديو (اختياري)", notes: "ملاحظات",
       save: "حفظ", saved: "تم الحفظ.", cancel: "إلغاء",
-      noExercises: "لا توجد تمارين. أضف واحداً أدناه.",
+      noExercises: "لا توجد تمارين. أضف واحداً من الأعلى.",
       categories: { strength: "قوة", flexibility: "مرونة", cardio: "لياقة", technique: "تقنية", mental: "ذهني", recovery: "تعافي", other: "أخرى" },
       catColors: { strength: "#FF3D3D", flexibility: "#00E5A0", cardio: "#FFC020", technique: "#40A0FF", mental: "#D4FF00", recovery: "#C084FC", other: "#72728A" },
     },
