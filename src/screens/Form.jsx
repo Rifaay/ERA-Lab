@@ -66,7 +66,7 @@ function Measure({ s, arrows, range, here, onRange, onOpen, when, fm }) {
         <Dots m={m} arrows={arrows} at={k} onPick={setAt} band={range} when={when} fm={fm} />
         <div className="flex items-center justify-between gap-3">
           <span className="min-w-0"><b><bdi dir="ltr">{figure(s.key, a[s.key], fm)}</bdi></b> · {when(a.date)}{a.of > 1 && ` · ${fill(fm.arrowN, { n: a.k + 1 })}`}{a.verdict && ` · ${fm.verdicts[a.verdict]}`}</span>
-          {here?.has(a.id) ? <Button variant="outline" className="h-11 px-4" onPress={() => onOpen(a.id)}><Icon name="play" size={18} />{fm.openClip}</Button> : <small className="text-muted-foreground">{fm.notHere}</small>}
+          {!here ? null : here.has(a.id) ? <Button variant="outline" className="h-11 px-4" onPress={() => onOpen(a.id)}><Icon name="play" size={18} />{fm.openClip}</Button> : <small className="text-muted-foreground">{fm.notHere}</small>}
         </div>
         <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
           <legend className="mb-1 text-[15px] font-semibold">{fm.rangeTitle}</legend>

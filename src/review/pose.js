@@ -120,7 +120,7 @@ export function toPoints(frames, rate, full = true) {
 // reads the body in this one.
 export function trackPose({ vid, blob, fps, frames, from = 0, only, then, full = true, engine = "mediapipe", onProgress, onLook, onLoad, onReady }) {
   const ctl = { stopped: false };
-  let worker = null, halt, reading = false;
+  let worker = null, halt, reading = false, patience;
   const halted = new Promise((_, rej) => { halt = () => rej(new Error("stopped")); });
   halted.catch(() => {});
   const copy = document.createElement("video");
@@ -149,10 +149,10 @@ export function trackPose({ vid, blob, fps, frames, from = 0, only, then, full =
         p.catch(() => {}); // a failure is reported once, by the frame awaited first; the others mustn't surface as unhandled
         pending.push(p);
         worker.postMessage({ type: "frame", f, bmp }, [bmp]);
-        if (pending.length >= 2) await pending.shift();
+        if (pending.length >= 2) await Promise.race([halted, pending.shift()]);
         progress?.(f);
       }
-      await Promise.all(pending);
+      await Promise.race([halted, Promise.all(pending)]);
     };
     if (!only) {
       await read(readFrames(copy, fps, from, frames, ctl, blob), (f) => f % 5 === 0 && onProgress?.(f, frames));
@@ -165,7 +165,7 @@ export function trackPose({ vid, blob, fps, frames, from = 0, only, then, full =
     let n = 0;
     await read(framesAt(copy, fps, list, ctl, blob), () => ++n % 5 === 0 && onProgress?.(n, list.length));
     return seen;
-  })().finally(() => { worker?.terminate(); copy.removeAttribute("src"); copy.load(); });
-  // stopped while the frames are read, what was read so far comes back; before that there is nothing, and done rejects
-  return { stop: () => { ctl.stopped = true; if (!reading) halt(); }, done };
+  })().finally(() => { clearTimeout(patience); worker?.terminate(); copy.removeAttribute("src"); copy.load(); });
+  // stopped while the frames are read, what was read so far comes back; before that, or when the model has gone silent, done rejects
+  return { stop: () => { ctl.stopped = true; if (reading) patience = setTimeout(halt, 3000); else halt(); }, done };
 }

@@ -10,7 +10,7 @@ globalThis.createImageBitmap = async () => ({ close() {} });
 let failAt = Infinity, stalled = false;
 globalThis.Worker = class {
   postMessage(m) {
-    if (stalled) return;
+    if (stalled === true || (stalled === "frames" && m.type === "frame")) return;
     later(() => {
       if (m.type === "init") this.onmessage({ data: { type: "ready" } });
       else if (m.f === failAt) this.onmessage({ data: { type: "error", message: "model failed" } });
@@ -39,6 +39,13 @@ test("Stop works while the model is still downloading", async () => {
   stalled = true;
   const run = trackPose({ vid: video(), fps: 30, frames: 10 });
   setTimeout(() => run.stop(), 5);
+  await assert.rejects(run.done, /stopped/);
+  stalled = false;
+});
+
+test("Stop gives up on a model that has gone silent", async () => {
+  stalled = "frames";
+  const run = trackPose({ vid: video(), fps: 30, frames: 10, onReady: () => setTimeout(() => run.stop(), 5) });
   await assert.rejects(run.done, /stopped/);
   stalled = false;
 });

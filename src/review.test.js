@@ -1,7 +1,7 @@
 // Run with: npm test
 import test from "node:test";
 import assert from "node:assert/strict";
-import { archerOf, reviewFromLabels, mergeReview, reviewFacts } from "./review.js";
+import { archerOf, reviewFromLabels, mergeReview, catchUp, reviewFacts } from "./review.js";
 
 const athletes = [{ id: "a", name: "Test Archer A" }, { id: "b", name: "Test Archer B" }];
 const sessions = [{ athleteId: "b", range: { session_id: "S1" } }];
@@ -66,11 +66,14 @@ test("what the coach clears in the analysis is cleared in the record too", () =>
   assert.deepEqual([m.athleteId, m.verdict, m.faults, m.notes, m.shot], ["a", null, [], "", null]);
 });
 
-test("a verdict that came from another device while the clip was open is not blanked by the next save", () => {
-  const opened = { verdict: null, faults: [], notes: "", shot: null };
-  const prev = { id: "c", athleteId: "a", verdict: "fault", faults: ["Short draw"], notes: "late", shot: null };
-  const m = mergeReview(prev, { id: "c", athleteId: "a", ...opened, notes: "typed here" }, opened);
-  assert.deepEqual([m.verdict, m.faults, m.notes], ["fault", ["Short draw"], "typed here"]);
+test("what another device added while the clip was open is taken in, not overwritten", () => {
+  const blank = { verdict: null, faults: [], notes: "", shot: null }, there = { verdict: "fault", faults: ["Short draw"], notes: "late", shot: null };
+  assert.deepEqual(catchUp({ ...blank }, there, blank), there);
+  const one = { ...blank, verdict: "fault", faults: ["Hook"] };
+  assert.deepEqual(catchUp({ ...one, faults: [] }, { ...one, faults: ["Hook", "Elbow"] }, one).faults, ["Elbow"], "removing one leaves the other device's");
+  assert.deepEqual(catchUp({ ...one, faults: ["Hook", "Head"] }, { ...one, faults: ["Elbow"] }, one).faults, ["Elbow", "Head"]);
+  assert.equal(catchUp({ ...blank, notes: "mine" }, there, blank).notes, "late\nmine");
+  assert.deepEqual(catchUp({ ...blank }, there, there), blank, "cleared here stays cleared");
 });
 
 test("a clip of several arrows keeps the first one's times, whichever is on screen", () => {

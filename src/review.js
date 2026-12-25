@@ -23,6 +23,19 @@ export const saidIn = (labels) => ({
   shot: labels.shot ? { session_id: labels.shot.session_id, end: labels.shot.end, arrow: labels.shot.arrow, score: labels.shot.score ?? null } : null,
 });
 
+// The same, once the record has moved on since the labels were opened: another device may have added to it. What wasn't
+// touched here follows the record; fault by fault, both sides' changes count; a note written on both keeps both.
+// opened: saidIn() the labels as last read or saved.
+export function catchUp(labels, record, opened) {
+  const now = saidIn(labels);
+  if (!record || !opened) return now;
+  const there = saidIn(record), same = (x, y) => JSON.stringify(x) === JSON.stringify(y), out = {};
+  for (const k in now) out[k] = same(now[k], opened[k]) ? there[k] : now[k];
+  out.faults = [...there.faults.filter((f) => now.faults.includes(f) || !opened.faults.includes(f)), ...now.faults.filter((f) => !opened.faults.includes(f) && !there.faults.includes(f))];
+  if (now.notes && there.notes && !same(now.notes, opened.notes) && !same(there.notes, opened.notes) && !same(now.notes, there.notes)) out.notes = `${there.notes}\n${now.notes}`;
+  return out;
+}
+
 export function reviewFromLabels(labels, ctx) {
   // several arrows in one clip: the times are always the first one's, not those of whichever was on screen last
   const phases = labels.arrows?.[0] || labels.phases;
@@ -48,8 +61,7 @@ export function reviewFromLabels(labels, ctx) {
 
 // Saving labels for a clip that already has a record. The labels opened with that record's verdict, faults, note and
 // arrow, so what they say now stands, cleared ones too; only whose clip it is stays with the record.
-// opened: saidIn() the labels as last read or saved. What wasn't touched since follows the record, which another device may have changed.
-export const mergeReview = (prev, next, opened) => !prev ? next : { ...prev, ...next, ...(opened && Object.fromEntries(Object.keys(opened).filter((k) => JSON.stringify(next[k]) === JSON.stringify(opened[k])).map((k) => [k, prev[k]]))), athleteId: prev.free ? "" : prev.athleteId || next.athleteId, ...(prev.free && { athlete: "" }) };
+export const mergeReview = (prev, next) => !prev ? next : { ...prev, ...next, athleteId: prev.free ? "" : prev.athleteId || next.athleteId, ...(prev.free && { athlete: "" }) };
 
 const tagged = (r) => !!(r.verdict || r.faults?.length || r.phasesMarked);
 

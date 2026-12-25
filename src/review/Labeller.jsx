@@ -6,7 +6,7 @@ import { fill } from "../fill.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getClip, updateClip, putClip, listClips } from "../clipStore";
 import { getAthletes, getSessions, getReviews, saveReview, getRange, getExercises, uid } from "../storage";
-import { reviewFromLabels, mergeReview, saidIn, guessedIn } from "../review";
+import { reviewFromLabels, mergeReview, saidIn, catchUp, guessedIn } from "../review";
 import { FAULTS, arrowChoices } from "../clips";
 import { PHASES, POINTS, BONES, blank, ptAt, pathOf, phaseAt, enforceOrder, applySuggested, mergeTracked, suggestPhases, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape, followBody, arrowsFrom, viewOf, VIEWS, slowOf, fromBody } from "./labels";
 import { adjust, timing, getStart, setStart, STARTS, notice } from "./learn";
@@ -202,9 +202,12 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     if (!x) return;
     x.labelled_at = new Date().toISOString(); x.clip = clipId; x.playback_fps = fps.current;
     try {
-      await updateClip(clipId, { labels: JSON.parse(JSON.stringify(x)) });
+      const record = getReviews().find((r) => r.id === clipId), said = catchUp(x, record, opened.current);
+      if (JSON.stringify(said) !== JSON.stringify(saidIn(x))) { Object.assign(x, said); if (!said.shot) delete x.shot; setVer((n) => n + 1); } // another device added something: show it too
+      opened.current = said;
       const next = reviewFromLabels(x, { sessions: getSessions(), athletes: getAthletes(), selectedId: athleteId, clipStart: getStart(clipId), aspect: size.current.w / size.current.h /* the stage keeps the video's shape, and outlives the video on leaving */ });
-      saveReview(mergeReview(getReviews().find((r) => r.id === clipId), next, opened.current)); opened.current = saidIn(next);
+      saveReview(mergeReview(record, next)); // before the clip: the coach's words must not wait for, or fail with, the big one
+      await updateClip(clipId, { labels: JSON.parse(JSON.stringify(x)) });
     } catch { say(l.saveFail); }
   };
   useEffect(() => { latest.current = keep; });
