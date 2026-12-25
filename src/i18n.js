@@ -249,7 +249,7 @@ export const t = {
       bow: "Bow / riser", drawWeight: "Draw weight on fingers (lb)", arrowsEq: "Arrows", drawLength: "Draw length (in)", eqNotes: "Setup notes",
       start: "Start session",
       end: "End", total: "total", prevEnd: "Previous end", nextEnd: "Next end",
-      hintPlot: "Arrow {n} of {per}: press, slide the cross to the hole, lift.",
+      hintPlot: "Arrow {n} of {per}: press, slide cross to hole, lift.",
       hintFull: "End {n} is complete. The next arrow you plot starts end {m}.",
       hintPicked: "Arrow {n} picked: press on the target to move it, or tap it again to let go.",
       miss: "Miss", undo: "Undo last arrow", undoShort: "Undo", scoreOnly: "Score only", pattern: "Pattern", moreShort: "More", detailsShort: "Details", close: "Close",
