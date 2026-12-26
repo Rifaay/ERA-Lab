@@ -20,14 +20,15 @@ import { forgetArcherSession } from "../archer";
 import SwipeRow from "../SwipeRow";
 import { counted } from "../fill";
 
-
+// By the day shot, not the order saved: a session can arrive late from an archer's phone or another device.
+const newest = (id) => getSessions().filter((x) => x.athleteId === id).reverse().sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 12);
 
 export default function SessionLogger({ lang, tr, selectedId }) {
   const s = tr.session;
   const athletes = getAthletes();
   const athlete = athletes.find((a) => a.id === selectedId) || null;
   const wide = useWide();
-  const [sessions, setSessions] = useState(() => getSessions().filter((x) => x.athleteId === selectedId).reverse().slice(0, 12));
+  const [sessions, setSessions] = useState(() => newest(selectedId));
 
   // Sessions recorded on the Range screen: the same scorecard web file the Range screen saves when the session ends.
   const sheetOf = (r) => {
@@ -48,7 +49,7 @@ export default function SessionLogger({ lang, tr, selectedId }) {
       try { await forgetArcherSession(shotIn(x).session_id); } catch { window.alert(tr.sync.offline); return; } // kept here, or it would come back
     }
     deleteSession(id);
-    setSessions(getSessions().filter((x) => x.athleteId === selectedId).reverse().slice(0, 12));
+    setSessions(newest(selectedId));
   };
 
   if (!athlete) return (
@@ -64,7 +65,7 @@ export default function SessionLogger({ lang, tr, selectedId }) {
   const list = (
     <div className="screen">
       <div className="flex flex-col gap-6 !max-w-[1280px]">
-      <h2 className="mb-0">{s.title}</h2>
+      <div><h2 className="mb-0">{s.title}</h2><p className="text-muted-foreground">{athlete.name}</p></div>
 
       {sessions.length === 0 && <Box><p className="text-muted-foreground">{s.noSessions}</p></Box>}
       {sessions.length > 0 && (
@@ -82,7 +83,7 @@ export default function SessionLogger({ lang, tr, selectedId }) {
                   </span>
                   <span className="flex items-center gap-2">
                     {sess.score && <Figure className="text-2xl">{sess.score}{sess.outOf ? <small className="text-sm font-semibold text-muted-foreground">/{sess.outOf}</small> : null}</Figure>}
-                    {sess.range && <Icon name={lang === "ar" ? "prev" : "next"} size={18} />}
+                    {sess.range && <Icon name="next" size={18} />}
                   </span>
                 </Button>
                 <Actions label={tr.range.ov.more}>

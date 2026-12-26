@@ -3,6 +3,7 @@ import { useState } from "react";
 import { getAthletes, getPlans } from "./storage";
 import { dayFilled } from "./plan";
 import { isoDay } from "./stats";
+import { initials } from "./ui";
 import { RING_FILL, rings, spotsOf, spotAt } from "./range";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Chip, inputCls } from "./components/parts";
@@ -48,7 +49,7 @@ export function Who({ label, selectedId, onPick }) {
     <ToggleGroup selectionMode="single" selectedKeys={selectedId ? [selectedId] : []} onSelectionChange={(k) => { const id = [...k][0]; if (id) onPick(id); }} aria-label={label} spacing={2} className="max-w-full flex-wrap">
       {list.map((a) => (
         <ToggleGroupItem key={a.id} id={a.id} className="h-auto w-20 flex-col gap-1 bg-transparent py-2 text-xs font-semibold data-selected:bg-transparent">
-          <i aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-muted text-base font-bold not-italic group-data-selected/toggle:bg-black group-data-selected/toggle:text-white group-data-selected/toggle:ring-2 group-data-selected/toggle:ring-primary group-data-selected/toggle:ring-offset-2">{a.name.split(/\s+/).map((w) => [...w][0]).slice(0, 2).join("").toUpperCase()}</i>
+          <i aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-muted text-base font-bold not-italic group-data-selected/toggle:bg-black group-data-selected/toggle:text-white group-data-selected/toggle:ring-2 group-data-selected/toggle:ring-primary group-data-selected/toggle:ring-offset-2">{initials(a.name)}</i>
           <span className="max-w-full truncate">{a.name.split(/\s+/)[0]}</span>
         </ToggleGroupItem>
       ))}
@@ -63,8 +64,9 @@ export function Pick({ values, value, onChange, max, other }) {
     <div className="flex flex-wrap gap-2">
       {values.map((v) => <Chip key={v} isSelected={!typing && value === v} onChange={() => { setTyping(false); onChange(v); }} className="flex-1 justify-center rounded-lg">{v}</Chip>)}
       <Chip isSelected={typing} onChange={() => setTyping(true)} className="flex-1 justify-center rounded-lg">{other}</Chip>
-      {typing && <input className={`${inputCls} w-24`} type="number" inputMode="numeric" min={1} max={max} step={1} value={value} aria-label={other}
-        autoFocus onChange={(e) => onChange(e.target.value)} onBlur={() => onChange(String(Math.min(max, Math.max(1, Math.round(+value) || 1))))} />}
+      {/* the margin keeps the field clear of the Start bar when it takes the focus */}
+      {typing && <label className="flex scroll-mb-32 items-center gap-2 text-sm text-muted-foreground"><input className={`${inputCls} w-24 scroll-mb-32`} type="number" inputMode="numeric" min={1} max={max} step={1} value={value} aria-label={other}
+        autoFocus onChange={(e) => onChange(+e.target.value > max ? String(max) : e.target.value)} onBlur={() => onChange(String(Math.min(max, Math.max(1, Math.round(+value) || 1))))} /><bdi>1–{max}</bdi></label>}
     </div>
   );
 }

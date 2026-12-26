@@ -40,6 +40,7 @@ body { font-family: var(--font-body); line-height: 1.5; min-height: 100svh; over
 .skip-link { position: fixed; inset-inline-start: 12px; top: 8px; z-index: 2000; translate: 0 -180%; min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; background: var(--yellow); color: var(--black); border-radius: var(--r-md); font-weight: 700; text-decoration: none; }
 .skip-link:focus { translate: 0 0; }
 .main-area:focus { outline: none; }
+[dir=rtl] :is(input, textarea) { unicode-bidi: plaintext; } /* English typed into an Arabic screen keeps its own order */
 ::selection { background: var(--blue); color: var(--white); }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: var(--r-sm); }
 .topbar :focus-visible, .stage-nav :focus-visible, .hero :focus-visible, .rg-endbar :focus-visible, .rg-arrows :focus-visible { outline-color: var(--yellow); }

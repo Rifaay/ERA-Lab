@@ -8,10 +8,11 @@ import { Box, Badge, Chip, Field, Fold, Input, Select, Textarea } from "../compo
 
 const BLANK = { id: "", name: "", dob: "", gender: "male", discipline: "recurve", stage: "0", startDate: "", focusArea: ["technical"], coachNotes: "", notes: "" };
 
-export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
+// draft: a new archer half filled in, held by App so it is still there after leaving the screen by accident, and gone after logging out.
+export default function AthleteProfile({ tr, selectedId, onSelect, onSaved, draft, onDraft }) {
   const p = tr.profile;
   const [athletes, setAthletes] = useState(getAthletes);
-  const formFor = (id, list) => { const a = list.find((x) => x.id === id); return a ? { ...a } : { ...BLANK }; };
+  const formFor = (id, list) => { const a = list.find((x) => x.id === id); return a ? { ...a } : { ...BLANK, ...draft }; };
   const [form, setForm] = useState(() => formFor(selectedId, getAthletes()));
   const [opened, setOpened] = useState(form); // as read: only what is changed here is written over newer data
   const [saved, setSaved] = useState(false);
@@ -19,7 +20,7 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
   const load = (f) => { setForm(f); setOpened(f); };
 
   const refresh = () => { setAthletes(getAthletes()); };
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k, v) => { setSaved(false); setForm((f) => ({ ...f, [k]: v })); if (!form.id) onDraft({ ...form, [k]: v }); };
 
   // Another archer chosen outside this screen: show theirs. Once per change, also when that archer no longer exists.
   const [shown, setShown] = useState(selectedId);
@@ -39,12 +40,12 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
       queueUnlink(id);
     }
     saveAthlete(updated);
+    if (!form.id) onDraft(null);
     refresh();
     load({ ...updated });
     onSelect(id);
     onSaved();
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    setSaved(true); // stays until something changes
   };
 
   const handleDelete = async () => {
@@ -57,10 +58,13 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
     refresh();
     load({ ...BLANK });
     onSelect("");
+    setSaved(false);
     onSaved();
   };
 
   const handleNew = () => {
+    setSaved(false);
+    onDraft(null);
     load({ ...BLANK });
     onSelect("");
   };
@@ -85,13 +89,15 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
           <Field label={p.name}>
             <Input
               value={form.name}
+              maxLength={60}
               required
               aria-invalid={nameTouched && !form.name.trim()}
               aria-describedby={nameTouched && !form.name.trim() ? "athlete-name-error" : undefined}
               onBlur={() => setNameTouched(true)}
               onChange={(e) => { set("name", e.target.value); setNameTouched(true); }}
-              placeholder="e.g. Ahmed Ali"
+              placeholder={p.namePh}
             />
+            {nameTouched && !form.name.trim() && <p id="athlete-name-error" className="font-semibold text-destructive" role="alert">{p.nameRequired}</p>}
           </Field>
           <Field label={p.gender}>
             <Select value={form.gender} onChange={(e) => set("gender", e.target.value)}>
@@ -100,10 +106,6 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved }) {
             </Select>
           </Field>
         </div>
-
-        {nameTouched && !form.name.trim() && (
-          <p id="athlete-name-error" className="font-semibold text-destructive" role="alert">{p.nameRequired || "Athlete name is required"}</p>
-        )}
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={p.dob}><Input type="date" value={form.dob} max={today} aria-invalid={unborn} aria-describedby={unborn ? "athlete-dob-error" : undefined} onChange={(e) => set("dob", e.target.value)} /></Field>

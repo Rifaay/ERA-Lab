@@ -11,6 +11,9 @@ export const isNewDay = (day = dayNow()) => getUi().day !== day;
 export const seenToday = (day = dayNow()) => setUi({ day });
 export const openOn = (saved, { home, live, day }) => live || (!isNewDay(day) && saved) || home;
 
+// Two letters for a round badge; signs and emoji in a name are passed over.
+export const initials = (name = "") => name.split(/\s+/).map((w) => w.match(/[\p{L}\p{N}]/u)?.[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 // "coach" | "archer" | "" (show the sign-in page). Explicit logout takes precedence over saved credentials and local data.
 // Otherwise a signed-in account decides which app opens; device-only coach mode is available only before logout.

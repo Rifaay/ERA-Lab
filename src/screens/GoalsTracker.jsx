@@ -94,7 +94,7 @@ function GoalForm({ athleteId, existing, templates, tr, onSaved, onCancel }) {
   );
 }
 
-function ProgressPanel({ goal, tr, onUpdate }) {
+function ProgressPanel({ goal, tr, lang, onUpdate }) {
   const g = tr.goals;
   const [logs, setLogs] = useState(() => getProgressLogs().filter((l) => l.goalId === goal.id));
   const [form, setForm] = useState({ date: isoDay(new Date()), value: "", note: "" });
@@ -134,6 +134,7 @@ function ProgressPanel({ goal, tr, onUpdate }) {
             {dl != null && dl < 0 ? g.overdue : fill(g.daysLeft, { n: dl })}
           </Badge>
         )}
+        {goal.dueDate && <Badge>{new Date(`${goal.dueDate}T12:00`).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short", year: "numeric" })}</Badge>}
       </div>
       {pct != null && (
         <div className="flex items-center gap-3">
@@ -221,7 +222,7 @@ function CheckInPanel({ goal, tr }) {
   );
 }
 
-function GoalCard({ goal, tr, onEdit, onDelete, onUpdate }) {
+function GoalCard({ goal, tr, lang, onEdit, onDelete, onUpdate }) {
   const g = tr.goals;
   const [tab, setTab] = useState("progress");
   const TYPE_TONE = { process: "blue", performance: "dark", outcome: "teal" };
@@ -242,7 +243,7 @@ function GoalCard({ goal, tr, onEdit, onDelete, onUpdate }) {
       <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[tab]} onSelectionChange={(k) => setTab([...k][0])} aria-label={goal.name} spacing={1} className="w-full rounded-xl bg-muted p-1.5">
         {[["progress", g.progress], ["checkin", g.checkInTitle]].map(([k, label]) => <ToggleGroupItem key={k} id={k} className="h-11 flex-1 font-semibold data-selected:!bg-black data-selected:!text-white">{label}</ToggleGroupItem>)}
       </ToggleGroup>
-      {tab === "progress" && <ProgressPanel goal={goal} tr={tr} onUpdate={onUpdate} />}
+      {tab === "progress" && <ProgressPanel goal={goal} tr={tr} lang={lang} onUpdate={onUpdate} />}
       {tab === "checkin" && <CheckInPanel goal={goal} tr={tr} />}
     </Box>
   );
@@ -287,7 +288,7 @@ export default function GoalsTracker({ lang, tr, selectedId }) {
         editing?.id === goal.id ? (
           <GoalForm key={goal.id} athleteId={selectedId} existing={goal} templates={templates} tr={tr} onSaved={() => { refresh(); setEditing(null); }} onCancel={() => setEditing(null)} />
         ) : (
-          <GoalCard key={goal.id} goal={goal} tr={tr} onEdit={setEditing} onDelete={handleDelete} onUpdate={refresh} />
+          <GoalCard key={goal.id} goal={goal} tr={tr} lang={lang} onEdit={setEditing} onDelete={handleDelete} onUpdate={refresh} />
         )
       )}
       </div>
@@ -313,7 +314,7 @@ function GoalSuggestions({ athlete, goals, tr, lang, onUse }) {
   const idOf = (x) => x.kind + (x.fault || "");
   const shown = suggestions.filter((x) => !hidden.includes(idOf(x)));
   const locale = lang === "ar" ? "ar-EG" : "en-GB";
-  const date = (iso) => new Date(`${iso}T12:00`).toLocaleDateString(locale, { day: "numeric", month: "short" });
+  const date = (iso) => new Date(`${iso}T12:00`).toLocaleDateString(locale, { day: "numeric", month: "short", year: iso.slice(0, 4) === String(new Date().getFullYear()) ? undefined : "numeric" });
 
   const words = (x) => {
     const v = {

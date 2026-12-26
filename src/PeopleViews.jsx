@@ -40,13 +40,13 @@ export function UsernamePrompt({ tr, initial = "", note = "", required = false, 
 }
 
 // "Your username: name  Change", on the account card.
-export function UsernameLine({ tr }) {
+export function UsernameLine({ tr, onSaved }) {
   const p = tr.people;
   const [name, setName] = useState(null); // null: not known (offline, or the server doesn't have usernames yet): shows nothing
   const [edit, setEdit] = useState(false);
   useEffect(() => { myUsername().then(setName).catch(() => {}); }, []);
   if (name === null) return null;
-  if (edit) return <UsernameEdit tr={tr} initial={name} onDone={(n) => { setName(n); setEdit(false); }} onCancel={() => setEdit(false)} />;
+  if (edit) return <UsernameEdit tr={tr} initial={name} onDone={(n) => { setName(n); setEdit(false); onSaved?.(); }} onCancel={() => setEdit(false)} />;
   return (
     <p className="flex flex-wrap items-center gap-2">{p.yours} <b dir="ltr">{name ? `@${name}` : "-"}</b> <Button variant="outline" className="h-11 px-4" onPress={() => setEdit(true)}>{name ? p.change : p.choose}</Button></p>
   );

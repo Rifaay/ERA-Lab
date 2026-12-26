@@ -91,7 +91,7 @@ export function LoadView({ plan, year, pl, shot, byDay, warns, nowWeek, onDismis
 }
 
 export function RulesView({ rules, pl, set, onReset }) {
-  const n = (path, v, step = 1) => <Input type="number" inputMode="decimal" min="0" step={step} value={v} onChange={(e) => set(path, e.target.value === "" ? "" : Math.max(0, +e.target.value))} />;
+  const n = (path, v, step = 1, label) => <Input aria-label={label} type="number" inputMode="decimal" min="0" step={step} value={v} onChange={(e) => set(path, e.target.value === "" ? "" : Math.max(0, +e.target.value))} />;
   const F = (label, node) => <Field label={label}>{node}</Field>;
   return <>
     <Box title={<span className="flex items-center justify-between gap-3">{pl.rulesTitle}<Help text={pl.help.rules} /></span>}>
@@ -116,9 +116,9 @@ export function RulesView({ rules, pl, set, onReset }) {
           <thead><tr><th />{["share", ...MIX, "physical", "mental"].map((h) => <th key={h} className="px-1 pb-1 text-start font-semibold">{h === "share" ? pl.share : pl.mixKinds[h] || pl[h]}</th>)}</tr></thead>
           <tbody>{PHASES.map((k) => (
             <tr key={k}><th className="pe-2 text-start" style={{ color: COLORS[k] }}>{pl.phases[k]}</th>
-              <td className="p-1">{n(["share", k], rules.share[k])}</td>
-              {MIX.map((m) => <td key={m} className="p-1">{n(["mix", k, m], rules.mix[k][m])}</td>)}
-              <td className="p-1">{n(["physical", k], rules.physical[k])}</td><td className="p-1">{n(["mental", k], rules.mental[k])}</td>
+              <td className="p-1">{n(["share", k], rules.share[k], 1, `${pl.phases[k]}: ${pl.share}`)}</td>
+              {MIX.map((m) => <td key={m} className="p-1">{n(["mix", k, m], rules.mix[k][m], 1, `${pl.phases[k]}: ${pl.mixKinds[m] || pl[m]}`)}</td>)}
+              <td className="p-1">{n(["physical", k], rules.physical[k], 1, `${pl.phases[k]}: ${pl.physical}`)}</td><td className="p-1">{n(["mental", k], rules.mental[k], 1, `${pl.phases[k]}: ${pl.mental}`)}</td>
             </tr>
           ))}</tbody>
         </table>
