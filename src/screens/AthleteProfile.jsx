@@ -2,6 +2,7 @@ import { useState } from "react";
 import { getAthletes, saveAthlete, deleteAthlete, calcAgeBand, calcWACategory, uid, mergeEdit } from "../storage";
 import { configured, signedIn } from "../sync";
 import { isoDay } from "../stats";
+import { waName } from "../ui";
 import { linkOf, unlink, canInvite, queueUnlink } from "../archer";
 import { Button } from "@/components/ui/button";
 import { Box, Badge, Chip, Field, Fold, Input, Select, Textarea, Saved } from "../components/parts";
@@ -28,7 +29,7 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved, draf
 
   const today = isoDay(new Date()), unborn = form.dob > today;
   const ageBand  = unborn ? null : calcAgeBand(form.dob);
-  const waCategory = calcWACategory(form.discipline, form.gender, ageBand);
+  const waCategory = unborn ? "" : waName(calcWACategory(form), p.wa);
 
   const handleSave = () => {
     if (!form.name.trim() || unborn) return;

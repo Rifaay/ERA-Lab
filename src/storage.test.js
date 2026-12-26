@@ -156,3 +156,14 @@ test("saving a form writes only what it changed over the newest record", () => {
   assert.deepEqual(s.mergeEdit(newest, opened, { ...opened, notes: "typed here" }), { id: "a", name: "Renamed elsewhere", notes: "typed here", focus: ["x"] });
   assert.deepEqual(s.mergeEdit(undefined, opened, opened), opened);
 });
+
+test("the World Archery category follows the rulebook: division, class by birth year, men or women", () => {
+  const code = (dob, more) => s.calcWACategory({ dob, gender: "male", discipline: "recurve", ...more }, 2026)?.code;
+  // Book 2, 4.2: up to and in the year of the 14th, 17th and 20th birthday; 50+ from the year of the 50th
+  assert.deepEqual(["2012-12-31", "2011-01-01", "2009-12-31", "2008-01-01", "2006-12-31", "2005-01-01", "1977-01-01", "1976-12-31"].map((d) => code(d)),
+    ["RU15M", "RU18M", "RU18M", "RU21M", "RU21M", "RM", "RM", "R50M"]);
+  assert.equal(code("2009-05-01", { gender: "female", discipline: "barebow" }), "BU18W");
+  assert.equal(code("1990-05-01", { gear: [{ bowType: "" }, { bowType: "compound" }] }), "CM"); // the bow used now decides
+  assert.equal(s.calcWACategory({ gender: "male", dob: "" }), null);
+  assert.equal(s.calcWACategory({ gender: "male" }), null);
+});

@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { getAthletes, getSessions, getReviews, getAssessments, getGoals, getProgressLogs, getSettings, calcWACategory } from "../storage";
 import { periodOf, shiftPeriod, isoDay } from "../stats";
 import { reportData } from "../report";
+import { waName } from "../ui";
 import { useApp } from "../context";
 import ArcherSelect from "../ArcherSelect";
 import ReportDoc from "./ReportDoc";
@@ -72,7 +73,7 @@ export default function Report({ tr, lang, selectedId }) {
   const removeSnap = async (id) => { if (window.confirm(rp.snapRemove)) { await deleteClip(id); setSnapTick((n) => n + 1); } };
   const toggle = (k) => setShow(show.includes(k) ? show.filter((x) => x !== k) : [...show, k]);
   const doc = d && <ReportDoc d={d} athlete={athlete} tr={tr} lang={lang} show={show} coach={getSettings().coachName} snaps={snaps} onRemoveSnap={removeSnap}
-    waCategory={calcWACategory(athlete.discipline, athlete.gender, athlete.ageBand)} />;
+    waCategory={waName(calcWACategory(athlete), tr.profile.wa)} />;
 
   return (
     <div className="screen rp">

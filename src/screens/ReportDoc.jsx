@@ -67,7 +67,7 @@ export default function ReportDoc({ d, athlete, tr, lang, show, coach, waCategor
   const rows = d.progress.map((r) => ({ ...r, label: r.weekly ? short(r.from) : date(r.from, { month: "short", ...(d.progress.length > 12 && { year: "2-digit" }) }) }));
   const tens = st.count.scored ? Math.round((st.tens / st.count.scored) * 100) : null, prevTens = prev.count.scored ? Math.round((prev.tens / prev.count.scored) * 100) : null;
   const best = [...st.groups].filter((g) => g.best).sort((a, b) => b.best.avg - a.best.avg)[0];
-  const meta = [fill(tr.archer.stage, { n: Number(athlete.stage || 0) + 1 }), athlete.discipline === "barebow" ? tr.profile.barebow : tr.profile.recurve, waCategory].filter(Boolean);
+  const meta = [fill(tr.archer.stage, { n: Number(athlete.stage || 0) + 1 }), waCategory || (athlete.discipline === "barebow" ? tr.profile.barebow : tr.profile.recurve)].filter(Boolean);
   const faultName = (f) => tr.quick.faults[FAULTS.indexOf(f)] || f;
   const has = (k) => show.includes(k);
 
