@@ -1,5 +1,6 @@
 import { ToggleButton, MenuTrigger, Menu, MenuItem, Popover } from "react-aria-components";
 import { Button } from "@/components/ui/button";
+import { useApp } from "../context";
 
 // Building blocks of the redesigned screens.
 export function Box({ title, children, className = "" }) {
@@ -64,7 +65,20 @@ export const inputCls = "min-h-11 w-full rounded-lg border border-input bg-backg
 export function Field({ label, children, className = "" }) {
   return <label className={`flex min-w-0 flex-col justify-end gap-1 text-[15px] font-semibold text-foreground ${className}`}>{label}{children}</label>;
 }
-export const Input = (props) => <input className={inputCls} {...props} />;
+export const Input = (props) => (props.type === "date" ? <DateInput {...props} /> : <input className={inputCls} {...props} />);
+// The browser writes a date in its own language. The field stays the browser's (its picker, typing, screen readers); only
+// the date shown on it is the app's. With a mouse and keyboard the browser's text comes back while typing (.date-box).
+function DateInput({ value, ...props }) {
+  const { lang } = useApp(), [y, m, d] = (value || "").split("-").map(Number);
+  return (
+    <span className="date-box relative block font-normal">
+      <input className={inputCls} {...props} value={value} />
+      <span aria-hidden="true" className={`pointer-events-none absolute inset-y-0 start-3 flex items-center text-[16px] ${d ? "" : "text-muted-foreground"}`}>
+        {d ? new Date(y, m - 1, d).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short", year: "numeric" }) : lang === "ar" ? "اختر التاريخ" : "Choose a date"}
+      </span>
+    </span>
+  );
+}
 export const Select = (props) => <select className={inputCls} {...props} />;
 export const Textarea = (props) => <textarea className={`${inputCls} py-2`} {...props} />;
 // A native checkbox in a row at least 44 px tall.
