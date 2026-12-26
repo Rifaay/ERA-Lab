@@ -89,3 +89,9 @@ test("match figures: record, set share, first and deciding sets, kept apart from
   const st = periodStats({ kind: "all", from: "2026-01-01", to: "2026-12-31" }, { sessions: [training, m], athleteId: "a" });
   assert.deepEqual([st.avg, st.count.sessions, st.count.arrows, st.arrows.length], [10, 2, 12, 3], "the average is training; the volume is both");
 });
+
+test("another archer as the opponent is kept by id, never by name", () => {
+  const m = newMatch({ opponent: "person", name: "typed before", opponentId: "a2" });
+  assert.deepEqual([m.opponent, m.name, m.opponent_id], ["person", "", "a2"]);
+  assert.equal("opponent_id" in newMatch({ opponent: "person", name: "Sam" }), false);
+});
