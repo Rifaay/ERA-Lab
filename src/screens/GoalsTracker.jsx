@@ -241,7 +241,7 @@ function GoalCard({ goal, tr, lang, onEdit, onDelete, onUpdate }) {
       </div>
       {goal.specific && <p className="text-muted-foreground">{goal.specific}</p>}
       <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[tab]} onSelectionChange={(k) => setTab([...k][0])} aria-label={goal.name} spacing={1} className="w-full rounded-xl bg-muted p-1.5">
-        {[["progress", g.progress], ["checkin", g.checkInTitle]].map(([k, label]) => <ToggleGroupItem key={k} id={k} className="h-11 flex-1 font-semibold data-selected:!bg-black data-selected:!text-white">{label}</ToggleGroupItem>)}
+        {[["progress", g.progress], ["checkin", g.checkInTitle]].map(([k, label]) => <ToggleGroupItem key={k} id={k} className="h-11 flex-1 font-semibold data-selected:!bg-foreground data-selected:!text-background">{label}</ToggleGroupItem>)}
       </ToggleGroup>
       {tab === "progress" && <ProgressPanel goal={goal} tr={tr} lang={lang} onUpdate={onUpdate} />}
       {tab === "checkin" && <CheckInPanel goal={goal} tr={tr} />}

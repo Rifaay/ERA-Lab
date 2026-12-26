@@ -43,7 +43,7 @@ export default function Plans({ tr, onOpen }) {
         <fieldset className="flex flex-col gap-3 border-0 p-0">
           <legend className="mb-1 text-sm font-semibold">{p.forWho}</legend>
           {Object.keys(LEVELS).map((k) => (
-            <label key={k} className="flex min-h-11 cursor-pointer flex-col rounded-lg border border-border p-3 text-foreground has-checked:border-black has-checked:bg-accent has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+            <label key={k} className="flex min-h-11 cursor-pointer flex-col rounded-lg border border-border p-3 text-foreground has-checked:border-foreground has-checked:bg-accent has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
               <input type="radio" name="level" className="sr-only" checked={form.level === k} onChange={() => setForm({ ...form, level: k })} />
               <b>{p.levels[k]}</b><small className="text-muted-foreground">{p.levelSub[k]}</small>
             </label>
@@ -53,7 +53,7 @@ export default function Plans({ tr, onOpen }) {
         <div className="flex flex-col gap-1">
           <span className="text-sm font-semibold">{p.season}</span>
           <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[String(form.year)]} onSelectionChange={(k) => setForm({ ...form, year: +[...k][0] })} aria-label={p.season} spacing={1} className="w-full rounded-xl bg-muted p-1.5">
-            {[year, year + 1].map((y) => <ToggleGroupItem key={y} id={String(y)} className="h-11 flex-1 font-semibold data-selected:!bg-black data-selected:!text-white">{y}</ToggleGroupItem>)}
+            {[year, year + 1].map((y) => <ToggleGroupItem key={y} id={String(y)} className="h-11 flex-1 font-semibold data-selected:!bg-foreground data-selected:!text-background">{y}</ToggleGroupItem>)}
           </ToggleGroup>
         </div>
         <Button className="h-11 w-full text-base" onPress={create} isDisabled={!form.name.trim()}>{p.create}</Button>
@@ -99,7 +99,7 @@ export default function Plans({ tr, onOpen }) {
                   </span>
                 </span>
                 <span className="flex h-3 gap-px" aria-hidden="true">
-                  {Array.from({ length: 52 }, (_, i) => i + 1).map((w) => <i key={w} className={`flex-1 rounded-[1px] bg-muted ${x.year === year && w === week ? "outline-2 outline-black" : ""}`} style={x.weeks?.[w] ? { background: COLORS[x.weeks[w]] } : undefined} />)}
+                  {Array.from({ length: 52 }, (_, i) => i + 1).map((w) => <i key={w} className={`flex-1 rounded-[1px] bg-muted ${x.year === year && w === week ? "outline-2 outline-foreground" : ""}`} style={x.weeks?.[w] ? { background: COLORS[x.weeks[w]] } : undefined} />)}
                 </span>
                 <small className="text-muted-foreground">{!x.archers.length ? p.draft : next ? fill(p.next, { prio: next.priority, name: next.name, n: inWeeks }) : compsIn(x.comps, x.year).length ? p.compsDone : p.noComps}</small>
               </Button>

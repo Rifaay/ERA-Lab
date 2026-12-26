@@ -64,11 +64,11 @@ function ShotMap({ st, prev, s, onPick, picked, compare }) {
   return (
     <>
       {st.groups.length > 1 && (
-        <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[g.key]} onSelectionChange={(k) => { setGroup([...k][0]); setSel("all"); onPick(null); }} aria-label={s.byDistance} variant="outline" className="flex-wrap">{st.groups.map((x) => <ToggleGroupItem key={x.key} id={x.key} className="h-11 rounded-full px-4 data-selected:!bg-black data-selected:!text-white">{x.distance} m · {s.faces[x.face]}</ToggleGroupItem>)}</ToggleGroup>
+        <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[g.key]} onSelectionChange={(k) => { setGroup([...k][0]); setSel("all"); onPick(null); }} aria-label={s.byDistance} variant="outline" className="flex-wrap">{st.groups.map((x) => <ToggleGroupItem key={x.key} id={x.key} className="h-11 rounded-full px-4 data-selected:!bg-foreground data-selected:!text-background">{x.distance} m · {s.faces[x.face]}</ToggleGroupItem>)}</ToggleGroup>
       )}
       <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[sel]} onSelectionChange={(k) => setSel([...k][0])} aria-label={s.sessionsLabel} variant="outline" className="flex-wrap">
-        <ToggleGroupItem id="all" className="h-11 rounded-full px-4 data-selected:!bg-black data-selected:!text-white">{s.allSessions}</ToggleGroupItem>
-        {sessionIds.map((id, i) => <ToggleGroupItem key={id} id={id} className="h-11 rounded-full px-4 data-selected:!bg-black data-selected:!text-white">S{i + 1}</ToggleGroupItem>)}
+        <ToggleGroupItem id="all" className="h-11 rounded-full px-4 data-selected:!bg-foreground data-selected:!text-background">{s.allSessions}</ToggleGroupItem>
+        {sessionIds.map((id, i) => <ToggleGroupItem key={id} id={id} className="h-11 rounded-full px-4 data-selected:!bg-foreground data-selected:!text-background">S{i + 1}</ToggleGroupItem>)}
       </ToggleGroup>
       <div className="st-map" dir="ltr">
         <svg viewBox="-110 -110 220 220" role="img" aria-label={fill(s.mapLabel, { n: shown.length })}>
@@ -153,7 +153,7 @@ export default function Stats({ tr, lang, selectedId, onGo }) {
     <div className="screen st dash">
       <div className="st-top span flex flex-col gap-4">
         <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[kind]} onSelectionChange={(k) => changeKind([...k][0])} aria-label={s.periodLabel} spacing={1} className="w-full rounded-xl bg-muted p-1.5 sm:w-96">
-          {KINDS.map((k) => <ToggleGroupItem key={k} id={k} className="h-11 flex-1 font-semibold data-selected:!bg-black data-selected:!text-white">{s.kinds[k]}</ToggleGroupItem>)}
+          {KINDS.map((k) => <ToggleGroupItem key={k} id={k} className="h-11 flex-1 font-semibold data-selected:!bg-foreground data-selected:!text-background">{s.kinds[k]}</ToggleGroupItem>)}
         </ToggleGroup>
         <div className="flex items-center gap-3">
           <Button variant="outline" className="size-11" onPress={() => step(-1)} isDisabled={kind === "all"} aria-label={s.prev}><Icon name="prev" /></Button>

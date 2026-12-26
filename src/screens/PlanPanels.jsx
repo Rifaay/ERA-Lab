@@ -19,7 +19,7 @@ export function WeekEditor({ w, plan, year, lang, pl, shot, comps, ramadan, goal
         <h3 className="mb-0 text-lg">{pl.wk}{w} · {new Date(y, mo - 1, d).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" })}</h3>
         <span className="flex items-center gap-1"><Help text={pl.help.week} /><Button variant="outline" className="size-11" onPress={onClose} aria-label={pl.close}><Icon name="x" size={16} /></Button></span>
       </div>
-      {comps.filter((x) => x.week === w).map((x) => <p key={x.id}><b className="me-1 rounded-full bg-black px-2 text-white">{x.priority}</b>{x.name}</p>)}
+      {comps.filter((x) => x.week === w).map((x) => <p key={x.id}><b className="me-1 rounded-full bg-foreground px-2 text-background">{x.priority}</b>{x.name}</p>)}
       <Field label={pl.phase}>
         <Select value={k} onChange={(e) => { const weeks = { ...plan.weeks }; if (e.target.value) weeks[w] = e.target.value; else delete weeks[w]; onChange({ weeks }); }}>
           <option value="">—</option>
@@ -67,8 +67,8 @@ export function LoadView({ plan, year, pl, shot, byDay, warns, nowWeek, onDismis
           const p = +plan.targets?.[w]?.arrows || 0, s = shot[w] || 0, k = plan.weeks?.[w];
           return <g key={w}>
             {p > 0 && <rect x={i * bw + 1} y={y(p)} width={bw - 2} height={H - 20 - y(p)} fill="none" stroke={k ? COLORS[k] : "#999"} strokeWidth="1.5" />}
-            {s > 0 && <rect x={i * bw + 3} y={y(s)} width={bw - 6} height={H - 20 - y(s)} fill="#111" />}
-            {i % 4 === 0 && <text x={i * bw + bw / 2} y={H - 6} fontSize="9" textAnchor="middle" fill="#777">{w}</text>}
+            {s > 0 && <rect x={i * bw + 3} y={y(s)} width={bw - 6} height={H - 20 - y(s)} fill="var(--ink)" />}
+            {i % 4 === 0 && <text x={i * bw + bw / 2} y={H - 6} fontSize="9" textAnchor="middle" fill="var(--soft-ink)">{w}</text>}
           </g>;
         })}
         <line x1="0" x2={W} y1={ry(1.5)} y2={ry(1.5)} stroke="#e74c3c" strokeDasharray="4 4" strokeWidth="1" />

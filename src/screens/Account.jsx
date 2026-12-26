@@ -117,7 +117,7 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
     <ol className="grid list-none grid-cols-2 gap-2" aria-label={s.stepsLabel}>
       {[s.stepAccount, s.stepApp].map((label, i) => {
         const at = stage === "out" ? 0 : 1;
-        return <li key={label} className={`flex items-center justify-center gap-2 rounded-lg px-2 py-3 text-sm font-semibold ${i < at ? "bg-muted" : i === at ? "bg-black text-white" : "border border-border text-muted-foreground"}`} aria-current={i === at ? "step" : undefined}><b>{i < at ? "✓" : i + 1}</b>{label}</li>;
+        return <li key={label} className={`flex items-center justify-center gap-2 rounded-lg px-2 py-3 text-sm font-semibold ${i < at ? "bg-muted" : i === at ? "bg-foreground text-background" : "border border-border text-muted-foreground"}`} aria-current={i === at ? "step" : undefined}><b>{i < at ? "✓" : i + 1}</b>{label}</li>;
       })}
     </ol>
   );
@@ -152,7 +152,7 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
       {mode !== "reset" && (
         <div className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1.5" role="group">
           {[["in", s.signIn], ["up", s.signUp]].map(([k, label]) => (
-            <Button key={k} variant="ghost" className={`h-11 font-semibold ${mode === k ? "!bg-black !text-white" : ""}`} aria-pressed={mode === k} onPress={() => { setMode(k); setErr(""); setMsg(""); }}>{label}</Button>
+            <Button key={k} variant="ghost" className={`h-11 font-semibold ${mode === k ? "!bg-foreground !text-background" : ""}`} aria-pressed={mode === k} onPress={() => { setMode(k); setErr(""); setMsg(""); }}>{label}</Button>
           ))}
         </div>
       )}
@@ -160,7 +160,7 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
         <fieldset className="flex flex-col gap-2 border-0 p-0">
           <legend className="mb-1 text-[15px] font-semibold">{s.iam}</legend>
           {[["coach", s.roleCoach, s.roleCoachSub], ["archer", s.roleArcher, s.roleArcherSub]].map(([k, label, sub]) => (
-            <label key={k} className="flex min-h-11 cursor-pointer flex-col rounded-lg border border-border p-3 text-foreground has-checked:border-black has-checked:bg-accent has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
+            <label key={k} className="flex min-h-11 cursor-pointer flex-col rounded-lg border border-border p-3 text-foreground has-checked:border-foreground has-checked:bg-accent has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
               <input type="radio" name="role" value={k} className="sr-only" checked={pick === k} onChange={() => setPick(k)} />
               <b>{label}</b><small className="text-muted-foreground">{sub}</small>
             </label>
@@ -196,8 +196,8 @@ export default function Account({ tr, as, onChange, invited = false, onLegal }) 
         </Field>
         {mode !== "reset" && pwField(mode === "up" ? s.newPassword : s.password, mode === "up" ? "new-password" : "current-password")}
         {mode === "up" && <>
-          <label className="flex min-h-11 flex-row items-start gap-3 text-base font-normal text-foreground"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-black" checked={agree} onChange={(e) => setAgree(e.target.checked)} required /><span>{s.agree}{onLegal && <> <Button type="button" variant="ghost" className="h-11 px-2 text-primary" onPress={onLegal}>{s.readPolicy}</Button></>}</span></label>
-          <label className="flex min-h-11 flex-row items-start gap-3 text-base font-normal text-foreground"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-black" checked={adult} onChange={(e) => setAdult(e.target.checked)} required /><span>{s.adult}</span></label>
+          <label className="flex min-h-11 flex-row items-start gap-3 text-base font-normal text-foreground"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-foreground" checked={agree} onChange={(e) => setAgree(e.target.checked)} required /><span>{s.agree}{onLegal && <> <Button type="button" variant="ghost" className="h-11 px-2 text-primary" onPress={onLegal}>{s.readPolicy}</Button></>}</span></label>
+          <label className="flex min-h-11 flex-row items-start gap-3 text-base font-normal text-foreground"><input type="checkbox" className="mt-1 size-5 shrink-0 accent-foreground" checked={adult} onChange={(e) => setAdult(e.target.checked)} required /><span>{s.adult}</span></label>
         </>}
         <Button type="submit" className="h-11 w-full text-base font-bold" isDisabled={busy || !email.includes("@") || (mode !== "reset" && !pw) || (mode === "up" && !(agree && adult))}>
           {mode === "in" ? s.signIn : mode === "up" ? s.signUp : s.sendReset}

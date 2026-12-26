@@ -30,14 +30,14 @@ function Dots({ m, arrows, at, onPick, band, when, fm }) {
         onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); onPick(Math.max(0, Math.min(pts.length - 1, Math.floor((((e.clientX - r.left) / r.width) * W - PAD) / ((W - 2 * PAD) / pts.length))))); }}>
         {band && <rect x="0" width={W} y={y(band[1])} height={Math.max(2, y(band[0]) - y(band[1]))} fill="var(--blue)" opacity=".13" />}
         <line x1="0" x2={W} y1={y(mid)} y2={y(mid)} stroke="#767676" strokeWidth="1" strokeDasharray="4 4" />
-        {pts.map((p, k) => k > 0 && p.a.date !== pts[k - 1].a.date && <line key={`d${k}`} x1={(x(k) + x(k - 1)) / 2} x2={(x(k) + x(k - 1)) / 2} y1="0" y2={H} stroke="#c9c9cf" strokeWidth="1" />)}
+        {pts.map((p, k) => k > 0 && p.a.date !== pts[k - 1].a.date && <line key={`d${k}`} x1={(x(k) + x(k - 1)) / 2} x2={(x(k) + x(k - 1)) / 2} y1="0" y2={H} stroke="var(--g300)" strokeWidth="1" />)}
         {pts.map((p, k) => {
-          const r = k === at ? 7 : 4.5, line = { stroke: k === at ? "#000" : "#fff", strokeWidth: k === at ? 2.5 : 1 }, id = `${p.a.id}/${p.a.k}`;
+          const r = k === at ? 7 : 4.5, line = { stroke: k === at ? "var(--ink)" : "var(--surface)", strokeWidth: k === at ? 2.5 : 1 }, id = `${p.a.id}/${p.a.k}`;
           return p.a.verdict === "fault" ? <path key={id} d={`M${x(k)} ${y(p.v) - r - 1}l${r + 1} ${r + 1}l${-r - 1} ${r + 1}l${-r - 1} ${-r - 1}z`} fill="var(--destructive)" {...line} />
             : <circle key={id} cx={x(k)} cy={y(p.v)} r={r} fill="var(--blue)" {...line} />;
         })}
       </svg>
-      <input type="range" dir="ltr" className="h-11 w-full accent-black" min="0" max={pts.length - 1} value={at} onChange={(e) => onPick(+e.target.value)}
+      <input type="range" dir="ltr" className="h-11 w-full accent-foreground" min="0" max={pts.length - 1} value={at} onChange={(e) => onPick(+e.target.value)}
         aria-label={fm.pickArrow} aria-valuetext={`${when(now.a.date)}: ${figure(m.key, now.v, fm)}`} />
     </div>
   );

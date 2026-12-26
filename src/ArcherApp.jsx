@@ -16,6 +16,7 @@ import Notifications from "./screens/Notifications";
 import Legal from "./screens/Legal";
 import Guide from "./screens/Guide";
 import { guide } from "./guide";
+import ThemePick from "./ThemePick";
 import { openReport } from "./reportEvent";
 import { configured } from "./sync";
 import Account from "./screens/Account";
@@ -139,6 +140,7 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
                     </li>
                   ))}
                 </ul></Box>
+                <ThemePick words={tr.settings.theme} />
                 <Button variant="destructive" className="h-11 self-start px-6" onPress={logout}>{m.logout}</Button>
                 </div>
               </div>

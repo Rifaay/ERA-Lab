@@ -1,9 +1,9 @@
 @layer legacy {
 /* The session overview. Laid out by its own width (not the window's), so the A4 copy drawn for the PDF on a phone
    is the same page as on a computer. */
-.so { container-type: inline-size; position: relative; display: flex; flex-direction: column; gap: 14px; width: 100%; background: var(--white); }
+.so { container-type: inline-size; position: relative; display: flex; flex-direction: column; gap: 14px; width: 100%; background: var(--surface); }
 .screen > .so { max-width: 1040px; }
-.so h3 { margin: 0 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--black); }
+.so h3 { margin: 0 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--ink); }
 .so section { min-width: 0; }
 .so-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 4px 16px; padding: 12px 14px; background: var(--black); color: var(--white); border-radius: var(--r-md); }
 .so-head div { display: grid; min-width: 0; }
@@ -45,8 +45,8 @@
 .so-bars { display: flex; align-items: flex-end; gap: 3px; overflow-x: auto; }
 .so-bars > div { flex: 1 1 0; min-width: 22px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; }
 .so-bars span { font-size: 11px; font-variant-numeric: tabular-nums; }
-.so-bars i { display: block; width: 100%; max-width: 34px; min-height: 2px; background: var(--blue); }
-.so-bars small { width: 100%; padding-top: 2px; border-top: 1.5px solid var(--black); text-align: center; color: var(--g600); font-size: 11px; }
+.so-bars i { display: block; width: 100%; max-width: 34px; min-height: 2px; background: var(--blue-ink); }
+.so-bars small { width: 100%; padding-top: 2px; border-top: 1.5px solid var(--ink); text-align: center; color: var(--g600); font-size: 11px; }
 .so-block p { margin: 0 0 4px; }
 
 .so-tools { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
@@ -62,7 +62,7 @@
 
 /* The copy drawn for the PDF */
 .so-host { position: fixed; top: 0; left: -10000px; width: 794px; }
-.so.print { padding: 20px; color: var(--black); }
+.so.print { padding: 20px; color: var(--ink); }
 .so.print summary { display: none; }
 .so.print .tf { width: 330px; height: 330px; }
 .so-chart.wide { grid-column: 1 / -1; } /* many ends: the whole width, so none is cut off */

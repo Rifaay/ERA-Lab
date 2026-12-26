@@ -163,7 +163,7 @@ export default function App({ tr, lang, setLang, open }) {
   const hubNav = (hub || (split && selected)) && (
     <nav className="hub-nav grid gap-1 rounded-xl bg-muted p-1" aria-label={selected.name}>
       {HUB.map((s) => <Button key={s} variant="ghost" aria-current={activeHub === s ? "page" : undefined} onPress={() => go(s)}
-        className={`h-11 min-w-0 px-1 ${activeHub === s ? "bg-black text-white hover:bg-black hover:text-white" : ""}`}>{tr.shell.hub[s]}</Button>)}
+        className={`h-11 min-w-0 px-1 ${activeHub === s ? "bg-foreground text-background hover:bg-foreground hover:text-background" : ""}`}>{tr.shell.hub[s]}</Button>)}
     </nav>
   );
 
@@ -183,7 +183,7 @@ export default function App({ tr, lang, setLang, open }) {
           <main className="main-area" id="main-content" tabIndex="-1" onClickCapture={touch} onInputCapture={touch} onChangeCapture={touch}>
             {subs.length > 1 && (
               <nav className="subnav" aria-label={tr.stages[stage.key]}>
-                {subs.map((s) => <Button key={s} variant={screen === s ? "default" : "outline"} className={`h-11 rounded-full px-4 ${screen === s ? "!bg-black !text-white" : ""}`} aria-current={screen === s ? "page" : undefined} onPress={() => go(s)}>{tr.nav[s]}</Button>)}
+                {subs.map((s) => <Button key={s} variant={screen === s ? "default" : "outline"} className={`h-11 rounded-full px-4 ${screen === s ? "!bg-foreground !text-background" : ""}`} aria-current={screen === s ? "page" : undefined} onPress={() => go(s)}>{tr.nav[s]}</Button>)}
               </nav>
             )}
             {hub && (

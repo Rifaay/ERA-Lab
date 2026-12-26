@@ -95,7 +95,7 @@ export default function RubricAssessment({ tr, selectedId }) {
         <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[tab]} onSelectionChange={(k) => setTab([...k][0])} aria-label={r.title} spacing={1} className="grid w-full grid-cols-2 rounded-xl bg-muted p-1.5 sm:grid-cols-4">
           {domains.map((d) => {
             const avg = domainAvg(d);
-            return <ToggleGroupItem key={d} id={d} className="h-11 min-w-0 flex-1 px-2 font-semibold data-selected:!bg-black data-selected:!text-white">{r.domains[d]}{avg && <span className="opacity-70"> ({avg})</span>}</ToggleGroupItem>;
+            return <ToggleGroupItem key={d} id={d} className="h-11 min-w-0 flex-1 px-2 font-semibold data-selected:!bg-foreground data-selected:!text-background">{r.domains[d]}{avg && <span className="opacity-70"> ({avg})</span>}</ToggleGroupItem>;
           })}
         </ToggleGroup>
 
@@ -110,13 +110,13 @@ export default function RubricAssessment({ tr, selectedId }) {
               <div className="flex flex-wrap justify-center gap-1" role="group" aria-label={`${step + 1} / ${elements.length}`} dir="ltr">
                 {elements.map((e, n) => (
                   <Button key={e} variant="ghost" className="size-11 p-0" aria-label={`${n + 1}`} aria-current={n === step ? "step" : undefined} onPress={() => setStep(n)}>
-                    <span className={`size-3 rounded-full border-2 border-black ${scores[`${tab}__${e}`] ? "bg-black" : ""} ${n === step ? "ring-2 ring-primary ring-offset-2" : ""}`} />
+                    <span className={`size-3 rounded-full border-2 border-foreground ${scores[`${tab}__${e}`] ? "bg-foreground" : ""} ${n === step ? "ring-2 ring-primary ring-offset-2" : ""}`} />
                   </Button>
                 ))}
               </div>
               <h3 className="mb-0 text-center text-3xl">{label}</h3>
               <ToggleGroup selectionMode="single" selectedKeys={cur ? [String(cur)] : []} onSelectionChange={(k) => { const v = [...k][0]; if (v) setScore(key, +v); }} aria-label={label} spacing={2} className="grid w-full grid-cols-5" dir="ltr">
-                {[1, 2, 3, 4, 5].map((n) => <ToggleGroupItem key={n} id={String(n)} variant="outline" className="h-16 text-2xl font-bold data-selected:!border-black data-selected:!bg-black data-selected:!text-white">{n}</ToggleGroupItem>)}
+                {[1, 2, 3, 4, 5].map((n) => <ToggleGroupItem key={n} id={String(n)} variant="outline" className="h-16 text-2xl font-bold data-selected:!border-foreground data-selected:!bg-foreground data-selected:!text-background">{n}</ToggleGroupItem>)}
               </ToggleGroup>
               <div className="grid grid-cols-[1fr_2fr] gap-3">
                 <Button variant="outline" className="h-11" isDisabled={step === 0} onPress={() => setStep(step - 1)}><Icon name="prev" size={18} />{tr.range.ov.back}</Button>

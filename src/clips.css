@@ -1,6 +1,6 @@
 @layer legacy {
 /* Filming on the range, quick tags, and the phone's clip library. */
-.rg-pending { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 12px; background: var(--red-tint); border-radius: var(--r-md); font-size: 14px; color: var(--black); }
+.rg-pending { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 12px; background: var(--red-tint); border-radius: var(--r-md); font-size: 14px; color: var(--ink); }
 
 .recorder { position: fixed; inset: 0; z-index: 60; background: #000; color: #fff; display: flex; flex-direction: column; }
 .recorder video { flex: 1; min-height: 0; width: 100%; max-height: calc(100svh - 168px); object-fit: contain; background: #000; }
@@ -19,8 +19,8 @@
 .rec-btn:disabled { opacity: .35; }
 .rec-hint { text-align: center; font-size: 13px; color: #bbb; padding: 0 16px 10px; background: #000; }
 
-.quick { border: 2px solid var(--black); border-radius: var(--r-lg); padding: 12px; margin: 12px 0; background: var(--white); }
-.quick .chip.good.active { background: var(--green-text); border-color: var(--green-text); }
-.quick .chip.fault.active { background: var(--red-text); border-color: var(--red-text); }
-.quick .chip.ghost { border-style: dashed; color: var(--blue); }
+.quick { border: 2px solid var(--ink); border-radius: var(--r-lg); padding: 12px; margin: 12px 0; background: var(--surface); }
+.quick .chip.good.active { background: var(--green-fill); border-color: var(--green-text); }
+.quick .chip.fault.active { background: var(--red-fill); border-color: var(--red-text); }
+.quick .chip.ghost { border-style: dashed; color: var(--blue-ink); }
 }

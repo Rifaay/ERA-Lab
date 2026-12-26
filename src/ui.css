@@ -12,7 +12,7 @@
 @import "@mantine/core/styles/Group.layer.css";
 @import "@mantine/core/styles/ColorSwatch.layer.css";
 @import "@mantine/charts/styles.layer.css";
-/* The app has one light theme: without this, `dark:` classes follow the phone and turn white buttons grey. */
+/* `dark:` follows the app's own theme (applyTheme in ui.js), not the phone's. */
 @custom-variant dark (&:where(.dark, .dark *));
 /* Only redesigned files are scanned: old class names such as "grow" would otherwise turn into utilities. Add each as it moves. */
 @source "./components";
@@ -51,6 +51,7 @@
 @source "./screens/Notifications.jsx";
 @source "./screens/Legal.jsx";
 @source "./screens/Guide.jsx";
+@source "./ThemePick.jsx";
 @source "./DeviceLock.jsx";
 @source "./screens/Account.jsx";
 @source "./Welcome.jsx";
@@ -66,10 +67,13 @@
 
 @theme inline {
   --spacing: 4px; /* the app's root font is 15px; spacing stays on whole pixels */
-  --color-background: #fff; --color-foreground: #000; --color-primary: #0004ff; --color-primary-foreground: #fff;
-  --color-secondary: #f2f2f2; --color-secondary-foreground: #000; --color-muted: #f2f2f2; --color-muted-foreground: #5a5a5a;
-  --color-accent: #edeeff; --color-accent-foreground: #000; --color-destructive: #c40000; --color-border: #dcdcdc;
-  --color-input: #767676; --color-ring: #0004ff;
+  /* the values are in index.css, where the dark theme changes them */
+  --color-background: var(--surface); --color-foreground: var(--ink); --color-primary: var(--blue); --color-primary-foreground: #fff;
+  --color-secondary: var(--soft); --color-secondary-foreground: var(--ink); --color-muted: var(--soft); --color-muted-foreground: var(--soft-ink);
+  --color-accent: var(--blue-tint); --color-accent-foreground: var(--ink); --color-destructive: var(--red-fill); --color-border: var(--line);
+  --color-input: var(--edge); --color-ring: var(--blue-ink);
+  --text-color-primary: var(--blue-ink); --border-color-primary: var(--blue-ink); --ring-color-primary: var(--blue-ink);
+  --text-color-destructive: var(--red-text); --border-color-destructive: var(--red-text);
   --text-xs: 12px; --text-sm: 13px; --text-base: 14px; --text-lg: 16px; --text-xl: 17px; --text-2xl: 20px; --text-3xl: 23px;
   --radius-sm: 4px; --radius-md: 6px; --radius-lg: 8px; --radius-xl: 12px;
 }

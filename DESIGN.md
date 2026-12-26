@@ -29,6 +29,11 @@ Rules carried from the brand system:
 - Blue and red are never placed on each other.
 - One blue primary action per screen section.
 - Red means "needs the coach". It is not decoration and not a category colour.
+- **Dark theme** (Settings and Me: Light, Dark, Match phone; light unless chosen). Name colours by their job: `--ink` text and selected
+  fills, `--surface` page and cards, `--soft`, `--line`, `--blue-ink` blue as text, outline or bar. They swap in `.dark`; the fills
+  `--blue`, `--red-fill`, `--green-fill` (under white text) and `--black`, `--white`, `--yellow` never do. In screens use
+  `bg-background`, `text-foreground`, `bg-foreground text-background`; `bg-black` only for a panel that carries yellow or white.
+- Paper stays light: the report, the PDF copy and everything printed.
 
 ## Type
 

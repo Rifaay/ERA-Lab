@@ -83,12 +83,12 @@ export const Select = (props) => <select className={inputCls} {...props} />;
 export const Textarea = (props) => <textarea className={`${inputCls} py-2`} {...props} />;
 // A native checkbox in a row at least 44 px tall.
 export function Tick({ children, ...props }) {
-  return <label className="flex min-h-11 flex-row items-center gap-3 text-base font-normal text-foreground"><input type="checkbox" className="size-5 accent-black" {...props} />{children}</label>;
+  return <label className="flex min-h-11 flex-row items-center gap-3 text-base font-normal text-foreground"><input type="checkbox" className="size-5 accent-foreground" {...props} />{children}</label>;
 }
 
 // A pill you press on and off (a tag, a filter). Black when on.
 export function Chip({ className = "", ...props }) {
-  return <ToggleButton data-slot="button" className={`inline-flex h-11 items-center gap-1.5 font-[family-name:var(--font-body)] normal-case tracking-normal rounded-full border border-input px-4 text-[15px] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-selected:border-black data-selected:bg-black data-selected:text-white ${className}`} {...props} />;
+  return <ToggleButton data-slot="button" className={`inline-flex h-11 items-center gap-1.5 font-[family-name:var(--font-body)] normal-case tracking-normal rounded-full border border-input px-4 text-[15px] font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-selected:border-foreground data-selected:bg-foreground data-selected:text-background ${className}`} {...props} />;
 }
 
 // A label over a group of buttons (the pickers are not one input, so it is not a <label>).
@@ -107,7 +107,7 @@ export function Fold({ title, children }) {
 }
 
 // A small label: a goal's type, a status, a date.
-const TONES = { gray: "bg-muted text-foreground", blue: "bg-accent text-primary", dark: "bg-black text-white", teal: "bg-green-100 text-green-800", amber: "bg-amber-100 text-amber-900", red: "bg-destructive/10 text-destructive" };
+const TONES = { gray: "bg-muted text-foreground", blue: "bg-accent text-primary", dark: "bg-foreground text-background", teal: "bg-green-100 text-green-800", amber: "bg-amber-100 text-amber-900", red: "bg-destructive/10 text-destructive" };
 export function Badge({ tone = "gray", className = "", ...props }) {
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${TONES[tone] || TONES.gray} ${className}`} {...props} />;
 }

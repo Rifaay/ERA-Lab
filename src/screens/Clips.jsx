@@ -202,7 +202,7 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
 
   const who = free ? "__free" : athlete ? selectedId : "__all";
   const pick = (k) => (k === "__all" ? showWhose("") : k === "__free" ? showWhose("", true) : showWhose(k));
-  const pill = "h-11 rounded-full px-4 data-selected:!bg-black data-selected:!text-white";
+  const pill = "h-11 rounded-full px-4 data-selected:!bg-foreground data-selected:!text-background";
   return (
     <div className="screen">
       <div className="flex flex-col gap-6 !max-w-[1280px]">
@@ -248,7 +248,7 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="mb-0 flex items-center gap-3">{fill(c.toReview, { n: todo })}<Help text={{ title: tr.common.help, body: c.swipe }} /></h3>
           <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[show]} onSelectionChange={(k) => setShow([...k][0])} aria-label={c.toReview} spacing={1} className="rounded-xl bg-muted p-1.5">
-            {["all", "todo", "done"].map((k) => <ToggleGroupItem key={k} id={k} className="h-11 px-4 font-semibold data-selected:!bg-black data-selected:!text-white">{c.filter[k]}</ToggleGroupItem>)}
+            {["all", "todo", "done"].map((k) => <ToggleGroupItem key={k} id={k} className="h-11 px-4 font-semibold data-selected:!bg-foreground data-selected:!text-background">{c.filter[k]}</ToggleGroupItem>)}
           </ToggleGroup>
         </div>
         <ul className="flex list-none flex-col gap-4">
@@ -264,7 +264,7 @@ export default function Clips({ tr, lang, selectedId, onGo }) {
                     <small className="text-muted-foreground">{!athlete && `${x.free ? c.free : athletes.find((a) => a.id === x.athleteId)?.name || ""} · `}{when(x.recordedAt)} · {mb(x.size)} MB{!x.savedOut && ` · ${c.onlyHere}`}</small>
                     {tagged ? <small className="font-semibold">{rv.verdict === "good" ? c.good : rv.faults.map((f) => tr.quick.faults[FAULTS.indexOf(f)] || f).join(", ") || c.fault}</small> : <small className="text-muted-foreground">{c.untagged}</small>}
                   </span>
-                  {rv?.shot?.score != null && <span className={`grid size-11 flex-none place-items-center rounded-full border-2 font-[family-name:var(--font-head)] text-lg font-extrabold ${rv?.verdict === "good" ? "border-green-700 text-green-700" : rv?.verdict === "fault" ? "border-destructive text-destructive" : "border-border"}`}>{rv.shot.score}</span>}
+                  {rv?.shot?.score != null && <span className={`grid size-11 flex-none place-items-center rounded-full border-2 font-[family-name:var(--font-head)] text-lg font-extrabold ${rv?.verdict === "good" ? "border-green-700 text-green-700 dark:border-green-400 dark:text-green-400" : rv?.verdict === "fault" ? "border-destructive text-destructive" : "border-border"}`}>{rv.shot.score}</span>}
                 </Button>
                 </SwipeRow>
                 {open === x.id && (

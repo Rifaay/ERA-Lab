@@ -29,5 +29,10 @@ export const appRole = (cloud = true) => {
   return "";
 };
 
+// The colours: light unless chosen otherwise; "phone" follows the phone's own setting, also when it changes at sunset.
+export const THEMES = ["light", "dark", "phone"];
+export const isDark = (theme, phoneDark) => theme === "dark" || (theme === "phone" && phoneDark);
+export const applyTheme = () => document.documentElement.classList.toggle("dark", isDark(getUi().theme, matchMedia("(prefers-color-scheme: dark)").matches));
+
 // A touch screen (phone or tablet): downloaded web files open plain there, so they get the PDF only.
 export const PHONE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;

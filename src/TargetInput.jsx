@@ -105,7 +105,7 @@ export function Target({ face, label, zoomOut, arrows, pick, shaftMm, innerTen, 
           {i === pick && <circle cx={rest(a)[0] + a.x * 100} cy={rest(a)[1] - a.y * 100} r={5 / view.k} fill="none" stroke="#00e0c6" strokeWidth={1.2 / view.k} />}
           <circle cx={rest(a)[0] + a.x * 100} cy={rest(a)[1] - a.y * 100} r={Math.max(shaftR, 2.4 / view.k)} {...(a.kind === "bare" ? { fill: "#fff", fillOpacity: 0.35, stroke: "#e0007a", strokeWidth: 0.7 / view.k } : { fill: "#00e0c6", fillOpacity: 0.5, stroke: "#000", strokeWidth: 0.35 / view.k })} />
           <circle cx={rest(a)[0] + a.x * 100} cy={rest(a)[1] - a.y * 100} r={coreR} fill="#000" />
-          <text x={rest(a)[0] + a.x * 100 + 5 / view.k} y={rest(a)[1] - a.y * 100 - 5 / view.k} fontSize={8 / Math.sqrt(view.k)} fill="#000" fontFamily="monospace">{a.no ?? a.arrow}</text>
+          <text x={rest(a)[0] + a.x * 100 + 5 / view.k} y={rest(a)[1] - a.y * 100 - 5 / view.k} fontSize={8 / Math.sqrt(view.k)} fill="#000" stroke="#fff" strokeWidth={1.4 / Math.sqrt(view.k)} paintOrder="stroke" fontFamily="monospace">{a.no ?? a.arrow}</text>
         </g>
       )))}
       {aim && <><circle cx={cx} cy={cy} r={1.8 / view.k} fill="none" stroke="#f2c40c" strokeWidth={1.1 / view.k} /><circle cx={cx} cy={cy} r={2.7 / view.k} fill="none" stroke="#000" strokeWidth={0.6 / view.k} /></>}
