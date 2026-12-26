@@ -1,6 +1,7 @@
 import { CAUSES } from "../stats.js";
 import { TYPES } from "../range.js";
 import { fill } from "../fill.js";
+import { gearIn, gearRows, changeLine } from "../gear";
 import { MatchReport } from "../MatchViews";
 import FaceRings from "../FaceRings";
 import { groupOf, isoDay } from "../stats";
@@ -69,7 +70,7 @@ export default function ReportDoc({ d, athlete, tr, lang, show, coach, waCategor
   const best = [...st.groups].filter((g) => g.best).sort((a, b) => b.best.avg - a.best.avg)[0];
   const meta = [fill(tr.archer.stage, { n: Number(athlete.stage || 0) + 1 }), waCategory || (athlete.discipline === "barebow" ? tr.profile.barebow : tr.profile.recurve)].filter(Boolean);
   const faultName = (f) => tr.quick.faults[FAULTS.indexOf(f)] || f;
-  const has = (k) => show.includes(k);
+  const has = (k) => show.includes(k), gear = gearIn(athlete.gear, st.sessions, d.period);
 
   return (
     <article className="rd" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
@@ -199,6 +200,15 @@ export default function ReportDoc({ d, athlete, tr, lang, show, coach, waCategor
               {d.video.notes.length > 0 && <><h3>{rp.coachNotes}</h3><ul className="rd-notes">{d.video.notes.map((r) => <li key={r.id}><b>{short(r.date)}{r.shot ? ` · ${r.shot.whole ? fill(tr.clips.wholeEnd, r.shot) : fill(tr.clips.endArrow, { end: r.shot.end, n: r.shot.arrow })}` : ""}</b> {r.notes}</li>)}</ul></>}
             </>
           )}
+        </section>
+      )}
+
+      {has("equipment") && gear.now && (
+        <section className="rd-sec">
+          <h2>{tr.equip.title}</h2>
+          <table className="rd-table"><tbody>{gearRows(gear.now, tr.equip).map(([k, label, v]) => <tr key={k}><td>{label}</td><td><bdi>{v}</bdi></td></tr>)}</tbody></table>
+          {gear.changes.length > 0 && <><h3>{rp.gearChanges}</h3>
+            <ul className="rd-notes">{gear.changes.map(({ g, before }, i) => <li key={i}><b>{date(g.from)}</b> {changeLine(before, g, tr.equip)}</li>)}</ul></>}
         </section>
       )}
 

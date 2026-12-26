@@ -15,7 +15,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Box, Chip, Field, Fold, Input } from "../components/parts";
 
 const KINDS = ["week", "month", "year", "custom", "all"];
-const SECTIONS = ["points", "map", "progress", "technique", "video", "goals", "sessions"];
+const SECTIONS = ["points", "map", "progress", "technique", "video", "equipment", "goals", "sessions"];
 
 // The archer report: choose the archer, the period and the sections; the page below is the report itself.
 // Save as PDF prints only that page (A4), never the app around it.

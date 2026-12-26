@@ -213,10 +213,10 @@ export const t = {
     equip: {
       bowType: "Bow type", notCompound: "Recurve or barebow", compound: "Compound", bowTypeHelp: "Compound scores only the inner 10 as 10 on 40 and 60 cm faces, and matches use the total score.",
       arrowCount: "Numbered arrows in the set", arrowCountHelp: "Leave empty if your arrows are not numbered. With a number, each plotted arrow can be marked, and Stats shows which ones fly off.",
-      title: "Equipment", none: "No equipment saved yet.", add: "Add equipment", change: "Change equipment", since: "Since", legacy: "This is the setup from your last session. Check it, then save.",
+      title: "Equipment", none: "No equipment saved yet.", add: "Add equipment", change: "Change equipment", since: "Since", cm: "cm", tuning: "Bow tuning", braceHeight: "Brace height (cm)", tiller: "Tiller (mm)", nocking: "Nocking point (mm)", button: "Plunger tension", legacy: "This is the setup from your last session. Check it, then save.",
       bow: "Bow / riser", drawWeight: "Draw weight on fingers (lb)", drawLength: "Draw length (in)", arrows: "Arrows", shaft: "Arrow shaft width (mm)", shaftNone: "Not set", other: "Other", notes: "Setup notes",
       shaftHelp: "The plotting cross and the line scoring use this. Left empty, the centre of the arrow decides.",
-      how: "What changed?", newSetup: "New setup", newSetupSub: "A new bow, new arrows or a new draw weight. The old setup stays in History.", fix: "Fix a mistake", fixSub: "A typo or a wrong number. It replaces the current setup.",
+      how: "What changed?", newSetup: "New setup", newSetupSub: "A new bow, new arrows, a new draw weight or a new tuning. The old setup stays in History.", fix: "Fix a mistake", fixSub: "A typo or a wrong number. It replaces the current setup.",
       save: "Save", cancel: "Cancel", saved: "Equipment saved", historyN: "History ({n})", current: "Current", sessionUses: "Each session keeps the setup it was shot with.", lb: "lb", in: "in", mm: "mm", summary: "Equipment", edit: "Change",
     },
     match: {
@@ -475,7 +475,7 @@ followers: {
       title: "Archer report", pick: "Choose the archer for the report",
       kinds: { week: "Week", month: "Month", year: "Year", custom: "Dates", all: "All" }, from: "From", to: "To",
       badRange: "The start date must be before the end date.",
-      include: "Include", sections: { points: "Where the points went", map: "Shot map", progress: "Progress", technique: "Technique (rubric)", video: "Video review", goals: "Goals", sessions: "Session list" },
+      gearChanges: "Changes in this period", include: "Include", sections: { points: "Where the points went", map: "Shot map", progress: "Progress", technique: "Technique (rubric)", video: "Video review", equipment: "Equipment", goals: "Goals", sessions: "Session list" },
       save: "Save as PDF", saveHint: "Opens the print window with only the report. Choose “Save as PDF” as the printer. On a phone: Share → Print, or Print → Save as PDF.",
       docTitle: "Archer report", coach: "Coach: {name}", made: "Made {date}",
       summary: "Summary", noSessions: "No sessions in this period.", groupAt: "cm group at {d} m", tensRate: "X + 10 rate",
@@ -917,10 +917,10 @@ followers: {
     equip: {
       bowType: "نوع القوس", notCompound: "ريكيرف أو بيربو", compound: "مركّب (كومباوند)", bowTypeHelp: "في القوس المركّب تُحتسب ١٠ للحلقة الداخلية فقط على أهداف ٤٠ و٦٠ سم، وتُحسب المباريات بالمجموع الكلي.",
       arrowCount: "عدد السهام المرقمة في المجموعة", arrowCountHelp: "اتركه فارغًا إن لم تكن سهامك مرقمة. مع العدد يمكن تعليم كل سهم، وتعرض الإحصاءات السهام الشاذة.",
-      title: "المعدات", none: "لا توجد معدات محفوظة بعد.", add: "إضافة المعدات", change: "تغيير المعدات", since: "منذ", legacy: "هذا إعداد جلستك الأخيرة. راجعه ثم احفظ.",
+      title: "المعدات", none: "لا توجد معدات محفوظة بعد.", add: "إضافة المعدات", change: "تغيير المعدات", since: "منذ", cm: "سم", tuning: "ضبط القوس", braceHeight: "ارتفاع الوتر (سم)", tiller: "التيلر (مم)", nocking: "نقطة النوك (مم)", button: "شد البلنجر", legacy: "هذا إعداد جلستك الأخيرة. راجعه ثم احفظ.",
       bow: "القوس / المقبض", drawWeight: "وزن السحب على الأصابع (رطل)", drawLength: "طول السحب (بوصة)", arrows: "السهام", shaft: "عرض عود السهم (مم)", shaftNone: "غير محدد", other: "أخرى", notes: "ملاحظات الإعداد",
       shaftHelp: "يستخدمه مؤشر التصويب وحساب الخطوط. إن تُرك فارغًا يُحسب السهم من مركزه.",
-      how: "ماذا تغيّر؟", newSetup: "إعداد جديد", newSetupSub: "قوس جديد أو سهام جديدة أو وزن سحب جديد. يبقى الإعداد القديم في السجل.", fix: "تصحيح خطأ", fixSub: "خطأ إملائي أو رقم خاطئ. يحل محل الإعداد الحالي.",
+      how: "ماذا تغيّر؟", newSetup: "إعداد جديد", newSetupSub: "قوس جديد أو سهام جديدة أو وزن سحب جديد أو ضبط جديد. يبقى الإعداد القديم في السجل.", fix: "تصحيح خطأ", fixSub: "خطأ إملائي أو رقم خاطئ. يحل محل الإعداد الحالي.",
       save: "حفظ", cancel: "إلغاء", saved: "تم حفظ المعدات", historyN: "السجل ({n})", current: "الحالي", sessionUses: "تحتفظ كل جلسة بالإعداد الذي رُميت به.", lb: "رطل", in: "بوصة", mm: "مم", summary: "المعدات", edit: "تغيير",
     },
     match: {
@@ -1176,7 +1176,7 @@ followers: {
       title: "تقرير الرامي", pick: "اختر الرامي للتقرير",
       kinds: { week: "أسبوع", month: "شهر", year: "سنة", custom: "تواريخ", all: "الكل" }, from: "من", to: "إلى",
       badRange: "يجب أن يسبق تاريخ البداية تاريخ النهاية.",
-      include: "يتضمن", sections: { points: "أين ذهبت النقاط", map: "خريطة السهام", progress: "التقدم", technique: "الأداء الفني (المقياس)", video: "مراجعة الفيديو", goals: "الأهداف", sessions: "قائمة الجلسات" },
+      gearChanges: "التغييرات في هذه الفترة", include: "يتضمن", sections: { points: "أين ذهبت النقاط", map: "خريطة السهام", progress: "التقدم", technique: "الأداء الفني (المقياس)", video: "مراجعة الفيديو", equipment: "المعدات", goals: "الأهداف", sessions: "قائمة الجلسات" },
       save: "احفظ PDF", saveHint: "تفتح نافذة الطباعة بالتقرير فقط. اختر «حفظ بصيغة PDF» كطابعة. على الهاتف: مشاركة ← طباعة، أو طباعة ← حفظ PDF.",
       docTitle: "تقرير الرامي", coach: "المدرب: {name}", made: "صدر في {date}",
       summary: "الملخص", noSessions: "لا توجد جلسات في هذه الفترة.", groupAt: "سم حجم المجموعة على {d} م", tensRate: "نسبة X و10",
