@@ -7,7 +7,7 @@ const AR = [
   ["رامٍ واحد", "راميان", "رماة", "رامياً", "رامٍ", /^(رماة|رامياً|رامٍ)$/],
   ["مقطع واحد", "مقطعان", "مقاطع", "مقطعاً", "مقطع", /^(مقاطع|مقطعاً|مقطع)$/],
 ];
-const AFTER = /^(من|منذ|خلال|بعد|إلى|في|على)$/; // after these a pair is "…ين", not "…ان"
+const AFTER = /^(من|منذ|خلال|قبل|بعد|إلى|في|على)$/; // after these a pair is "…ين", not "…ان"
 export const counted = (text) => text
   .replace(/(^|[^\d.,/\w-])1 ((?:open )?(?:arrow|session|week|day|archer|clip|shot|end|competition|goal))s\b/g, "$11 $2")
   .replace(/(^|[^\d.,/])(?:([\u0621-\u0652]+) )?(\d+) ([\u0621-\u0652]+)/g, (all, lead, before, num, word) => {
