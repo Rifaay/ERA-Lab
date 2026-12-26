@@ -23,5 +23,4 @@
 .quick .chip.good.active { background: var(--green-text); border-color: var(--green-text); }
 .quick .chip.fault.active { background: var(--red-text); border-color: var(--red-text); }
 .quick .chip.ghost { border-style: dashed; color: var(--blue); }
-.clip-body { padding: 0 0 16px; }
 }
