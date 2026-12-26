@@ -147,9 +147,11 @@ const sendFile = (req, res, path) => {
   res.end(/html|javascript/.test(type) ? raw.toString().replaceAll(PLACE, `http://${req.headers.host}`).replaceAll(PLACE.replace("http", "ws"), `ws://${req.headers.host}`) : raw);
 };
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, "http://demo"), [, area, , ...more] = url.pathname.split("/");
-  if (!["auth", "rest", "functions"].includes(area)) return sendFile(req, res, url.pathname);
+  let url;
   try {
+    url = new URL(req.url, "http://demo");
+    const [, area, , ...more] = url.pathname.split("/");
+    if (!["auth", "rest", "functions"].includes(area)) return sendFile(req, res, url.pathname);
     let text = ""; for await (const c of req) text += c;
     const me = claimsOf(req.headers.authorization?.replace("Bearer ", "")), args = [more.join("/"), url.searchParams, req.method, text ? JSON.parse(text) : undefined, me];
     if (req.headers.authorization && !me) throw fail(401, "PGRST301", "JWT expired");
@@ -158,7 +160,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(out == null ? 204 : 200, { "Content-Type": "application/json" }).end(out == null ? "" : JSON.stringify(out));
   } catch (e) {
     const status = e.status || { 42501: me403(req), 23505: 409 }[e.code] || 400;
-    if (!e.status) console.log(`${req.method} ${url.pathname}: ${e.message}`);
+    if (!e.status) console.log(`${req.method} ${url?.pathname}: ${e.message}`);
     res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify({ code: e.code, error_code: e.code, message: e.message }));
   }
 });

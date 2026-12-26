@@ -1,7 +1,8 @@
 // A panel that rises from the bottom (from the side on a computer), above everything on the page.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Grip from "./Grip";
+import useWide from "./useWide";
 
 // The phone's Back gesture closes what is on top (a sheet, then an inner view), not the whole screen.
 // eslint-disable-next-line react-refresh/only-export-components
@@ -31,15 +32,16 @@ export const afterSheet = (then) => {
 
 // dock: from 1200 px the panel stays beside the page (no scrim, the page stays usable) instead of covering it.
 // Back still closes it first, so the app is never left by accident.
-export default function Sheet({ label, closeLabel, lang, onClosed, dock, children }) {
+export default function Sheet({ label, closeLabel, lang, onClosed, dock: canDock, children }) {
+  const wide = useWide(1200), dock = Boolean(canDock && wide); // on anything narrower it covers the page like every other sheet
   useBackLayer("sheet", onClosed);
   const typing = useRef(false), box = useRef(null);
+  const [before] = useState(() => document.activeElement); // read before anything inside takes the focus
   useEffect(() => { // the keyboard and screen readers follow the panel in, and go back to where they were after it
     if (dock) return;
-    const before = document.activeElement;
-    if (!box.current.contains(before)) box.current.focus();
+    if (!box.current.contains(document.activeElement)) box.current.focus();
     return () => before?.focus?.({ preventScroll: true });
-  }, [dock]);
+  }, [dock, before]);
   useEffect(() => {
     if (!dock) return;
     document.body.dataset.dock = "1";

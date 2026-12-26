@@ -29,5 +29,6 @@ test("a counted word agrees with its number", () => {
   const ar = (n) => fill("{n} سهماً", { n });
   assert.deepEqual([0, 1, 2, 3, 10, 11, 99, 100, 103].map(ar), ["0 سهماً", "سهم واحد", "سهمان", "3 أسهم", "10 أسهم", "11 سهماً", "99 سهماً", "100 سهم", "103 أسهم"]);
   assert.equal(fill("منذ {n} أيام", { n: 2 }), "منذ يومين");
+  assert.equal(fill("قبل {n} أيام", { n: 2 }), "قبل يومين");
   assert.equal(fill("منذ {n} أيام", { n: 1 }), "منذ يوم واحد");
 });
