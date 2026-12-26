@@ -131,7 +131,7 @@ function ProgressPanel({ goal, tr, onUpdate }) {
         {goal.metric && !logs.length && <Badge>{g.sug.auto}</Badge>}
         {goal.dueDate && (
           <Badge tone={dl != null && dl < 0 ? "red" : "gray"}>
-            {dl != null && dl < 0 ? g.overdue : `${dl} ${g.daysLeft}`}
+            {dl != null && dl < 0 ? g.overdue : fill(g.daysLeft, { n: dl })}
           </Badge>
         )}
       </div>

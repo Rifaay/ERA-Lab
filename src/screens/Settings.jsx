@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { fill } from "../fill.js";
 import Icon from "../icons";
 import Account from "./Account";
 import Notifications from "./Notifications";
@@ -91,7 +92,7 @@ export default function Settings({ tr, onDataCleared, onGo }) {
         <ul className="list-none">
         {[["profile", settings.coachName ? [settings.coachName, settings.club].filter(Boolean).join(" · ") : s.noName],
           ["security", [hasPin() ? s.lockOn : s.lockOff, configured && (signedIn() ? s.cloudOn : s.cloudOff)].filter(Boolean).join(" · ")],
-          ["backup", backupDays == null ? s.noBackupShort : s.lastBackup.replace("{days}", backupDays)],
+          ["backup", backupDays == null ? s.noBackupShort : fill(s.lastBackup, { days: backupDays })],
           ["errors", errorCount ? s.errorsSome.replace("{n}", errorCount) : s.errorsNone],
           ["legal", s.legalOpen], ["storage", `${usageKB} ${s.kb} ${s.storageUsed}`], ["danger", s.dangerSub]].map(([k, line]) => (
           <li key={k} className="border-b border-border last:border-b-0">
@@ -131,7 +132,7 @@ export default function Settings({ tr, onDataCleared, onGo }) {
         {restoreMsg && <p className="font-semibold text-primary" role="status">{restoreMsg}</p>}
         <p className="text-muted-foreground">{s.backupNote}</p>
         <p className={backupDays == null || backupDays > 7 ? "font-semibold text-destructive" : "text-muted-foreground"}>
-          {backupDays == null ? s.noBackup : s.lastBackup.replace("{days}", backupDays)}
+          {backupDays == null ? s.noBackup : fill(s.lastBackup, { days: backupDays })}
         </p>
       </Box>}
 
