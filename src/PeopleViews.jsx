@@ -113,6 +113,7 @@ export function Requests({ tr, mode, onChange, onLinked }) {
   const [pick, setPick] = useState("");
   const [name, setName] = useState("");
   const [dob, setDob] = useState("");
+  const [gender, setGender] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const load = () => myRequests().then((r) => setRows(r.got.filter((x) => (mode === "archer" ? x.athlete_id : !x.athlete_id)))).catch(() => {});
@@ -131,9 +132,10 @@ export function Requests({ tr, mode, onChange, onLinked }) {
     const a = fresh ? { id: uid(), name: name.trim() } : free.find((x) => x.id === pick);
     if (!a || !a.name) return setErr(p.which);
     if (fresh && !dob) return setErr(p.dobNeeded); // the age group comes from it
+    if (fresh && !gender) return setErr(p.genderNeeded);
     if (fresh && !canInvite({ dob })) return setErr(tr.live.minor); // no children's data on the server
     await answerLink(r.id, true, a.id, a.name);
-    if (fresh) saveAthlete({ id: a.id, name: a.name, dob, gender: "male", discipline: "recurve", stage: "0", startDate: "", ageBand: calcAgeBand(dob), focusArea: ["technical"], coachNotes: "", notes: "" });
+    if (fresh) saveAthlete({ id: a.id, name: a.name, dob, gender, discipline: "recurve", stage: "0", startDate: "", ageBand: calcAgeBand(dob), focusArea: ["technical"], coachNotes: "", notes: "" });
     await refreshInvites().catch(() => {});
     setOpen(null); await load(); onChange?.();
   });
@@ -154,6 +156,7 @@ export function Requests({ tr, mode, onChange, onLinked }) {
               {pick === "new" && <>
                 <Field label={p.fullName}><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} /></Field>
                 <Field label={p.dob}><Input type="date" value={dob} max={isoDay(new Date())} onChange={(e) => setDob(e.target.value)} /></Field>
+                <Field label={tr.profile.gender}><Select value={gender} onChange={(e) => setGender(e.target.value)}><option value="">-</option>{Object.entries(tr.profile.genders).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select></Field>
               </>}
               <div className="flex flex-wrap gap-3">
                 <Button type="submit" className="h-11 px-5" isDisabled={busy || !pick}>{p.confirm}</Button>
@@ -162,7 +165,7 @@ export function Requests({ tr, mode, onChange, onLinked }) {
             </form>
           ) : (
             <div className="flex flex-wrap gap-3">
-              <Button className="h-11 px-5" isDisabled={busy} onPress={() => (mode === "archer" ? accept(r) : (setOpen(r.id), setPick(""), setErr("")))}>{p.accept}</Button>
+              <Button className="h-11 px-5" isDisabled={busy} onPress={() => (mode === "archer" ? accept(r) : (setOpen(r.id), setPick(""), setGender(""), setErr("")))}>{p.accept}</Button>
               <Button variant="outline" className="h-11 px-4" isDisabled={busy} onPress={() => decline(r)}>{p.decline}</Button>
             </div>
           )}
