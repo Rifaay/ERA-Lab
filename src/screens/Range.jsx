@@ -34,7 +34,7 @@ import { Scale, Choice, FaceMark, Who, Pick } from "../RangePickers";
 import { Target } from "../TargetInput";
 import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Box, Chip, Field, Fold, Group, Input, Select, Textarea, Tick } from "../components/parts";
+import { Box, Chip, Field, Fold, Group, Input, Select, Textarea, Tick, Saved } from "../components/parts";
 
 // Stored values, like TYPES and WINDS in range.js.
 const WIND_DIRS = ["Head", "Tail", "From left", "From right", "Variable"];
@@ -228,7 +228,7 @@ export default function Range({ tr, lang, selectedId }) {
       <div className="flex flex-col gap-6 !max-w-[1280px]">
       {header}
       <Box>
-        <p className="font-semibold text-primary" role="status">{r.saved}</p>
+        <Saved>{r.saved}</Saved>
         {!savedEntry.test && <p>{archer || PHONE ? r.pdfNote : r.fileNote}</p>}
         <div className="flex flex-wrap gap-3">
           <PdfButton s={shotIn(savedEntry)} tr={tr} lang={lang} />

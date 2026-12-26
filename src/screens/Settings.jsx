@@ -14,7 +14,7 @@ import { leaveDevice, logOut } from "../push";
 import { useBackLayer, closeSheet } from "../Sheet";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Box, Badge, Field, Input, RowButton } from "../components/parts";
+import { Box, Badge, Field, Input, RowButton, Saved } from "../components/parts";
 
 export default function Settings({ tr, onDataCleared, onGo }) {
   const s = tr.settings;
@@ -110,7 +110,7 @@ export default function Settings({ tr, onDataCleared, onGo }) {
         <Field label={s.coachName}><Input value={settings.coachName || ""} autoComplete="name" onChange={(e) => set("coachName", e.target.value)} /></Field>
         <Field label={s.club}><Input value={settings.club || ""} autoComplete="organization" onChange={(e) => set("club", e.target.value)} /></Field>
         <Button className="h-11 self-start px-6" onPress={handleSave}>{s.save}</Button>
-        {saved && <p className="font-semibold text-primary" role="status">{s.saved}</p>}
+        {saved && <Saved>{s.saved}</Saved>}
       </Box>}
 
       {open === "security" && <>

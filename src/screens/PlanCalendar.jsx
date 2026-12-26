@@ -1,6 +1,6 @@
 // The planner's season chart, season calendar and week view.
 import { fill } from "../fill.js";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import Sheet, { closeSheet } from "../Sheet";
 import { PHASES, COLORS, short, weekStart, weekDays, weekEnd, dayFilled } from "../plan";
 import { isoDay, planWeek } from "../stats";
@@ -59,6 +59,7 @@ export function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ra
   const [anchor, setAnchor] = useState(null); // the first week tapped of a block being painted
   const [open, setOpen] = useState(() => planWeek(today) <= 52 && +today.slice(0, 4) === year ? planWeek(today) : null);
   const [day, setDay] = useState(null);
+  const nextTo = (iso, n) => { const [y, m, d] = iso.split("-").map(Number), to = new Date(y, m - 1, d + n); return to.getFullYear() === year ? isoDay(to) : null; };
   const weeks = plan.weeks || {};
   const date = (iso, o = { day: "numeric", month: "short" }) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(loc, o); };
   // blocks: runs of weeks with the same phase
@@ -126,7 +127,7 @@ export function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ra
       </Box>
       <div className="flex flex-col gap-3">{rows}</div>
       {day && <Sheet dock label={day} closeLabel={pl.flow.closeDay} lang={lang} onClosed={() => setDay(null)}>
-        <DayEditor key={day} iso={day} plan={plan} lang={lang} pl={pl} exercises={exercises} comps={comps.filter((x) => x.date === day)}
+        <DayEditor key={day} iso={day} plan={plan} lang={lang} pl={pl} exercises={exercises} comps={comps.filter((x) => x.date === day)} prev={nextTo(day, -1)} next={nextTo(day, 1)} onDay={setDay}
           onChange={(patch) => onDay(day, patch)} onWeek={closeSheet} onClose={closeSheet} />
       </Sheet>}
     </div>
@@ -165,24 +166,23 @@ export function WeekDays({ w, plan, year, lang, pl, comps, exercises, shot, rama
           {days.map((iso) => {
             const d = plan.days?.[iso];
             return (
-              <Fragment key={iso}>
-                <Button variant="ghost" className={`h-auto min-h-12 w-full justify-start gap-3 whitespace-normal border-b border-border px-1 py-2 text-start ${iso === todayIso ? "bg-accent" : ""}`} aria-expanded={open === iso} onPress={() => setOpen(iso)}>
-                  <b className="flex w-10 shrink-0 flex-col items-center text-lg"><small className="text-xs font-normal text-muted-foreground">{label(iso).split(" ")[0]}</small>{+iso.slice(8)}</b>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    {dayFilled(d) ? <>
-                      <span className="font-semibold">{[d.focus, +d.arrows ? fill(f.arrowsN, { n: d.arrows }) : ""].filter(Boolean).join(" · ")}</span>
-                      <small className="text-muted-foreground">{(d.exercises || []).map((id) => exName.get(id)).filter(Boolean).join(", ") || d.note || ""}</small>
-                    </> : <span className="text-muted-foreground">{f.nothing}</span>}
-                  </span>
-                </Button>
-                {open === iso && <Sheet dock label={label(iso)} closeLabel={pl.flow.closeDay} lang={lang} onClosed={() => setOpen(null)}>
-                  <DayEditor iso={iso} plan={plan} lang={lang} pl={pl} exercises={exercises} comps={comps.filter((c) => c.date === iso)}
-                    onChange={(patch) => onDay(iso, patch)} onWeek={() => { closeSheet(); setTargets(true); }} onClose={closeSheet} />
-                </Sheet>}
-              </Fragment>
+              <Button key={iso} variant="ghost" className={`h-auto min-h-12 w-full justify-start gap-3 whitespace-normal border-b border-border px-1 py-2 text-start ${iso === todayIso ? "bg-accent" : ""}`} aria-expanded={open === iso} onPress={() => setOpen(iso)}>
+                <b className="flex w-10 shrink-0 flex-col items-center text-lg"><small className="text-xs font-normal text-muted-foreground">{label(iso).split(" ")[0]}</small>{+iso.slice(8)}</b>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  {dayFilled(d) ? <>
+                    <span className="font-semibold">{[d.focus, +d.arrows ? fill(f.arrowsN, { n: d.arrows }) : ""].filter(Boolean).join(" · ")}</span>
+                    <small className="text-muted-foreground">{(d.exercises || []).map((id) => exName.get(id)).filter(Boolean).join(", ") || d.note || ""}</small>
+                  </> : <span className="text-muted-foreground">{f.nothing}</span>}
+                </span>
+              </Button>
             );
           })}
         </div>
+        {open && <Sheet dock label={label(open)} closeLabel={pl.flow.closeDay} lang={lang} onClosed={() => setOpen(null)}>
+          <DayEditor key={open} iso={open} plan={plan} lang={lang} pl={pl} exercises={exercises} comps={comps.filter((c) => c.date === open)}
+            prev={days[days.indexOf(open) - 1]} next={days[days.indexOf(open) + 1]} onDay={setOpen}
+            onChange={(patch) => onDay(open, patch)} onWeek={() => { closeSheet(); setTargets(true); }} onClose={closeSheet} />
+        </Sheet>}
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" className="h-11 px-4" onPress={repeat} isDisabled={w <= 1}>{f.repeat}</Button>
           <Button variant="outline" className="h-11 px-4" onPress={() => setTargets(!targets)} aria-expanded={targets}>{targets ? f.hideTargets : f.targets}</Button>

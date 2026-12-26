@@ -9,7 +9,7 @@ import { compsIn, short, weekStart, weekEnd, dayFilled } from "../plan";
 import Help from "../Help";
 import Icon from "../icons";
 import { Button } from "@/components/ui/button";
-import { Box, Field, Select, Tick } from "../components/parts";
+import { Box, Field, Select, Tick, Saved } from "../components/parts";
 import { configured, signedIn, isAdult } from "../sync";
 import { isLinked, sharePlan, unsharePlan } from "../archer";
 
@@ -118,7 +118,7 @@ function Followers({ plan, pl, lang, exercises, onSent, onArchers }) {
       <p className="text-sm text-muted-foreground">{cloud ? f.whatTheySee : !configured ? pl.flow.cant.noCloud : pl.flow.cant.signIn}</p>
       <Button className="h-11 w-full text-base" onPress={save} isDisabled={state === "busy"}>{state === "busy" ? f.sending : sending.length ? fill(sending.length === 1 ? f.sendOne : f.sendN, { n: sending.length }) : f.save}</Button>
       <p className="text-sm font-semibold text-muted-foreground">{plan.sentAt ? fill(pl.flow.lastSent, { date: new Date(plan.sentAt).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" }) }) : pl.flow.neverSent}</p>
-      {state === "done" && <p className="font-semibold text-primary" role="status">{sending.length ? fill(f.sent, { n: sending.length }) : f.saved}</p>}
+      {state === "done" && <Saved>{sending.length ? fill(f.sent, { n: sending.length }) : f.saved}</Saved>}
       {state && state !== "busy" && state !== "done" && <p className="font-semibold text-destructive" role="alert">{state}</p>}
     </Box>
   );

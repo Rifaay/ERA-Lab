@@ -11,6 +11,14 @@ export function Box({ title, children, className = "" }) {
   );
 }
 
+// "It is saved": a tick that draws itself beside the words.
+export function Saved({ children }) {
+  return <p className="saved-ok flex items-center gap-2 font-semibold text-primary" role="status">
+    <svg viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="currentColor" stroke="none" /><path d="M7 12.5l3.5 3.5L17 9" pathLength="1" /></svg>
+    <span>{children}</span>
+  </p>;
+}
+
 // A big number or short word in the heading face.
 export function Figure({ className = "", ...props }) {
   return <bdi className={`num font-[family-name:var(--font-head)] font-extrabold ${className}`} {...props} />;

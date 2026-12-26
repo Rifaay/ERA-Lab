@@ -4,7 +4,7 @@ import { configured, signedIn } from "../sync";
 import { isoDay } from "../stats";
 import { linkOf, unlink, canInvite, queueUnlink } from "../archer";
 import { Button } from "@/components/ui/button";
-import { Box, Badge, Chip, Field, Fold, Input, Select, Textarea } from "../components/parts";
+import { Box, Badge, Chip, Field, Fold, Input, Select, Textarea, Saved } from "../components/parts";
 
 const BLANK = { id: "", name: "", dob: "", gender: "male", discipline: "recurve", stage: "0", startDate: "", focusArea: ["technical"], coachNotes: "", notes: "" };
 
@@ -149,11 +149,11 @@ export default function AthleteProfile({ tr, selectedId, onSelect, onSaved, draf
           <Field label={p.notes}><Textarea rows={2} value={form.notes || ""} onChange={(e) => set("notes", e.target.value)} /></Field>
         </Fold>
 
+        {saved && <Saved>{p.saved}</Saved>}
         <div className="flex flex-wrap justify-between gap-3">
           <Button className="h-11 px-6" onPress={handleSave} isDisabled={!form.name.trim() || unborn}>{p.save}</Button>
           {form.id && <Button variant="destructive" className="h-11 px-5" onPress={handleDelete}>{p.delete}</Button>}
         </div>
-        {saved && <p className="font-semibold text-primary" role="status" aria-live="polite">{p.saved}</p>}
       </Box>
       </div>
     </div>
