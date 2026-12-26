@@ -25,13 +25,13 @@ export function SeasonChart({ plan, year, lang, pl, comps, nowWeek, onOpen }) {
   return (
     <div className="flex flex-col gap-1">
       <div className="relative h-5" aria-hidden="true">
-        {comps.map((c) => <b key={c.id} className="absolute grid size-5 -translate-x-1/2 rtl:translate-x-1/2 place-items-center rounded-full bg-black text-[11px] text-white" style={{ insetInlineStart: `${((c.week - 0.5) / 52) * 100}%` }}>{c.priority}</b>)}
+        {comps.map((c) => <b key={c.id} className="absolute grid size-5 -translate-x-1/2 rtl:translate-x-1/2 place-items-center rounded-full bg-foreground text-[11px] text-background" style={{ insetInlineStart: `${((c.week - 0.5) / 52) * 100}%` }}>{c.priority}</b>)}
       </div>
       <div className="flex h-32 touch-pan-y items-end gap-px" onPointerDownCapture={wide ? undefined : slide} onPointerMoveCapture={wide ? undefined : slide}>
         {Array.from({ length: 52 }, (_, i) => i + 1).map((w) => {
           const k = plan.weeks?.[w], n = +plan.targets?.[w]?.arrows || 0;
           return (
-            <Button key={w} variant="ghost" className={`h-full min-w-0 flex-1 items-end rounded-sm p-0 ${(wide ? w === nowWeek : w === at) ? "outline-2 outline-black" : ""}`} onPress={() => (wide ? onOpen(w) : setAt(w))}
+            <Button key={w} variant="ghost" className={`h-full min-w-0 flex-1 items-end rounded-sm p-0 ${(wide ? w === nowWeek : w === at) ? "outline-2 outline-foreground" : ""}`} onPress={() => (wide ? onOpen(w) : setAt(w))}
               aria-label={nameOf(w)}>
               <i className="block w-full rounded-t-sm bg-muted" style={{ height: `${k ? Math.max(8, (n / max) * 100) : 4}%`, background: k ? COLORS[k] : undefined }} />
             </Button>
@@ -87,19 +87,19 @@ export function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ra
     );
     const k = weeks[w], t = +plan.targets?.[w]?.arrows || 0, cs = comps.filter((x) => x.week === w), isOpen = open === w && !paint;
     rows.push(
-      <div key={"w" + w} className={`rounded-lg ${isOpen ? "border border-border p-2" : ""} ${anchor === w ? "outline-2 outline-black" : ""}`}>
+      <div key={"w" + w} className={`rounded-lg ${isOpen ? "border border-border p-2" : ""} ${anchor === w ? "outline-2 outline-foreground" : ""}`}>
         <Button variant="ghost" className="h-auto min-h-11 w-full justify-start gap-3 whitespace-normal px-1 py-1 text-start" aria-expanded={isOpen} onPress={() => tap(w)}>
           <i className="h-8 w-1.5 shrink-0 rounded-full bg-border" style={k ? { background: COLORS[k] } : undefined} />
           <b className="w-12 shrink-0">{pl.wk}{w}</b>
           <span className="min-w-0 flex-1 text-muted-foreground">{date(weekStart(year, w))} – {date(weekEnd(year, w))}</span>
-          {cs.map((x) => <b key={x.id} className="grid size-6 place-items-center rounded-full bg-black text-xs text-white">{x.priority}</b>)}
+          {cs.map((x) => <b key={x.id} className="grid size-6 place-items-center rounded-full bg-foreground text-xs text-background">{x.priority}</b>)}
           {ramadan.includes(w) && <Icon name="moon" size={14} />}
           <span className="text-xs text-muted-foreground">{t ? fill(pl.flow.arrowsN, { n: t }) : ""}</span>
         </Button>
         {isOpen && <div className="mt-2 flex flex-col gap-3">
           <div className="grid grid-cols-7 gap-1">
             {weekDays(year, w).map((iso) => { const d = plan.days?.[iso]; return (
-              <Button key={iso} variant={dayFilled(d) ? "secondary" : "outline"} className={`h-auto min-h-12 flex-col gap-0 px-0 py-1 text-xs ${iso === today ? "border-2 !border-black" : ""}`} onPress={() => setDay(iso)}>
+              <Button key={iso} variant={dayFilled(d) ? "secondary" : "outline"} className={`h-auto min-h-12 flex-col gap-0 px-0 py-1 text-xs ${iso === today ? "border-2 !border-foreground" : ""}`} onPress={() => setDay(iso)}>
                 <small>{date(iso, { weekday: "short" })}</small><b className="text-base">{+iso.slice(8)}</b><em className="max-w-full truncate not-italic">{dayFilled(d) ? (d.focus || (d.arrows ? d.arrows : "•")) : ""}</em>
               </Button>); })}
           </div>
@@ -119,8 +119,8 @@ export function CycleCalendar({ plan, year, lang, pl, comps, exercises, shot, ra
         {paint ? <>
           <p>{anchor == null ? c.paintFirst : c.paintLast}</p>
           <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[paint]} onSelectionChange={(k) => { setPaint([...k][0]); setAnchor(null); }} aria-label={c.paint} variant="outline" className="flex-wrap">
-            {PHASES.map((k) => <ToggleGroupItem key={k} id={k} className="h-11 px-4 font-semibold data-selected:!ring-2 data-selected:!ring-black" style={{ background: COLORS[k] + "22", color: COLORS[k], borderColor: COLORS[k] }}>{pl.phases[k]}</ToggleGroupItem>)}
-            <ToggleGroupItem id="none" className="h-11 px-4 font-semibold data-selected:!ring-2 data-selected:!ring-black">{c.erase}</ToggleGroupItem>
+            {PHASES.map((k) => <ToggleGroupItem key={k} id={k} className="h-11 px-4 font-semibold data-selected:!ring-2 data-selected:!ring-foreground" style={{ background: COLORS[k] + "22", color: COLORS[k], borderColor: COLORS[k] }}>{pl.phases[k]}</ToggleGroupItem>)}
+            <ToggleGroupItem id="none" className="h-11 px-4 font-semibold data-selected:!ring-2 data-selected:!ring-foreground">{c.erase}</ToggleGroupItem>
           </ToggleGroup>
           <Button className="h-11 self-start px-6" onPress={() => { setPaint(null); setAnchor(null); }}>{c.done}</Button>
         </> : <Button variant="outline" className="h-11 self-start px-4" onPress={() => setPaint(PHASES[0])}>{c.paint}</Button>}
@@ -161,7 +161,7 @@ export function WeekDays({ w, plan, year, lang, pl, comps, exercises, shot, rama
           <Button variant="outline" className="size-11" onPress={() => onWeek(w + 1)} isDisabled={w >= 52} aria-label={f.nextWeek}><Icon name="next" size={18} /></Button>
         </div>
         {target > 0 && <Progress value={Math.min(100, (sum / target) * 100)} aria-label={fill(f.planned, { p: sum, t: target })} />}
-        {comps.filter((c) => c.week === w).map((c) => <p key={c.id}><b className="me-1 rounded-full bg-black px-2 text-white">{c.priority}</b>{c.name}</p>)}
+        {comps.filter((c) => c.week === w).map((c) => <p key={c.id}><b className="me-1 rounded-full bg-foreground px-2 text-background">{c.priority}</b>{c.name}</p>)}
         <div>
           {days.map((iso) => {
             const d = plan.days?.[iso];

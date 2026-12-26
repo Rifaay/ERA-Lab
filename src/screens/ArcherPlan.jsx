@@ -55,7 +55,7 @@ export default function ArcherPlan({ tr, lang, onStart }) {
         return <Box><p><b>{fill(p.weekDone, { done: shot, n: target })}</b></p><Progress aria-label={fill(p.weekDone, { done: shot, n: target })} value={Math.min(100, (shot / target) * 100)} /></Box>;
       })()}
       {comps.length > 0 && <Box title={p.comps}>
-        {comps.map((c, i) => <p key={i}><b className="me-2 rounded-full bg-black px-2 text-white">{c.priority}</b>{c.name} · {date(c.date, { day: "numeric", month: "long" })}</p>)}
+        {comps.map((c, i) => <p key={i}><b className="me-2 rounded-full bg-foreground px-2 text-background">{c.priority}</b>{c.name} · {date(c.date, { day: "numeric", month: "long" })}</p>)}
       </Box>}
       {ahead.length > 0 && <h3 className="mb-0 text-muted-foreground">{p.next}</h3>}
       {ahead.map((iso) => day(iso, false))}

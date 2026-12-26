@@ -15,6 +15,7 @@ import { useBackLayer, closeSheet } from "../Sheet";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Box, Badge, Field, Input, RowButton, Saved } from "../components/parts";
+import ThemePick from "../ThemePick";
 
 export default function Settings({ tr, onDataCleared, onGo }) {
   const s = tr.settings;
@@ -104,6 +105,7 @@ export default function Settings({ tr, onDataCleared, onGo }) {
         ))}
         </ul>
       </Box>
+      <ThemePick words={s.theme} />
       </>}
 
       {open === "profile" && <Box>

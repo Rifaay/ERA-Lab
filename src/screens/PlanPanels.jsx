@@ -19,7 +19,7 @@ export function WeekEditor({ w, plan, year, lang, pl, shot, comps, ramadan, goal
         <h3 className="mb-0 text-lg">{pl.wk}{w} · {new Date(y, mo - 1, d).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" })}</h3>
         <span className="flex items-center gap-1"><Help text={pl.help.week} /><Button variant="outline" className="size-11" onPress={onClose} aria-label={pl.close}><Icon name="x" size={16} /></Button></span>
       </div>
-      {comps.filter((x) => x.week === w).map((x) => <p key={x.id}><b className="me-1 rounded-full bg-black px-2 text-white">{x.priority}</b>{x.name}</p>)}
+      {comps.filter((x) => x.week === w).map((x) => <p key={x.id}><b className="me-1 rounded-full bg-foreground px-2 text-background">{x.priority}</b>{x.name}</p>)}
       <Field label={pl.phase}>
         <Select value={k} onChange={(e) => { const weeks = { ...plan.weeks }; if (e.target.value) weeks[w] = e.target.value; else delete weeks[w]; onChange({ weeks }); }}>
           <option value="">—</option>

@@ -37,7 +37,7 @@ function Dots({ m, arrows, at, onPick, band, when, fm }) {
             : <circle key={id} cx={x(k)} cy={y(p.v)} r={r} fill="var(--blue)" {...line} />;
         })}
       </svg>
-      <input type="range" dir="ltr" className="h-11 w-full accent-black" min="0" max={pts.length - 1} value={at} onChange={(e) => onPick(+e.target.value)}
+      <input type="range" dir="ltr" className="h-11 w-full accent-foreground" min="0" max={pts.length - 1} value={at} onChange={(e) => onPick(+e.target.value)}
         aria-label={fm.pickArrow} aria-valuetext={`${when(now.a.date)}: ${figure(m.key, now.v, fm)}`} />
     </div>
   );

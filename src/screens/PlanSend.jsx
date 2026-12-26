@@ -109,7 +109,7 @@ function Followers({ plan, pl, lang, exercises, onSent, onArchers }) {
       <div>
         {athletes.map((a) => (
           <label key={a.id} className="flex min-h-14 cursor-pointer flex-row items-center gap-3 border-b border-border py-1 last:border-b-0">
-            <input type="checkbox" className="size-5 accent-black" checked={on.has(a.id)} onChange={() => { const n = new Set(on); if (n.has(a.id)) n.delete(a.id); else n.add(a.id); setOn(n); setState(""); }} />
+            <input type="checkbox" className="size-5 accent-foreground" checked={on.has(a.id)} onChange={() => { const n = new Set(on); if (n.has(a.id)) n.delete(a.id); else n.add(a.id); setOn(n); setState(""); }} />
             <span className="grid size-9 place-items-center rounded-full bg-muted text-xs font-bold" aria-hidden="true">{initials(a.name)}</span>
             <span className="flex min-w-0 flex-1 flex-wrap items-center"><b>{a.name}</b>{tag(a)}</span>
           </label>

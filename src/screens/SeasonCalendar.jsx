@@ -20,14 +20,14 @@ export function DayEditor({ iso, plan, lang, pl, exercises, comps, onChange, onW
           <Button variant="ghost" className="size-11" isDisabled={!next} onPress={() => onDay(next)} aria-label={pl.flow.nextDay}><Icon name="next" size={18} /></Button>
           <Button variant="outline" className="size-11" onPress={onClose} aria-label={pl.close}><Icon name="x" size={16} /></Button>
         </span></span>}>
-        {comps.map((x) => <p key={x.id}><b className="me-1 rounded-full bg-black px-2 text-white">{x.priority}</b>{x.name}</p>)}
+        {comps.map((x) => <p key={x.id}><b className="me-1 rounded-full bg-foreground px-2 text-background">{x.priority}</b>{x.name}</p>)}
         <Button variant="ghost" className="h-11 self-start px-2 text-primary" onPress={() => onWeek(w)}>
           {c.openWeek.replace("{w}", w).replace("{phase}", k ? pl.phases[k] : pl.flow.notPlanned)}
         </Button>
         <div className="flex flex-col gap-1">
           <span className="text-sm font-semibold">{c.areasLabel}</span>
           <ToggleGroup selectionMode="multiple" selectedKeys={d.areas || []} onSelectionChange={(keys) => set({ areas: [...keys] })} aria-label={c.areasLabel} variant="outline" className="flex-wrap">
-            {AREAS.map((a) => <ToggleGroupItem key={a} id={a} className="h-11 rounded-full px-4 data-selected:!bg-black data-selected:!text-white">{c.areas[a]}</ToggleGroupItem>)}
+            {AREAS.map((a) => <ToggleGroupItem key={a} id={a} className="h-11 rounded-full px-4 data-selected:!bg-foreground data-selected:!text-background">{c.areas[a]}</ToggleGroupItem>)}
           </ToggleGroup>
         </div>
         <Field label={c.focus}><Input value={d.focus || ""} placeholder={c.focusHint} onChange={(e) => set({ focus: e.target.value })} /></Field>

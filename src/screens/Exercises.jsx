@@ -79,7 +79,7 @@ export default function Exercises({ tr }) {
       </div>
 
       <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[filterCat]} onSelectionChange={(k) => setFilterCat([...k][0])} aria-label={e.category} variant="outline" className="flex-wrap">
-        {cats.map((c) => <ToggleGroupItem key={c} id={c} className="h-11 rounded-full px-4 data-selected:!bg-black data-selected:!text-white">{c === "all" ? tr.common.all : e.categories[c]}</ToggleGroupItem>)}
+        {cats.map((c) => <ToggleGroupItem key={c} id={c} className="h-11 rounded-full px-4 data-selected:!bg-foreground data-selected:!text-background">{c === "all" ? tr.common.all : e.categories[c]}</ToggleGroupItem>)}
       </ToggleGroup>
 
       {editing && (

@@ -84,7 +84,7 @@ export default function Report({ tr, lang, selectedId }) {
         <>
           <Box>
             <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[kind]} onSelectionChange={(k) => setKind([...k][0])} aria-label={tr.stats.periodLabel} spacing={1} className="w-full flex-wrap rounded-xl bg-muted p-1.5">
-              {KINDS.map((k) => <ToggleGroupItem key={k} id={k} className="h-11 min-w-0 flex-1 px-2 font-semibold data-selected:!bg-black data-selected:!text-white">{rp.kinds[k]}</ToggleGroupItem>)}
+              {KINDS.map((k) => <ToggleGroupItem key={k} id={k} className="h-11 min-w-0 flex-1 px-2 font-semibold data-selected:!bg-foreground data-selected:!text-background">{rp.kinds[k]}</ToggleGroupItem>)}
             </ToggleGroup>
             {kind === "custom" ? (
               <div className="grid grid-cols-2 gap-3">

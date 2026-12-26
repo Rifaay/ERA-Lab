@@ -233,8 +233,8 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
         <RulesView {...{ rules, pl }} set={setRule} onReset={() => window.confirm(pl.confirmRules) && rebuildWith({ rules: {} })} />
         <Box title={pl.flow.paint}>
           <ToggleGroup selectionMode="single" selectedKeys={armed ? [armed] : []} onSelectionChange={(k) => setArmed([...k][0] ?? null)} aria-label={pl.legend} className="flex-wrap">
-            {PHASES.map((k) => <ToggleGroupItem key={k} id={k} variant="outline" className="h-11 px-4 font-semibold data-selected:!ring-2 data-selected:!ring-black" style={phaseStyle(k)}>{pl.phases[k]}</ToggleGroupItem>)}
-            <ToggleGroupItem id="none" variant="outline" className="h-11 px-4 font-semibold data-selected:!ring-2 data-selected:!ring-black">{pl.erase}</ToggleGroupItem>
+            {PHASES.map((k) => <ToggleGroupItem key={k} id={k} variant="outline" className="h-11 px-4 font-semibold data-selected:!ring-2 data-selected:!ring-foreground" style={phaseStyle(k)}>{pl.phases[k]}</ToggleGroupItem>)}
+            <ToggleGroupItem id="none" variant="outline" className="h-11 px-4 font-semibold data-selected:!ring-2 data-selected:!ring-foreground">{pl.erase}</ToggleGroupItem>
           </ToggleGroup>
           <div className="flex items-start justify-between gap-3"><p className="text-xs text-muted-foreground">{armed ? pl.paintHint : pl.tapHint}</p><Help text={pl.help.season} /></div>
 
@@ -242,11 +242,11 @@ export default function PeriodizationPlanner({ lang, tr, planId, onBack }) {
             {Array.from({ length: 52 }, (_, i) => i + 1).map((w) => {
               const k = plan.weeks?.[w], t = plan.targets?.[w], c = comps.find((x) => x.week === w);
               return (
-                <Button key={w} variant="outline" className={`relative h-auto min-h-11 flex-col gap-0 px-1 py-1 text-xs ${sel === w ? "!ring-2 !ring-black" : ""} ${w === nowWeek ? "border-2 !border-black" : ""}`} onPress={() => paint(w)}
+                <Button key={w} variant="outline" className={`relative h-auto min-h-11 flex-col gap-0 px-1 py-1 text-xs ${sel === w ? "!ring-2 !ring-foreground" : ""} ${w === nowWeek ? "border-2 !border-foreground" : ""}`} onPress={() => paint(w)}
                   style={k ? { background: COLORS[k] + "33", borderColor: COLORS[k] } : undefined} aria-label={`${pl.wk}${w} ${k ? pl.phases[k] : ""}`}>
                   <b style={{ color: k ? COLORS[k] : undefined }}>{pl.wk}{w}</b>
                   {(t?.arrows || shot[w]) ? <span>{t?.arrows || "–"}{shot[w] ? <em className="text-muted-foreground not-italic">/{shot[w]}</em> : null}</span> : null}
-                  {c && <span className="absolute -top-1.5 -end-1 grid size-4 place-items-center rounded-full bg-black text-[10px] font-bold text-white">{c.priority}</span>}
+                  {c && <span className="absolute -top-1.5 -end-1 grid size-4 place-items-center rounded-full bg-foreground text-[10px] font-bold text-background">{c.priority}</span>}
                   {ramadan.includes(w) && <span className="absolute start-0.5 top-0.5" title={pl.ramadan}><Icon name="moon" size={10} /></span>}
                   {edited.has(w) && <span className="absolute bottom-0 end-1" title={pl.editedWeek}>•</span>}
                 </Button>

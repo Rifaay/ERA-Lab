@@ -167,7 +167,7 @@ export default function Range({ tr, lang, selectedId }) {
     <>
       <h2 className="mb-0">{r.title}</h2>
       <ol className="grid list-none grid-cols-3 gap-2">
-        {r.steps.map((label, i) => <li key={label} className={`rounded-lg px-1 py-3 text-center text-sm font-semibold ${i === stepIndex ? "bg-black text-white" : i < stepIndex ? "bg-muted" : "border border-border text-muted-foreground"}`} aria-current={i === stepIndex ? "step" : undefined}>{i + 1} · {label}</li>)}
+        {r.steps.map((label, i) => <li key={label} className={`rounded-lg px-1 py-3 text-center text-sm font-semibold ${i === stepIndex ? "bg-foreground text-background" : i < stepIndex ? "bg-muted" : "border border-border text-muted-foreground"}`} aria-current={i === stepIndex ? "step" : undefined}>{i + 1} · {label}</li>)}
       </ol>
     </>
   );
@@ -183,7 +183,7 @@ export default function Range({ tr, lang, selectedId }) {
             {!archer && <Group label={r.who}><Who label={r.who} selectedId={selectedId} onPick={setSelectedId} /></Group>}
             {!setup.tuning && (
               <ToggleGroup selectionMode="single" disallowEmptySelection selectedKeys={[setup.match ? "match" : "session"]} onSelectionChange={(k) => set("match", [...k][0] === "match")} aria-label={tr.match.mode} spacing={1} className="w-full rounded-xl bg-muted p-1.5">
-                {[["session", tr.match.session], ["match", tr.match.match]].map(([k, label]) => <ToggleGroupItem key={k} id={k} className="h-11 flex-1 font-semibold data-selected:!bg-black data-selected:!text-white">{label}</ToggleGroupItem>)}
+                {[["session", tr.match.session], ["match", tr.match.match]].map(([k, label]) => <ToggleGroupItem key={k} id={k} className="h-11 flex-1 font-semibold data-selected:!bg-foreground data-selected:!text-background">{label}</ToggleGroupItem>)}
               </ToggleGroup>
             )}
             <Group label={r.distance}><Pick values={["18", "30", "50", "70", "90"]} value={setup.distance} onChange={(v) => set("distance", v)} max={150} other={r.other} /></Group>

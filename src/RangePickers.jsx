@@ -49,7 +49,7 @@ export function Who({ label, selectedId, onPick }) {
     <ToggleGroup selectionMode="single" selectedKeys={selectedId ? [selectedId] : []} onSelectionChange={(k) => { const id = [...k][0]; if (id) onPick(id); }} aria-label={label} spacing={2} className="max-w-full flex-wrap">
       {list.map((a) => (
         <ToggleGroupItem key={a.id} id={a.id} className="h-auto w-20 flex-col gap-1 bg-transparent py-2 text-xs font-semibold data-selected:bg-transparent">
-          <i aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-muted text-base font-bold not-italic group-data-selected/toggle:bg-black group-data-selected/toggle:text-white group-data-selected/toggle:ring-2 group-data-selected/toggle:ring-primary group-data-selected/toggle:ring-offset-2">{initials(a.name)}</i>
+          <i aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-muted text-base font-bold not-italic group-data-selected/toggle:bg-foreground group-data-selected/toggle:text-background group-data-selected/toggle:ring-2 group-data-selected/toggle:ring-primary group-data-selected/toggle:ring-offset-2">{initials(a.name)}</i>
           <span className="max-w-full truncate">{a.name.split(/\s+/)[0]}</span>
         </ToggleGroupItem>
       ))}

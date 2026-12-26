@@ -34,7 +34,7 @@ export default function EndVideo({ tr, athlete, sessionId, end }) {
 
   return (
     <div className="end-video">
-      <Button variant="outline" className={`h-11 px-3 [.live-end-card_&]:w-11 [.live-end-card_&]:gap-0 [.live-end-card_&]:border-0 [.live-end-card_&]:px-0 [.live-end-card_&]:text-[0px] ${linked.length ? "border-black font-semibold" : ""}`} aria-expanded={open} onPress={() => setOpen(!open)}>
+      <Button variant="outline" className={`h-11 px-3 [.live-end-card_&]:w-11 [.live-end-card_&]:gap-0 [.live-end-card_&]:border-0 [.live-end-card_&]:px-0 [.live-end-card_&]:text-[0px] ${linked.length ? "border-foreground font-semibold" : ""}`} aria-expanded={open} onPress={() => setOpen(!open)}>
         <Icon name="clip" size={16} />{linked.length ? fill(c.endVideoLinked, { end, n: linked.length }) : c.endVideo}
       </Button>
       {open && (

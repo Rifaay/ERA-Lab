@@ -18,12 +18,12 @@ function Chart({ data, describe, ...draw }) {
 
 // Arrows shot by the whole team, week by week.
 export function TeamChart({ title, data, describe }) {
-  return <Chart data={data} describe={describe} type="bar" dataKey="week" series={[{ name: "n", label: title, color: "var(--blue)" }]} />;
+  return <Chart data={data} describe={describe} type="bar" dataKey="week" series={[{ name: "n", label: title, color: "var(--blue-ink)" }]} />;
 }
 
 // One archer's average per arrow, session by session.
 export function TrendChart({ title, data, describe }) {
   const all = data.map((d) => d.avg);
   const domain = [Math.max(0, Math.floor((Math.min(...all) - 0.2) * 2) / 2), Math.min(10, Math.ceil((Math.max(...all) + 0.2) * 2) / 2)];
-  return <Chart data={data} describe={describe} type="line" dataKey="day" series={[{ name: "avg", label: title, color: "var(--blue)" }]} curveType="linear" yAxisProps={{ domain }} />;
+  return <Chart data={data} describe={describe} type="line" dataKey="day" series={[{ name: "avg", label: title, color: "var(--blue-ink)" }]} curveType="linear" yAxisProps={{ domain }} />;
 }

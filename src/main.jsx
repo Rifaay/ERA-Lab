@@ -7,6 +7,7 @@ import Root from './Root.jsx'
 import { exportBackup } from './storage'
 import { recordError } from './errors'
 import ProblemReport from './ProblemReport.jsx'
+import { applyTheme } from './ui'
 
 class ErrorBoundary extends Component {
   state = { failed: false }
@@ -29,6 +30,9 @@ class ErrorBoundary extends Component {
 
 window.addEventListener('error', (e) => recordError(e, 'page'))
 window.addEventListener('unhandledrejection', (e) => recordError(e, 'promise'))
+
+applyTheme()
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme)
 
 document.getElementById('fonts').media = 'all' // see index.html
 
