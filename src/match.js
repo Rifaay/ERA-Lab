@@ -37,9 +37,10 @@ const draw = ({ pool, k, preset, face, shaft, inner, rnd }) => {
 };
 
 // Everything the computer will shoot is drawn now, so nothing can be re-rolled by undoing or reloading.
-export function newMatch({ format, opponent, name = "", round = "", event = "", level = "even", preset = "national", pool = [], face, shaft = 0, discipline, rnd = Math.random }) {
+export function newMatch({ format, opponent, name = "", opponentId = "", round = "", event = "", level = "even", preset = "national", pool = [], face, shaft = 0, discipline, rnd = Math.random }) {
   const base = { format: format === "total" ? "total" : "set", opponent: opponent === "person" ? "person" : "cpu", name, round, event, done: 0, result: null, opp: [] };
-  if (base.opponent === "person") return base;
+  // Another of the coach's archers is kept by id only: a match is copied to the archer's app, their name must not be.
+  if (base.opponent === "person") return opponentId ? { ...base, name: "", opponent_id: opponentId } : base;
   const own = pool.length >= ENOUGH, band = own ? BAND[level] || BAND.even : [0.75, 1.25];
   const k = 0.8 + 0.2 * (band[0] + rnd() * (band[1] - band[0]));
   const inner = innerTenFor({ discipline }, face);
@@ -141,7 +142,7 @@ export const matchStats = (sessions) => {
         if (a > b) me += 2; else if (a < b) them += 2; else { me++; them++; }
       }
       all.push(...s.ends.filter((e) => !e.warmup).flatMap((e) => e.arrows));
-      matches.push({ id: entry.id, date: entry.date, result: m.result, me: p.me, them: p.them, name: m.name, level: m.level, preset: m.preset, round: m.round, event: m.event });
+      matches.push({ id: entry.id, date: entry.date, result: m.result, me: p.me, them: p.them, name: m.name, opponent_id: m.opponent_id, level: m.level, preset: m.preset, round: m.round, event: m.event });
     }
     const out = { won, lost, setShare: setsMe + setsThem ? setsMe / (setsMe + setsThem) : null, soWon, soShot, avg: avg(all), arrows: all.length, first: avg(first), later: avg(later), deciding: avg(deciding), matches };
     const findings = [];

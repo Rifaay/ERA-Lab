@@ -220,7 +220,7 @@ export const t = {
     },
     match: {
       matches: "Matches", real: "Real matches", practiceMany: "Practice", training: "Training", firstSet: "First set", deciding: "Deciding sets", wonLost: "won – lost", setShare: "of set points", soWon: "shoot-offs won", perArrow: "Per arrow", w: "W", l: "L", competition: "Competition", record: "{won} won, {lost} lost", result: "Result", fBelow: "You score {v} less per arrow in matches than in training.", fAbove: "You score {v} more per arrow in matches than in training.", fFirst: "Your first set averages {first}, against {later} in later sets.", fSo: "Shoot-offs: {won} of {n} won.",
-      mode: "Session or match", session: "Session", match: "Match", start: "Start match", scoring: "Scoring", sets: "Set system", totals: "Total score", opponent: "Opponent", cpu: "Computer", person: "A person", name: "Opponent's name",
+      mode: "Session or match", session: "Session", match: "Match", start: "Start match", scoring: "Scoring", sets: "Set system", totals: "Total score", opponent: "Opponent", cpu: "Computer", person: "A person", name: "Opponent's name", who: "Which archer", someone: "Someone else",
       setting: "Setting", level: "Level", levels: { warm: "Warm", mirror: "Mirror", even: "Even", tough: "Tough" }, presets: { club: "Club", national: "National", elite: "Elite" },
       fromYours: "The opponent is built from your last {n} arrows at this distance and face.", stepped: "Stepped up to {level}: you won at least 4 of your last 5.", fewArrows: "You have {n} arrows at this distance and face; {need} are needed to build an opponent from them. Pick a level.",
       round: "Round", rounds: { QF: "Quarter-final", SF: "Semi-final", bronze: "Bronze match", gold: "Gold match" }, event: "Event",
@@ -923,7 +923,7 @@ followers: {
     },
     match: {
       matches: "المباريات", real: "مباريات رسمية", practiceMany: "تدريبية", training: "التدريب", firstSet: "المجموعة الأولى", deciding: "المجموعات الحاسمة", wonLost: "فوز – خسارة", setShare: "من نقاط المجموعات", soWon: "سهام حسم فائزة", perArrow: "لكل سهم", w: "ف", l: "خ", competition: "المنافسة", record: "{won} فوز، {lost} خسارة", result: "النتيجة", fBelow: "تحرز أقل بمقدار {v} لكل سهم في المباريات مقارنة بالتدريب.", fAbove: "تحرز أكثر بمقدار {v} لكل سهم في المباريات مقارنة بالتدريب.", fFirst: "متوسط مجموعتك الأولى {first} مقابل {later} في المجموعات التالية.", fSo: "سهام الحسم: فزت في {won} من {n}.",
-      mode: "تدريب أو مباراة", session: "تدريب", match: "مباراة", start: "ابدأ المباراة", scoring: "طريقة الاحتساب", sets: "نظام المجموعات", totals: "المجموع الكلي", opponent: "المنافس", cpu: "الحاسوب", person: "شخص", name: "اسم المنافس",
+      mode: "تدريب أو مباراة", session: "تدريب", match: "مباراة", start: "ابدأ المباراة", scoring: "طريقة الاحتساب", sets: "نظام المجموعات", totals: "المجموع الكلي", opponent: "المنافس", cpu: "الحاسوب", person: "شخص", name: "اسم المنافس", who: "أي رامٍ", someone: "شخص آخر",
       setting: "الصعوبة", level: "المستوى", levels: { warm: "إحماء", mirror: "مثلك", even: "متكافئ", tough: "صعب" }, presets: { club: "نادٍ", national: "وطني", elite: "نخبة" },
       fromYours: "المنافس مبني على آخر {n} من أسهمك على هذه المسافة وهذا الهدف.", stepped: "ارتفع المستوى إلى {level}: فزت في ٤ على الأقل من آخر ٥.", fewArrows: "لديك {n} من الأسهم على هذه المسافة وهذا الهدف، ويلزم {need} لبناء منافس منها. اختر مستوى.",
       round: "الدور", rounds: { QF: "ربع النهائي", SF: "نصف النهائي", bronze: "مباراة البرونزية", gold: "مباراة الذهبية" }, event: "البطولة",
