@@ -199,12 +199,15 @@ export const calcAgeBand = (dob) => {
   return "master";
 };
 
-export const calcWACategory = (discipline, gender, ageBand) => {
-  if (!discipline || !gender || !ageBand) return null;
-  const disc = discipline === "barebow" ? "BB" : "RC";
-  const g = gender === "female" ? "W" : "M";
-  const band = { youth: "U18", junior: "U21", adult: "SR", master: "MS" }[ageBand] || "SR";
-  return `${g}${disc} ${band}`;
+// World Archery's own category for an archer, as division, class and code: "RU18M" (Book 2, 4.2 to 4.4). The class goes by
+// the birthday reached in the competition's year, not the age today: U15 to 14, U18 to 17, U21 to 20, 50+ from 50.
+// No connection with calcAgeBand, which is the coach's training model.
+export const calcWACategory = ({ discipline, gender, dob, gear } = {}, year = new Date().getFullYear()) => {
+  const age = year - parseInt(dob);
+  if (!(age >= 0)) return null;
+  const division = gear?.at(-1)?.bowType === "compound" ? "C" : discipline === "barebow" ? "B" : "R";
+  const sex = gender === "female" ? "W" : "M", cls = age <= 14 ? "U15" : age <= 17 ? "U18" : age <= 20 ? "U21" : age >= 50 ? "50" : "";
+  return { code: division + cls + sex, division, cls, sex };
 };
 
 export const storageUsageKB = () => {

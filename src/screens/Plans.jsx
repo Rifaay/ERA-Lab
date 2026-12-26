@@ -18,7 +18,7 @@ export default function Plans({ tr, onOpen }) {
   const p = tr.plans, pl = tr.planner;
   const today = isoDay(new Date()), year = +today.slice(0, 4), week = planWeek(today);
   const [making, setMaking] = useState(false);
-  const [form, setForm] = useState({ name: "", level: "performance", year });
+  const [form, setForm] = useState({ name: "", level: "performance", year: year + (today.slice(5, 7) === "12") }); // in December the plan is for next season
   const [, setTick] = useState(0);
   const athletes = getAthletes(), byId = Object.fromEntries(athletes.map((a) => [a.id, a]));
   const plans = getPlans().sort((a, b) => b.year - a.year || a.name.localeCompare(b.name));

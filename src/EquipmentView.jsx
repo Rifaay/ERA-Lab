@@ -1,10 +1,10 @@
 import { fill } from "./fill.js";
 import { useState } from "react";
-import { gearOf, saveGear, legacyGear, SHAFTS, gearLine } from "./gear";
+import { gearOf, saveGear, legacyGear, SHAFTS, gearLine, gearRows, changeLine } from "./gear";
 import { Button } from "@/components/ui/button";
 import { Chip, Field, Group, Input, Saved } from "./components/parts";
 
-const BLANK = { bowType: "", bow: "", drawWeight: "", drawLength: "", arrows: "", shaftMm: "", arrowCount: "", notes: "" };
+const BLANK = { bowType: "", bow: "", drawWeight: "", drawLength: "", arrows: "", shaftMm: "", arrowCount: "", braceHeight: "", tiller: "", nocking: "", button: "", notes: "" };
 
 // The equipment log of one archer: the current setup, a way to change it (new setup or fix a mistake) and the history.
 // Used on the archer's own page, in the archer's app and in the session setup, so it is changed where it is needed.
@@ -17,7 +17,7 @@ export default function EquipmentView({ tr, lang, athleteId, onSaved }) {
   const [other, setOther] = useState(false); // the shaft width is typed instead of picked
   const [msg, setMsg] = useState("");
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  const day = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" }); };
+  const day = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short", year: "numeric" }); };
   const open = (m) => {
     const start = cur ? { ...BLANK, ...cur } : legacy || BLANK; // a new setup starts from the current one: only what changed is retyped
     setForm(start); setOther(Boolean(start.shaftMm) && !SHAFTS.includes(String(start.shaftMm))); setMode(m); setMsg("");
@@ -26,10 +26,7 @@ export default function EquipmentView({ tr, lang, athleteId, onSaved }) {
     e.preventDefault();
     saveGear(athleteId, form, mode); setMode(null); setMsg(q.saved); setTick((n) => n + 1); onSaved?.();
   };
-  const rows = cur && [
-    [q.bowType, cur.bowType === "compound" ? q.compound : q.notCompound], [q.bow, cur.bow], [q.drawWeight, cur.drawWeight && `${cur.drawWeight} ${q.lb}`], [q.drawLength, cur.drawLength && `${cur.drawLength} ${q.in}`],
-    [q.arrows, cur.arrows], [q.shaft, cur.shaftMm ? `${cur.shaftMm} ${q.mm}` : q.shaftNone], [q.arrowCount, cur.arrowCount], [q.notes, cur.notes], [q.since, cur.from && day(cur.from)],
-  ].filter(([, v]) => v);
+  const rows = cur && [...gearRows(cur, q), ...(cur.shaftMm ? [] : [["shaftMm", q.shaft, q.shaftNone]]), ...(cur.from ? [["from", q.since, day(cur.from)]] : [])];
 
   const opt = "h-auto w-full flex-col items-start gap-1 whitespace-normal rounded-xl p-4 text-start";
   if (mode === "choose") return (
@@ -66,6 +63,14 @@ export default function EquipmentView({ tr, lang, athleteId, onSaved }) {
       </Group>
       <Field label={q.arrowCount}><Input type="number" inputMode="numeric" min="1" max="24" step="1" value={form.arrowCount} onChange={(e) => set("arrowCount", e.target.value)} /></Field>
       <p className="-mt-2 text-xs text-muted-foreground">{q.arrowCountHelp}</p>
+      <Group label={q.tuning}>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={q.braceHeight}><Input type="number" inputMode="decimal" min="0" max="40" step="any" value={form.braceHeight} onChange={(e) => set("braceHeight", e.target.value)} /></Field>
+          <Field label={q.tiller}><Input type="number" min="-50" max="50" step="any" value={form.tiller} onChange={(e) => set("tiller", e.target.value)} /></Field>
+          <Field label={q.nocking}><Input type="number" min="-50" max="50" step="any" value={form.nocking} onChange={(e) => set("nocking", e.target.value)} /></Field>
+          <Field label={q.button}><Input value={form.button} maxLength={40} onChange={(e) => set("button", e.target.value)} /></Field>
+        </div>
+      </Group>
       <Field label={q.notes}><Input value={form.notes} onChange={(e) => set("notes", e.target.value)} /></Field>
       <div className="flex flex-wrap gap-3">
         <Button type="submit" className="h-11 px-6">{q.save}</Button>
@@ -75,13 +80,13 @@ export default function EquipmentView({ tr, lang, athleteId, onSaved }) {
   );
   return (
     <div className="flex flex-col gap-4">
-      {cur ? <dl>{rows.map(([k, v]) => <div key={k} className="flex items-baseline justify-between gap-4 border-b border-border py-2 last:border-b-0"><dt className="text-muted-foreground">{k}</dt><dd className="text-end font-semibold">{v}</dd></div>)}</dl> : <p className="text-muted-foreground">{q.none}</p>}
+      {cur ? <dl>{rows.map(([k, label, v]) => <div key={k} className="flex items-baseline justify-between gap-4 border-b border-border py-2 last:border-b-0"><dt className="text-muted-foreground">{label}</dt><dd className="text-end font-semibold"><bdi>{v}</bdi></dd></div>)}</dl> : <p className="text-muted-foreground">{q.none}</p>}
       <Button className="h-11 self-start px-5" onPress={() => (cur ? setMode("choose") : open("new"))}>{cur ? q.change : q.add}</Button>
       {msg && <Saved>{msg}</Saved>}
       {list.length > 1 && (
         <details>
           <summary className="min-h-11 cursor-pointer py-3 font-semibold">{fill(q.historyN, { n: list.length })}</summary>
-          <ul className="list-none">{[...list].reverse().map((g, i) => <li key={g.id} className="flex flex-wrap gap-x-3 border-b border-border py-2 text-sm"><i className="w-16 not-italic text-muted-foreground">{g.from ? day(g.from) : ""}</i><span className="min-w-0 flex-1">{gearLine(g, units)}{i === 0 && <em className="ms-2 font-semibold not-italic text-primary">{q.current}</em>}</span></li>)}</ul>
+          <ul className="list-none">{list.map((g, i) => [g, list[i - 1]]).reverse().map(([g, before], i) => <li key={g.id} className="flex flex-wrap gap-x-3 border-b border-border py-2 text-sm"><i className="w-24 not-italic text-muted-foreground">{g.from ? day(g.from) : ""}</i><span className="min-w-0 flex-1">{(before && changeLine(before, g, q)) || gearLine(g, units)}{i === 0 && <em className="ms-2 font-semibold not-italic text-primary">{q.current}</em>}</span></li>)}</ul>
           <p className="mt-2 text-sm text-muted-foreground">{q.sessionUses}</p>
         </details>
       )}

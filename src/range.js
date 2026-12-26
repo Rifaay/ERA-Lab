@@ -100,7 +100,8 @@ export const newSession = ({ athlete, setup, now = Date.now() }) => {
       distance_m: Math.min(150, Math.max(1, Math.round(+setup.distance) || 70)), face: setup.face, arrows_per_end: Math.min(24, Math.max(setup.tuning ? 6 : 1, Math.round(+setup.perEnd) || 6)), // a test round needs three of each place: setup.place || "",
       wind: setup.wind || null, wind_from: setup.windFrom || null, temp_c: num(setup.temp), light: setup.light || "",
     },
-    equipment: { bow: setup.bow || "", draw_weight_lb: num(setup.drawWeight), arrows: setup.arrows || "", draw_length_in: num(setup.drawLength), shaft_mm: num(setup.shaftMm), arrow_count: Math.min(24, Math.max(0, Math.round(+setup.arrowCount) || 0)) || null, notes: setup.eqNotes || "" },
+    equipment: { bow: setup.bow || "", draw_weight_lb: num(setup.drawWeight), arrows: setup.arrows || "", draw_length_in: num(setup.drawLength), shaft_mm: num(setup.shaftMm), arrow_count: Math.min(24, Math.max(0, Math.round(+setup.arrowCount) || 0)) || null, notes: setup.eqNotes || "",
+      ...(setup.braceHeight && { brace_height_cm: num(setup.braceHeight) }), ...(setup.tiller && { tiller_mm: num(setup.tiller) }), ...(setup.nocking && { nocking_mm: num(setup.nocking) }), ...(setup.button && { button: setup.button }) },
     mental_pre: {
       readiness: setup.readiness ?? null, confidence: setup.confidence ?? null, focus: setup.focus ?? null, energy: setup.energy ?? null,
       sleep_h: num(setup.sleep), goal: setup.goal || "",

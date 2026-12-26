@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ROUNDS, LEVELS, PRESETS, ENOUGH, PER, poolOf, points, status, suggestLevel, matchStats } from "./match";
 import { arrowsOf } from "./stats";
 import { currentGear } from "./gear";
-import { getSessions } from "./storage";
+import { getAthletes, getSessions } from "./storage";
 import { scoreKeys, scoreValue, innerTenFor, faceOf } from "./range";
 import { Button } from "@/components/ui/button";
 import { Box, Chip, Field, Group, Input, Select } from "./components/parts";
@@ -21,6 +21,9 @@ function Chips({ label, options, value, onChange }) {
   );
 }
 
+const others = (athlete) => getAthletes().filter((a) => a.id !== athlete.id);
+const personName = (x) => x.name || (x.opponent_id && getAthletes().find((a) => a.id === x.opponent_id)?.name) || "";
+
 // What the setup chose, with the defaults filled in: the format from the archer's bow, the setting from past matches.
 // eslint-disable-next-line react-refresh/only-export-components
 export const matchChoice = (athlete, setup) => {
@@ -29,18 +32,21 @@ export const matchChoice = (athlete, setup) => {
   const next = suggestLevel(sessions, athlete.id);
   return {
     format: setup.mFormat || (currentGear(athlete.id)?.bowType === "compound" ? "total" : "set"), opponent: setup.mOpp || "cpu",
-    name: setup.mName || "", round: setup.mRound || "", event: setup.mEvent || "",
+    name: setup.mName || "", opponentId: others(athlete).some((a) => a.id === setup.mOppId) ? setup.mOppId : "", round: setup.mRound || "", event: setup.mEvent || "",
     level: setup.mLevel || next.level, stepped: !setup.mLevel && next.stepped, preset: setup.mPreset || "national", pool,
   };
 };
 
 export function MatchSetup({ tr, athlete, setup, set }) {
-  const m = tr.match, c = matchChoice(athlete, setup), own = c.pool.length >= ENOUGH;
+  const m = tr.match, c = matchChoice(athlete, setup), own = c.pool.length >= ENOUGH, mates = others(athlete);
   return (
     <Box>
         <Chips label={m.scoring} value={c.format} onChange={(v) => set("mFormat", v)} options={[["set", m.sets], ["total", m.totals]]} />
         <Chips label={m.opponent} value={c.opponent} onChange={(v) => set("mOpp", v)} options={[["cpu", m.cpu], ["person", m.person]]} />
-        {c.opponent === "person" ? <Field label={m.name}><Input value={c.name} maxLength={80} onChange={(e) => set("mName", e.target.value)} /></Field>
+        {c.opponent === "person" ? <>
+          {mates.length > 0 && <Field label={m.who}><Select value={c.opponentId} onChange={(e) => set("mOppId", e.target.value)}><option value="">{m.someone}</option>{mates.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select></Field>}
+          {!c.opponentId && <Field label={m.name}><Input value={c.name} maxLength={80} onChange={(e) => set("mName", e.target.value)} /></Field>}
+        </>
           : own ? (
             <div className="flex flex-col gap-2">
               <Chips label={m.setting} value={c.level} onChange={(v) => set("mLevel", v)} options={LEVELS.map((k) => [k, m.levels[k]])} />
@@ -67,7 +73,7 @@ export function MatchBar({ tr, s, onFinish, onShootOff, onSave }) {
   const [ask, setAsk] = useState(false); // a tie that only the distance to the centre can settle
   const ready = now === "play" && end.arrows.length >= PER, soReady = now === "so" && end.arrows.length > 0;
   const person = match.opponent === "person";
-  const them = person ? match.name || m.them : match.level ? m.levels[match.level] : m.presets[match.preset];
+  const them = person ? personName(match) || m.them : match.level ? m.levels[match.level] : m.presets[match.preset];
   const settle = (closer) => { const out = onShootOff({ theirs, closer }); setAsk(out === "ask"); if (out !== "ask") setTheirs(""); };
   return (
     <div className="mt-bar">
@@ -109,7 +115,7 @@ export function MatchBar({ tr, s, onFinish, onShootOff, onSave }) {
 // The match in the session overview and its PDF: who, what, the result and each set.
 export function MatchResult({ tr, s }) {
   const m = tr.match, match = s.match, p = points(s);
-  const them = match.opponent === "person" ? match.name || m.them : `${m.cpu} · ${match.level ? m.levels[match.level] : m.presets[match.preset]}`;
+  const them = match.opponent === "person" ? personName(match) || m.them : `${m.cpu} · ${match.level ? m.levels[match.level] : m.presets[match.preset]}`;
   return (
     <section className="so-block">
       <h3>{match.result === "won" ? m.won : match.result === "lost" ? m.lost : m.unfinished} <span>{p.me}–{p.them}</span></h3>
@@ -121,7 +127,7 @@ export function MatchResult({ tr, s }) {
 
 const f2 = (v) => (v == null ? "–" : v.toFixed(2));
 const shortDay = (iso, lang) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short" }); };
-const opponentName = (m, x) => x.name || (x.level ? `${m.cpu} · ${m.levels[x.level]}` : x.preset ? `${m.cpu} · ${m.presets[x.preset]}` : m.them);
+const opponentName = (m, x) => personName(x) || (x.level ? `${m.cpu} · ${m.levels[x.level]}` : x.preset ? `${m.cpu} · ${m.presets[x.preset]}` : m.them);
 const findingLine = (m, f) => f.kind === "so" ? fill(m.fSo, { won: f.won, n: f.n })
   : f.kind === "first" ? fill(m.fFirst, { first: f.first.toFixed(2), later: f.later.toFixed(2) })
     : fill(f.kind === "below" ? m.fBelow : m.fAbove, { v: f.v.toFixed(2) });

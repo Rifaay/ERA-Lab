@@ -14,6 +14,8 @@ import EquipmentView from "./EquipmentView";
 import { gearOf, gearLine } from "./gear";
 import Notifications from "./screens/Notifications";
 import Legal from "./screens/Legal";
+import Guide from "./screens/Guide";
+import { guide } from "./guide";
 import ThemePick from "./ThemePick";
 import { openReport } from "./reportEvent";
 import { configured } from "./sync";
@@ -126,7 +128,7 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
                 <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
                 <h2 className="mb-0">{link.name}</h2>
                 <Box><ul className="list-none">
-                  {[["coach", w.coachLink, left ? w.waiting.replace("{n}", left) : w.sentLong], ["notify", tr.push.title, m.notifySub],
+                  {[["help", guide[lang].title, guide[lang].sub], ["coach", w.coachLink, left ? w.waiting.replace("{n}", left) : w.sentLong], ["notify", tr.push.title, m.notifySub],
                     ["gear", tr.equip.title, gearLine(gearOf(link.athlete_id).at(-1), { lb: tr.equip.lb, in: tr.equip.in, mm: tr.equip.mm }) || tr.equip.none], ["lock", tr.lock.title, hasPin() ? m.lockOn : m.lockOff], ["account", w.account, account()], ["legal", tr.settings.legal, m.privacySub],
                     ...(configured ? [["report", tr.settings.reportBtn, tr.settings.reportHint]] : []),
                     ["delete", m.del, m.delSub]].map(([k, name, line]) => (
@@ -153,6 +155,7 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
                     <p className="text-sm text-muted-foreground">{left ? w.waitingLong.replace("{n}", left) : w.sentLong}</p>
                     <Button variant="destructive" className="h-11 self-start px-4" onPress={leave}>{w.leave}</Button>
                   </Box>}
+                  {me === "help" && <><h2 className="mb-0">{guide[lang].title}</h2><Guide lang={lang} who="archer" /></>}
                   {me === "gear" && <Box title={tr.equip.title}><EquipmentView tr={tr} lang={lang} athleteId={link.athlete_id} onSaved={() => setTick((n) => n + 1)} /></Box>}
                   {me === "notify" && <Box title={tr.push.title}><Notifications tr={tr} /></Box>}
                   {me === "lock" && <Box title={tr.lock.title}><LockSettings tr={tr} onChange={() => setTick((n) => n + 1)} /></Box>}

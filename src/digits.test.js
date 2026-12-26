@@ -20,6 +20,7 @@ test("Arabic digits for what is read; exact text for what is copied", () => {
   assert.equal(toArabic("129 / 180 · 7.17"), "١٢٩ / ١٨٠ · ٧.١٧");
   assert.equal(toArabic("coach1@club.example"), "coach1@club.example");
   assert.equal(toArabic("2026-11-15_101500_Sam_phone.mp4"), "2026-11-15_101500_Sam_phone.mp4");
+  assert.equal(toArabic("بيربو سيدات (B50W) 50"), "بيربو سيدات (B50W) ٥٠"); // a category code is copied exactly
   assert.equal(toLatin("١٢٩ / ١٨٠"), "129 / 180");
 });
 
@@ -29,5 +30,6 @@ test("a counted word agrees with its number", () => {
   const ar = (n) => fill("{n} سهماً", { n });
   assert.deepEqual([0, 1, 2, 3, 10, 11, 99, 100, 103].map(ar), ["0 سهماً", "سهم واحد", "سهمان", "3 أسهم", "10 أسهم", "11 سهماً", "99 سهماً", "100 سهم", "103 أسهم"]);
   assert.equal(fill("منذ {n} أيام", { n: 2 }), "منذ يومين");
+  assert.equal(fill("قبل {n} أيام", { n: 2 }), "قبل يومين");
   assert.equal(fill("منذ {n} أيام", { n: 1 }), "منذ يوم واحد");
 });

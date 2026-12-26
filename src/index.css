@@ -144,6 +144,16 @@ input::placeholder, textarea::placeholder { color: var(--g500); opacity: 1; }
 input:disabled { background: var(--g100); color: var(--g500); }
 input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--red-text); }
 input[aria-invalid="true"]:focus, select[aria-invalid="true"]:focus, textarea[aria-invalid="true"]:focus { outline-color: var(--red-text); }
+.date-box input { color: transparent !important; } /* the date is written over it in the app's language: DateInput in parts.jsx */
+@media (pointer: fine) {
+  .date-box input:focus { color: inherit !important; }
+  .date-box input:focus + span { visibility: hidden; }
+}
+@media (pointer: coarse) { .date-box input::-webkit-datetime-edit { opacity: 0; } } /* its highlight would show through */
+/* Chrome puts its calendar button by the browser's language, over an Arabic date: keep it at the end of the field */
+.date-box input::-webkit-calendar-picker-indicator { position: absolute; right: 12px; }
+[dir=rtl] .date-box input::-webkit-calendar-picker-indicator { right: auto; left: 12px; }
+@media (pointer: fine) { [dir=rtl] .date-box input:focus::-webkit-calendar-picker-indicator { right: 12px; left: auto; } }
 input[type=checkbox] { width: 22px; min-height: 22px; accent-color: var(--blue-ink); }
 textarea { resize: vertical; min-height: 88px; }
 

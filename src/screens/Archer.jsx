@@ -1,5 +1,6 @@
 import { fill } from "../fill.js";
 import { gearLine } from "../gear";
+import { waName } from "../ui";
 import { getAthletes, getSessions, getAssessments, getGoals, planFor, getReviews, calcWACategory } from "../storage";
 import { athleteFacts, arrowAvg, daysSince } from "../insights";
 import { readiness } from "../readiness";
@@ -58,9 +59,9 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
 
   const rd = readiness(athlete, { sessions: getSessions(), assessments: getAssessments(), plan }, todayIso), rt = readyText(rd, tr.readiness);
   const stageNum = Number(athlete.stage || 0);
-  const wa = calcWACategory(athlete.discipline, athlete.gender, athlete.ageBand);
+  const wa = waName(calcWACategory(athlete), tr.profile.wa);
   const meta = [`${fill(a.stage, { n: stageNum + 1 })} ${tr.profile.stages[stageNum]?.split("— ")[1] || ""}`.trim(),
-    athlete.discipline === "barebow" ? tr.profile.barebow : tr.profile.recurve, wa].filter(Boolean).join(" · ");
+    wa || (athlete.discipline === "barebow" ? tr.profile.barebow : tr.profile.recurve)].filter(Boolean).join(" · ");
 
   const lastRange = getSessions().filter((x) => x.athleteId === athlete.id && x.range).sort((x, y) => y.range.start_ms - x.range.start_ms)[0]?.range;
   if (viewing) return <OverviewScreen s={viewing} tr={tr} lang={lang} onClosed={() => setViewing(null)} />;

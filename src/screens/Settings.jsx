@@ -2,6 +2,8 @@ import { useState } from "react";
 import { fill } from "../fill.js";
 import Icon from "../icons";
 import Account from "./Account";
+import Guide from "./Guide";
+import { guide } from "../guide";
 import Notifications from "./Notifications";
 import { LockSettings } from "../DeviceLock";
 import { hasPin } from "../lock";
@@ -17,8 +19,8 @@ import { Progress } from "@/components/ui/progress";
 import { Box, Badge, Field, Input, RowButton, Saved } from "../components/parts";
 import ThemePick from "../ThemePick";
 
-export default function Settings({ tr, onDataCleared, onGo }) {
-  const s = tr.settings;
+export default function Settings({ tr, lang, onDataCleared, onGo }) {
+  const s = { ...tr.settings, help: guide[lang].title };
   const [settings, setSettings] = useState(getSettings);
   const [opened, setOpened] = useState(getSettings); // as read: only what is changed here is written over newer data
   const [saved, setSaved] = useState(false);
@@ -91,7 +93,7 @@ export default function Settings({ tr, onDataCleared, onGo }) {
       </Box>
       <Box>
         <ul className="list-none">
-        {[["profile", settings.coachName ? [settings.coachName, settings.club].filter(Boolean).join(" · ") : s.noName],
+        {[["help", guide[lang].sub], ["profile", settings.coachName ? [settings.coachName, settings.club].filter(Boolean).join(" · ") : s.noName],
           ["security", [hasPin() ? s.lockOn : s.lockOff, configured && (signedIn() ? s.cloudOn : s.cloudOff)].filter(Boolean).join(" · ")],
           ["backup", backupDays == null ? s.noBackupShort : fill(s.lastBackup, { days: backupDays })],
           ["errors", errorCount ? s.errorsSome.replace("{n}", errorCount) : s.errorsNone],
@@ -108,6 +110,7 @@ export default function Settings({ tr, onDataCleared, onGo }) {
       <ThemePick words={s.theme} />
       </>}
 
+      {open === "help" && <Guide lang={lang} who="coach" />}
       {open === "profile" && <Box>
         <Field label={s.coachName}><Input value={settings.coachName || ""} autoComplete="name" onChange={(e) => set("coachName", e.target.value)} /></Field>
         <Field label={s.club}><Input value={settings.club || ""} autoComplete="organization" onChange={(e) => set("club", e.target.value)} /></Field>

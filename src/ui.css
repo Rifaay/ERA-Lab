@@ -50,6 +50,7 @@
 @source "./screens/Settings.jsx";
 @source "./screens/Notifications.jsx";
 @source "./screens/Legal.jsx";
+@source "./screens/Guide.jsx";
 @source "./ThemePick.jsx";
 @source "./DeviceLock.jsx";
 @source "./screens/Account.jsx";
