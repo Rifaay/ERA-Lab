@@ -396,6 +396,16 @@ test("an explicit local logout takes precedence over saved account and device-on
   assert.equal(appRole(false), "coach");
 });
 
+test("a coach stays on the sign-in page until the authenticator code and any new password are done", async () => {
+  const { appRole } = await import("./ui.js");
+  mem = new Map([["racm_athletes", JSON.stringify([{ id: "a1" }])]]);
+  const is = (a) => { mem.set("racm_auth", JSON.stringify(a)); return appRole(); };
+  assert.equal(is({ role: "coach", aal: "aal1" }), "");
+  assert.equal(is({ role: "coach", aal: "aal2", recovery: true }), "");
+  assert.equal(is({ role: "coach", aal: "aal2" }), "coach");
+  assert.equal(is({ role: "archer", aal: "aal1" }), "archer");
+});
+
 test("logging out with an expired sign-in renews it just long enough to tell the server", async () => {
   const { signOut, account } = await import("./sync.js");
   const sent = [];
