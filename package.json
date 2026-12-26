@@ -6,6 +6,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predemo": "node scripts/copy-vendor.mjs",
+    "demo": "node scripts/demo.mjs",
     "predev": "node scripts/copy-vendor.mjs",
     "dev": "vite",
     "build": "vite build && node scripts/single-file.mjs",
