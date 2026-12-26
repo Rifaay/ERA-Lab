@@ -184,7 +184,8 @@ export const cleanSession = (d, athlete) => {
       arrows_per_end: num(c.arrows_per_end, 1, 24) ?? 6, place: text(c.place, 120), wind: text(c.wind, 20) || null, wind_from: text(c.wind_from, 20) || null,
       temp_c: num(c.temp_c, -40, 60), light: text(c.light, 20),
     },
-    equipment: { bow: text(eq.bow, 80), draw_weight_lb: num(eq.draw_weight_lb, 0, 100), arrows: text(eq.arrows, 80), draw_length_in: num(eq.draw_length_in, 0, 40), shaft_mm: num(eq.shaft_mm, 0, 15), arrow_count: num(eq.arrow_count, 1, 24), notes: text(eq.notes, 500) },
+    equipment: { bow: text(eq.bow, 80), draw_weight_lb: num(eq.draw_weight_lb, 0, 100), arrows: text(eq.arrows, 80), draw_length_in: num(eq.draw_length_in, 0, 40), shaft_mm: num(eq.shaft_mm, 0, 15), arrow_count: num(eq.arrow_count, 1, 24), notes: text(eq.notes, 500),
+      ...(num(eq.brace_height_cm, 0, 40) != null && { brace_height_cm: num(eq.brace_height_cm, 0, 40) }), ...(num(eq.tiller_mm, -50, 50) != null && { tiller_mm: num(eq.tiller_mm, -50, 50) }), ...(num(eq.nocking_mm, -50, 50) != null && { nocking_mm: num(eq.nocking_mm, -50, 50) }), ...(eq.button && { button: text(eq.button, 40) }) },
     mental_pre: { readiness: num(mp.readiness, 1, 10), confidence: num(mp.confidence, 1, 10), focus: num(mp.focus, 1, 10), energy: num(mp.energy, 1, 10), sleep_h: num(mp.sleep_h, 0, 24), goal: text(mp.goal, 300) },
     ends: d.ends.map((e, i) => ({
       end: i + 1, focus: num(e?.focus, 1, 5), routine: text(e?.routine, 20) || null, notes: text(e?.notes, 500),

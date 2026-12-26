@@ -2,6 +2,7 @@
 // a round, what was changed after it, and what earlier changes did.
 import { fill } from "./fill.js";
 import { useMemo, useState } from "react";
+import { currentGear } from "./gear";
 import { testsOf } from "./storage";
 import { bareShaft, latest, historyOf, responses, fixesFor, dirFor, CHANGES, MIN_EACH } from "./tuning";
 import { Button } from "@/components/ui/button";
@@ -113,6 +114,9 @@ export function TuningSetup({ tr, setup, set, athlete }) {
     if (+setup.distance > 30) { set("distance", "18"); set("face", "40"); }
     if (+setup.perEnd < 6) set("perEnd", "6");
     if (athlete.discipline) set("style", athlete.discipline === "barebow" ? "barebow" : "recurve"); // the archer's own app has no profile: asked below
+    const g = currentGear(athlete.id); // start from the equipment log; what was typed for an earlier test stays
+    if (!setup.plunger && g?.button) set("plunger", g.button);
+    if (!setup.nock && g?.nocking) set("nock", `${g.nocking} ${tr.equip.mm}`);
     set("tuning", true);
   };
   const choice = (key, values) => (
