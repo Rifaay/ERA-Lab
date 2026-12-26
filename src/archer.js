@@ -7,7 +7,7 @@ import { PULSE } from "./readiness.js";
 import { CHANGES } from "./tuning.js";
 import { getAthletes, getSessions, saveSession } from "./storage.js";
 
-const LINK = "racm_link", SENT = "racm_uploaded", INVITES = "racm_invites", PLANS = "racm_shared_plans";
+const LINK = "racm_link", SENT = "racm_uploaded", BACK = "racm_history_back", INVITES = "racm_invites", PLANS = "racm_shared_plans";
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const put = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 const rest = async (path, opt = {}) => api("/rest/v1/" + path, { ...opt, token: await token() });
@@ -54,6 +54,30 @@ export const loadSharedPlans = async () => {
   const rows = await rest(`shared_plans?select=year,data,updated_at&archer_id=eq.${userId()}&order=year.desc`);
   put(PLANS, rows);
   return rows;
+};
+
+// A new phone: the archer's own finished sessions come back from the server, once per phone and account, so one deleted
+// here later stays deleted. A phone that already holds sessions from before this existed is left as it is.
+export const restoreHistory = async () => {
+  const link = myLink(), uid = userId();
+  if (!link || get(BACK) === uid) return 0;
+  if (get(BACK) == null && getSessions().length) { put(BACK, uid); return 0; }
+  put(BACK, "started"); // a session shot before the first full read must not look like an old phone
+  const sent = get(SENT, {}), have = new Set(getSessions().map((x) => shotIn(x)?.session_id));
+  let n = 0;
+  for (let from = 0; ; from += 100) {
+    const rows = await rest(`archer_sessions?select=session_id,data&archer_id=eq.${uid}&ended_by_coach=is.null&data->>end_ms=not.is.null&order=session_id&limit=100&offset=${from}`) || [];
+    for (const r of rows) {
+      const s = cleanSession(r.data, { id: link.athlete_id, name: link.name });
+      if (!s || have.has(s.session_id) || !s.ends.some((e) => e.arrows.length || e.shot)) continue;
+      saveSession(finish(s, s.session_id));
+      have.add(s.session_id); sent[s.session_id] = hash(JSON.stringify(s)); n++;
+    }
+    if (rows.length < 100) break;
+  }
+  put(SENT, { ...get(SENT, {}), ...sent });
+  put(BACK, uid);
+  return n;
 };
 
 // Sends the session being shot and any finished one that changed since it was last sent. Returns how many went.

@@ -51,6 +51,22 @@ test("the archer's phone sends a session once, and again only after it changes",
   assert.equal(await A.uploadSessions(s, []), 0, "not linked: nothing leaves");
 });
 
+test("a new phone gets the archer's own sessions back once; a deleted one stays deleted", async () => {
+  mem = new Map(); signIn();
+  mem.set("racm_link", JSON.stringify({ coach_id: "c1", athlete_id: "a1", name: "Sam" }));
+  const s = shot(); s.end_ms = 5000;
+  const asked = [];
+  globalThis.fetch = async (url) => { asked.push(url); return { ok: true, status: 200, text: async () => JSON.stringify([{ session_id: s.session_id, data: s }]) }; };
+  assert.equal(await A.restoreHistory(), 1);
+  const kept = JSON.parse(mem.get("racm_sessions"));
+  assert.deepEqual([kept.length, kept[0].athleteId, kept[0].score], [1, "a1", "9"]);
+  assert.match(asked[0], /archer_id=eq\.u1/);
+  assert.equal(A.waiting(null, kept), 0, "nothing to send back");
+  mem.set("racm_sessions", "[]");
+  assert.equal(await A.restoreHistory(), 0);
+  assert.equal(asked.length, 1);
+});
+
 test("the coach's app shows unfinished sessions as live and copies each finished one once, for linked archers only", () => {
   mem = new Map();
   mem.set("racm_invites", JSON.stringify([{ code: "ABCDEFGH", athlete_id: "a1", claimed_by: "u9" }, { code: "ABCDEFGJ", athlete_id: "a2", claimed_by: null }]));
