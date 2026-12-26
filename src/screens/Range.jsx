@@ -3,8 +3,6 @@ import { PHONE } from "../ui.js";
 import { TYPES, WINDS } from "../range.js";
 import { fill } from "../fill.js";
 import { useState, useRef } from "react";
-import { createPortal } from "react-dom";
-import Grip from "../Grip";
 import EquipmentView from "../EquipmentView";
 import { MatchSetup, MatchBar, matchChoice } from "../MatchViews";
 import { newMatch, finishSet, shootOff, PER } from "../match";
@@ -30,6 +28,7 @@ import { PULSE } from "../readiness";
 import { TuningVerdict, TuningSetup, TuningRound, ShaftPicker } from "../TuningViews";
 import ChatSheet from "../ChatSheet";
 import useChat from "../useChat";
+import Sheet, { useBackLayer, closeSheet } from "../Sheet";
 import { userId } from "../sync";
 import { Scale, Choice, FaceMark, Who, Pick } from "../RangePickers";
 import { Target } from "../TargetInput";
@@ -57,7 +56,9 @@ export default function Range({ tr, lang, selectedId }) {
   const athlete = getAthletes().find((a) => a.id === selectedId) || null;
 
   const [live, setLive] = useState(() => getRange().live || null);
-  const [step, setStep] = useState(() => (getRange().live ? "range" : "setup"));
+  const [step, setStep] = useState(() => (!getRange().live ? "setup" : history.state?.layer === "review" ? "review" : "range"));
+  useBackLayer(step === "review" ? "review" : null, () => setStep((k) => (k === "review" ? "range" : k)));
+  const leaveReview = () => { if (history.state?.layer === "review") closeSheet(); }; // saved or discarded: its Back step is used up
   const [setup, setSetup] = useState(() => ({ ...BLANK, ...(getRange().setups?.[selectedId] || {}) }));
   const [view, setView] = useState(() => Math.max(0, (getRange().live?.ends.length || 1) - 1));
   const [pick, setPick] = useState(null);
@@ -132,12 +133,12 @@ export default function Range({ tr, lang, selectedId }) {
     fresh.forEach((x, i) => { if (x !== reviews[i]) saveReview(x); });
     setTagId(null);
     saveRange({ ...getRange(), live: null });
-    setLive(null); setSavedEntry(entry); setStep("done");
+    setLive(null); setSavedEntry(entry); setStep("done"); leaveReview();
   };
   const discard = () => {
     if (!window.confirm(r.confirmDiscard)) return;
     if (archer && live) dropUpload(live.session_id).catch(() => {}); // off the coach's board too; offline, it drops off in 30 minutes
-    saveRange({ ...getRange(), live: null }); setLive(null); setStep("setup");
+    saveRange({ ...getRange(), live: null }); setLive(null); setStep("setup"); leaveReview();
   };
 
   if (live && live.athlete_id !== selectedId) return (
@@ -290,7 +291,7 @@ export default function Range({ tr, lang, selectedId }) {
         </div>
         <div className="rg-session-actions grid-cols-1 gap-3 px-0 sm:grid-cols-3">
           <Button className="h-11" onPress={save} isDisabled={!sum.arrows && !sum.warm}>{r.save}</Button>
-          <Button variant="outline" className="h-11" onPress={() => setStep("range")}>{r.back}</Button>
+          <Button variant="outline" className="h-11" onPress={closeSheet}>{r.back}</Button>
           <Button variant="destructive" className="h-11" onPress={discard}>{r.discard}</Button>
         </div>
         </div>
@@ -374,18 +375,14 @@ export default function Range({ tr, lang, selectedId }) {
           ))}
         </div>
       )}
-      {askWarm && createPortal(
-        <div className="rg-sheet-wrap" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang} onClick={() => setAskWarm(false)}>
-          <div className="rg-sheet" role="dialog" aria-modal="true" aria-label={r.warmQ} onClick={(ev) => ev.stopPropagation()}>
-            <Grip onClose={() => setAskWarm(false)} />
-            <h3>{r.warmQ}</h3>
-            <div className="flex flex-col gap-3">
-              <Button autoFocus className="h-11" onPress={() => warm("face")}>{r.onFace}</Button>
-              <Button variant="outline" className="h-11" onPress={() => warm("bale")}>{r.onBale}</Button>
-              <Button variant="outline" className="h-11" onPress={() => setAskWarm(false)}>{r.cancel}</Button>
-            </div>
-          </div>
-        </div>, document.body)}
+      {askWarm && <Sheet label={r.warmQ} closeLabel={r.cancel} lang={lang} onClosed={() => setAskWarm(false)}>
+        <h3>{r.warmQ}</h3>
+        <div className="flex flex-col gap-3">
+          <Button autoFocus className="h-11" onPress={() => { closeSheet(); warm("face"); }}>{r.onFace}</Button>
+          <Button variant="outline" className="h-11" onPress={() => { closeSheet(); warm("bale"); }}>{r.onBale}</Button>
+          <Button variant="outline" className="h-11" onPress={closeSheet}>{r.cancel}</Button>
+        </div>
+      </Sheet>}
       <div className="rg-folds">
         {["pattern", "details", ...(archer || chat.on ? ["chat"] : []), "more"].map((k) => (
           <section key={k} className={`rg-fold ${folds[k] ? "on" : ""}`}>

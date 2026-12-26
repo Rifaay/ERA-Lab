@@ -9,6 +9,7 @@ import { getErrors, clearErrors, downloadErrors } from "../errors";
 import { openReport } from "../reportEvent";
 import { getSettings, saveSettings, exportBackup, importBackup, storageUsageKB, clearAllData, mergeEdit } from "../storage";
 import { leaveDevice, logOut } from "../push";
+import { useBackLayer, closeSheet } from "../Sheet";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Box, Badge, Field, Input, RowButton } from "../components/parts";
@@ -24,7 +25,8 @@ export default function Settings({ tr, onDataCleared, onGo }) {
   const [errorCount, setErrorCount] = useState(() => getErrors().length);
   const daysSinceBackup = () => { const t = localStorage.getItem("racm_last_backup"); return t ? Math.floor((Date.now() - new Date(t)) / 864e5) : null; };
   const [backupDays, setBackupDays] = useState(daysSinceBackup);
-  const [open, setOpen] = useState(null); // null: the list of settings; otherwise the one screen open
+  const [open, setOpen] = useState(() => (Object.hasOwn(s, history.state?.layer) ? history.state.layer : null)); // null: the list of settings; otherwise the one screen open (the same one after Back from another tab)
+  useBackLayer(open, () => setOpen(null));
 
   const [, setTick] = useState(0); // the status chips re-read the lock and sign-in after a change below
   const changed = () => setTick((n) => n + 1);
@@ -67,7 +69,7 @@ export default function Settings({ tr, onDataCleared, onGo }) {
   return (
     <div className="screen">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      {open && <Button variant="ghost" className="h-11 self-start px-2" onPress={() => setOpen(null)}><Icon name="prev" size={16} />{s.title}</Button>}
+      {open && <Button variant="ghost" className="h-11 self-start px-2" onPress={closeSheet}><Icon name="prev" size={16} />{s.title}</Button>}
       <h2 className="mb-0">{open ? s[open] : s.title}</h2>
 
       {!open && <>
