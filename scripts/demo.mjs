@@ -1,7 +1,8 @@
 // A practice copy of ERA Lab: the real app and the real database rules (supabase/migrations) on an in-memory Postgres,
 // filled with made-up archers. Nothing leaves this computer, and closing it throws everything away.
 // Run: npm run demo          (this computer only)
-//      npm run demo -- --lan (also phones on the same Wi-Fi; there is no HTTPS there, so no camera, app lock or offline use)
+//      npm run demo -- --lan (also phones on the same Wi-Fi; there is no HTTPS there, so no camera, app lock or offline use;
+//      an https tunnel to this port has all three)
 import http from "node:http";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -142,9 +143,9 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 const sendFile = (req, res, path) => {
   const file = normalize(join(dist, path === "/" ? "index.html" : decodeURIComponent(path)));
   if (!file.startsWith(dist + sep) || !existsSync(file) || !extname(file)) { res.writeHead(404).end(); return; }
-  const type = TYPES[extname(file)] || "application/octet-stream", raw = readFileSync(file);
+  const type = TYPES[extname(file)] || "application/octet-stream", raw = readFileSync(file), s = req.headers["x-forwarded-proto"] === "https" ? "s" : "";
   res.writeHead(200, { "Content-Type": type, "Cache-Control": "no-store" });
-  res.end(/html|javascript/.test(type) ? raw.toString().replaceAll(PLACE, `http://${req.headers.host}`).replaceAll(PLACE.replace("http", "ws"), `ws://${req.headers.host}`) : raw);
+  res.end(/html|javascript/.test(type) ? raw.toString().replaceAll(PLACE, `http${s}://${req.headers.host}`).replaceAll(PLACE.replace("http", "ws"), `ws${s}://${req.headers.host}`) : raw);
 };
 const server = http.createServer(async (req, res) => {
   let url;

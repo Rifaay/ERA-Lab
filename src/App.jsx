@@ -1,7 +1,8 @@
 import { I18nProvider } from "react-aria-components";
 import { useState, useMemo, useRef, useEffect, Fragment } from "react";
 import { configured, signedIn, syncNow } from "./sync";
-import { pullArchers, isLinked, liveOf } from "./archer";
+import { pullArchers, isLinked, linkOf, liveOf } from "./archer";
+import OnlineSession from "./OnlineSession";
 import { getUi, setUi, openOn } from "./ui";
 import useNewDay from "./useNewDay";
 import ArcherSelect from "./ArcherSelect";
@@ -152,6 +153,12 @@ export default function App({ tr, lang, setLang, open }) {
     };
   }, []);
 
+  // An online session stays open over every screen, so a clip can be analysed while the archer is still on the line.
+  const [call, setCall] = useState(null); // { archerId, athlete }
+  const [clipTick, setClipTick] = useState(0); // a clip opened from the call replaces the one being analysed
+  const openClip = (id) => { setUi({ labClip: id }); setSelectedId(call.athlete.id); setClipTick((n) => n + 1); go("review"); };
+  const startCall = () => setCall({ archerId: linkOf(selectedId).claimed_by, athlete: selected });
+
   const ctx = { selectedId, setSelectedId, lang, setLang };
   const subs = ["today", "archers", "range", "review"].includes(stage.key) || screen === "planner" ? [] : stage.screens.filter((s) => s !== "planner"); // Range, Video and an open plan lead to their own next step, no tabs
   const hub = HUB.includes(screen) && selected;
@@ -226,17 +233,17 @@ export default function App({ tr, lang, setLang, open }) {
                         ? <RubricAssessment key={selectedId} tr={tr} selectedId={selectedId} />
                         : screen === "goals"
                           ? <GoalsTracker lang={lang} tr={tr} selectedId={selectedId} />
-                          : <Archer key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={(to) => (to === "planner" ? openPlan(planFor(selectedId, new Date().getFullYear())?.id) : go(to))} onLink={() => setLinkTick((n) => n + 1)} />
+                          : <Archer key={selectedId} onCall={linked && !call && signedIn() ? startCall : null} tr={tr} lang={lang} selectedId={selectedId} onGo={(to) => (to === "planner" ? openPlan(planFor(selectedId, new Date().getFullYear())?.id) : go(to))} onLink={() => setLinkTick((n) => n + 1)} />
                     : <div className="screen"><div className="no-athlete"><div className="no-athlete-icon"><Icon name="archer" size={56} /></div><div className="no-athlete-text">{tr.shell.pickFirst}</div></div></div>}
                 </div>
               </div>
             )}
             {!split && screen === "roster"    && <Roster tr={tr} lang={lang} tick={athletesTick} live={live} onOpen={openArcher} onNew={newArcher} />}
-            {!split && screen === "archer"    && selected && <Archer tr={tr} lang={lang} selectedId={selectedId} onGo={(to) => (to === "planner" ? openPlan(planFor(selectedId, new Date().getFullYear())?.id) : go(to))} onLink={() => setLinkTick((n) => n + 1)} />}
+            {!split && screen === "archer"    && selected && <Archer onCall={linked && !call && signedIn() ? startCall : null} tr={tr} lang={lang} selectedId={selectedId} onGo={(to) => (to === "planner" ? openPlan(planFor(selectedId, new Date().getFullYear())?.id) : go(to))} onLink={() => setLinkTick((n) => n + 1)} />}
             {screen === "profile"   && <AthleteProfile    lang={lang} tr={tr} selectedId={selectedId} onSelect={setSelectedId} onSaved={handleAthleteSaved} draft={draft} onDraft={setDraft} />}
             {screen === "range"     && (!selected || !linked) && <Range key={selectedId} tr={tr} lang={lang} selectedId={selectedId} />}
             {screen === "clips"     && <Clips key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={go} />}
-            {screen === "review"    && <Review selectedId={selectedId} tr={tr} lang={lang} onBack={() => go("clips")} onGo={go} />}
+            {screen === "review"    && <Review key={clipTick} selectedId={selectedId} tr={tr} lang={lang} onBack={() => go("clips")} onGo={go} />}
             {screen === "form"      && <Form key={selectedId} tr={tr} lang={lang} selectedId={selectedId} onGo={go} />}
             {screen === "compare"   && <Compare tr={tr} lang={lang} onBack={() => go("review")} />}
             {!split && screen === "session" && selected && <SessionLogger key={selectedId} lang={lang} tr={tr} selectedId={selectedId} />}
@@ -253,6 +260,7 @@ export default function App({ tr, lang, setLang, open }) {
             </Fragment>
           </main>
 
+          {call && <OnlineSession role="coach" archerId={call.archerId} athlete={call.athlete} name={call.athlete.name} tr={tr} onOpenClip={openClip} onClose={() => setCall(null)} />}
           <nav className="stage-nav" aria-label="ERA Lab">
             {STAGES.map((s) => (
               <button key={s.key} className={`stage-btn ${s.key === CENTER ? "go" : ""} ${stage.key === s.key ? "active" : ""}`}

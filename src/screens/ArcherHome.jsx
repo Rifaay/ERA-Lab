@@ -7,6 +7,7 @@ import { dayFilled } from "../plan";
 import useSharedPlans from "../useSharedPlans";
 import CheckInButton from "../CheckInButton";
 import { myLink } from "../archer";
+import { configured } from "../sync";
 import TargetFace from "../TargetFace";
 import FaceRings from "../FaceRings";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { Figure, Tile, MiniColumns } from "../components/parts";
 
 // The archer's app → Today: the last session's arrows on the face, today's plan, this week's arrows and the next
 // competition. Each tile opens the screen it comes from.
-export default function ArcherHome({ tr, lang, selectedId, onGo }) {
+export default function ArcherHome({ tr, lang, selectedId, onGo, onCall }) {
   const d = tr.dash, p = tr.archerPlan, loc = lang === "ar" ? "ar-EG" : "en-GB";
   const { rows } = useSharedPlans();
   const today = isoDay(new Date()), year = +today.slice(0, 4);
@@ -70,6 +71,7 @@ export default function ArcherHome({ tr, lang, selectedId, onGo }) {
           </Tile>
         </div>
         <Button className="h-12 w-full text-base font-bold" onPress={() => onGo("range")}>{getRange().live ? d.cont : d.start}</Button>
+        {configured && <Button variant="outline" className="h-12 w-full text-base font-bold" onPress={onCall}>{tr.call.join}</Button>}
       </div>
     </div>
   );

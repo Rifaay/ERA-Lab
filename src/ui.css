@@ -55,6 +55,7 @@
 @source "./DeviceLock.jsx";
 @source "./screens/Account.jsx";
 @source "./Welcome.jsx";
+@source "./OnlineSession.jsx";
 @source "./PeopleViews.jsx";
 @source "./OtherAccount.jsx";
 @source "./ChatSheet.jsx";
