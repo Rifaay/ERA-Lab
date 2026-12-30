@@ -1,7 +1,7 @@
 // Compare shots: the logic behind lining two clips up at their release. No screen in it, so it can be tested.
 // A "side" is { rel, dur }: the release time and the length of one clip, in seconds.
 import { shape } from "./review/learn.js";
-import { measured, slowOf, ptAt } from "./review/labels.js";
+import { measured, fromTracked, slowOf, ptAt } from "./review/labels.js";
 import { MEASURES } from "./review/form.js";
 
 const REACH_BEFORE = 2, REACH_AFTER = 1; // how far the scrubber reaches either side of the release, in seconds
@@ -86,5 +86,5 @@ export function formRows(a, b, reviews) {
     .map((m) => { const diff = +(y[m.key] - x[m.key]).toFixed(1); return { key: m.key, a: x[m.key], b: y[m.key], diff, clear: Math.abs(diff) > m.noise }; }) : [];
 }
 
-// Whether a time rests on a mark nobody has confirmed.
-export const isGuess = (clip, keys) => !!clip.labels?.phases?.some((p) => keys.includes(p.key) && p.source === "auto");
+// Whether a time rests on a mark neither the coach placed nor the body showed.
+export const isGuess = (clip, keys) => !!clip.labels?.phases?.some((p) => keys.includes(p.key) && p.source === "auto" && !fromTracked(p));

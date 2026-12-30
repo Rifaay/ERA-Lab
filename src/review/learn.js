@@ -1,8 +1,7 @@
-// What ERA Lab learns from the coach's own saved reviews, on this device: each archer's shot timing (when the anchor,
-// hold and follow-through come, measured from the release), and which faults and notes go with which kind of shot.
+// What ERA Lab learns from the coach's own saved reviews, on this device: each archer's usual hold and draw, and
+// which faults and notes go with which kind of shot. It compares; it never places a mark.
 // No outside AI service: the coach's corrections are the training data, and the model is a handful of medians.
 
-export const PHASE_KEYS = ["stance", "hook", "raise", "draw", "anchor", "hold", "release", "follow"];
 // Where a clip can start. A clip filmed from the anchor has no stance, hook, raise or draw to find.
 export const STARTS = ["stance", "draw", "anchor", "hold"];
 
@@ -11,53 +10,6 @@ const MIN = 3; // reviews needed before a learned value is used
 
 // A review's phases without the app's own unconfirmed guesses, so it never learns from itself.
 const known = (r) => Object.fromEntries(Object.entries(r.phases || {}).filter(([k]) => !r.guessed?.includes(k)));
-
-// Seconds from each phase's start to the release, per phase, from reviews that marked the release.
-const offsets = (reviews) => {
-  const out = {};
-  for (const r of reviews) {
-    const p = known(r), rel = p.release;
-    if (rel == null) continue;
-    for (const k of PHASE_KEYS) if (k !== "release" && p[k] != null) (out[k] ||= []).push((p[k] - rel) / (r.slow || 1)); // real seconds
-  }
-  return out;
-};
-
-// The archer's timing if they have enough reviews, else every archer's, else nothing. `n` is how many reviews it rests on.
-export const timing = (reviews, athleteId) => {
-  const own = reviews.filter((r) => r.athleteId === athleteId && known(r).release != null);
-  const pool = own.length >= MIN ? own : reviews.filter((r) => known(r).release != null);
-  if (pool.length < MIN) return null;
-  const o = offsets(pool), at = {};
-  for (const k in o) if (o[k].length >= MIN) at[k] = median(o[k]);
-  return { at, n: pool.length, own: own.length >= MIN };
-};
-
-// Changes the Labeller's motion-based suggestion in place. sugg/conf: frame and confidence per phase; f: frames per
-// second; n: frames in the clip; start: the first phase the clip shows; model: timing() or null.
-// The release stays as the motion found it (the clearest signal in the clip); the others move toward the coach's
-// usual timing as the coach's reviews pile up, and phases before the clip's start are left out.
-export const adjust = (sugg, conf, f, n, start = "stance", model = null) => {
-  const first = PHASE_KEYS.indexOf(STARTS.includes(start) ? start : "stance");
-  for (const k of PHASE_KEYS.slice(0, first)) { delete sugg[k]; delete conf[k]; }
-  if (first > 0 && sugg[PHASE_KEYS[first]] == null && first < PHASE_KEYS.indexOf("release")) { sugg[PHASE_KEYS[first]] = 0; conf[PHASE_KEYS[first]] = 0.3; }
-  if (!model || sugg.release == null) return sugg;
-  const w = Math.min(0.7, model.n / (model.n + 6)); // how far to trust what was learned
-  for (const k of PHASE_KEYS.slice(first)) {
-    const off = model.at[k];
-    if (k === "release" || off == null) continue;
-    const learned = Math.round(sugg.release + off * f);
-    if (learned < 0 || learned > n - 1) continue;
-    if (sugg[k] == null) { sugg[k] = learned; conf[k] = +(0.25 + 0.3 * w).toFixed(2); continue; }
-    const agree = Math.abs(sugg[k] - learned) <= 0.15 * f;
-    sugg[k] = Math.round(sugg[k] * (1 - w) + learned * w);
-    conf[k] = +Math.min(0.9, (conf[k] || 0.3) + (agree ? 0.2 : -0.05) * (w / 0.7)).toFixed(2);
-  }
-  // keep the order: each phase at or after the one before it
-  let last = -1;
-  for (const k of PHASE_KEYS) if (sugg[k] != null) { sugg[k] = Math.max(sugg[k], last); last = sugg[k]; }
-  return sugg;
-};
 
 // The shot's measurable shape: hold and draw length in seconds (null when not marked).
 // slow: how many times slower than life the clip plays; the times given are real ones.

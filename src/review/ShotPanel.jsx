@@ -104,7 +104,7 @@ export default function ShotPanel({ phases, points, fps, slow, ar, view, src, vi
   }, []);
   const at = Object.fromEntries(phases.map((p) => [p.key, p]));
   const release = at.release?.start_s ?? null, t = timings(phases, slow);
-  const guessed = (a, b) => [a, b].some((k) => at[k]?.source === "auto");
+  const guessed = (a, b) => [a, b].some((k) => at[k]?.source === "auto" && !fromTracked(at[k]));
   const tiles = [["draw", t.draw, guessed("draw", "anchor")], ["hold", t.hold, guessed("anchor", "release")], ["total", t.total, guessed("draw", "release")]];
   // a time held back because only motion placed its marks: say what would earn it
   const held = release != null && (t.draw == null || t.hold == null) && ["draw", "anchor"].some((k) => at[k]?.source === "auto" && !fromTracked(at[k]));
