@@ -42,6 +42,10 @@ const PATHS = {
   list: "<path d=\"M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01\"/>", // lucide:list
   link: "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\"/><path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\"/>", // lucide:link
   file: "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z\"/><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"/>", // lucide:file
+  mic: "<path d=\"M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2M12 19v3\"/>", // lucide:mic
+  micOff: "<path d=\"M2 2l20 20M18.89 13.23A7.12 7.12 0 0 0 19 12v-2M5 10v2a7 7 0 0 0 12 5M15 9.34V5a3 3 0 0 0-5.68-1.33M9 9v3a3 3 0 0 0 5.12 2.12M12 19v3\"/>", // lucide:mic-off
+  grow: "<path d=\"M15 3h6v6M21 3l-7 7M9 21H3v-6M3 21l7-7\"/>", // lucide:maximize-2
+  shrink: "<path d=\"M14 10h6M14 10V4M14 10l7-7M10 14H4M10 14v6M10 14l-7 7\"/>", // lucide:minimize-2
   moon: "<path d=\"M12 3h.393a7.5 7.5 0 0 0 7.92 12.446A9 9 0 1 1 12 2.992z\"/>", // tabler:moon
 };
 

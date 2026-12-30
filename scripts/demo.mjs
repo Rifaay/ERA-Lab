@@ -1,7 +1,9 @@
 // A practice copy of ERA Lab: the real app and the real database rules (supabase/migrations) on an in-memory Postgres,
 // filled with made-up archers. Nothing leaves this computer, and closing it throws everything away.
 // Run: npm run demo          (this computer only)
-//      npm run demo -- --lan (also phones on the same Wi-Fi; there is no HTTPS there, so no camera, app lock or offline use)
+//      npm run demo -- --lan (also phones on the same Wi-Fi; there is no HTTPS there, so no camera, app lock or offline use;
+//      an https tunnel to this port has all three)
+// Online sessions use the real relay if .env.relay.local (not in git) holds TURN_KEY_ID and TURN_KEY_API_TOKEN.
 import http from "node:http";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -10,12 +12,14 @@ import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { build } from "vite";
+import { relay } from "../supabase/functions/relay/relay.js";
 import { seed, COACH, ARCHER, NEW_ARCHER, PASSWORD, CODE } from "./demo-data.mjs";
 
 const PORT = Number(process.env.PORT) || 5190, LAN = process.argv.includes("--lan");
 const PLACE = "http://era-demo.invalid"; // written into the build, swapped for the address in use when a file is served
 const root = fileURLToPath(new URL("..", import.meta.url)), dist = join(root, "node_modules", ".demo");
 
+if (existsSync(join(root, ".env.relay.local"))) process.loadEnvFile(join(root, ".env.relay.local"));
 if (!process.argv.includes("--no-build")) {
   process.env.VITE_SUPABASE_URL = PLACE; process.env.VITE_SUPABASE_PUBLISHABLE_KEY = "demo"; // both win over any .env file
   await build({ root, logLevel: "warn", build: { outDir: dist, emptyOutDir: true } });
@@ -142,9 +146,9 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 const sendFile = (req, res, path) => {
   const file = normalize(join(dist, path === "/" ? "index.html" : decodeURIComponent(path)));
   if (!file.startsWith(dist + sep) || !existsSync(file) || !extname(file)) { res.writeHead(404).end(); return; }
-  const type = TYPES[extname(file)] || "application/octet-stream", raw = readFileSync(file);
+  const type = TYPES[extname(file)] || "application/octet-stream", raw = readFileSync(file), s = req.headers["x-forwarded-proto"] === "https" ? "s" : "";
   res.writeHead(200, { "Content-Type": type, "Cache-Control": "no-store" });
-  res.end(/html|javascript/.test(type) ? raw.toString().replaceAll(PLACE, `http://${req.headers.host}`).replaceAll(PLACE.replace("http", "ws"), `ws://${req.headers.host}`) : raw);
+  res.end(/html|javascript/.test(type) ? raw.toString().replaceAll(PLACE, `http${s}://${req.headers.host}`).replaceAll(PLACE.replace("http", "ws"), `ws${s}://${req.headers.host}`) : raw);
 };
 const server = http.createServer(async (req, res) => {
   let url;
@@ -155,7 +159,12 @@ const server = http.createServer(async (req, res) => {
     let text = ""; for await (const c of req) text += c;
     const me = claimsOf(req.headers.authorization?.replace("Bearer ", "")), args = [more.join("/"), url.searchParams, req.method, text ? JSON.parse(text) : undefined, me];
     if (req.headers.authorization && !me) throw fail(401, "PGRST301", "JWT expired");
-    if (area === "functions") throw fail(404, "not_found", "Phone notifications are not part of the demo");
+    if (url.pathname === "/functions/v1/relay" && process.env.TURN_KEY_ID) {
+      const { status, body } = await relay({ archer: args[3]?.archer, authorization: req.headers.authorization, apikey: req.headers.apikey },
+        { url: `http://localhost:${PORT}`, keyId: process.env.TURN_KEY_ID, keySecret: process.env.TURN_KEY_API_TOKEN });
+      return res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(body));
+    }
+    if (area === "functions") throw fail(404, "not_found", "Phone notifications are not part of the demo, and the relay needs its key");
     const out = await (area === "auth" ? auth(...args) : rest(...args, req.headers.prefer));
     res.writeHead(out == null ? 204 : 200, { "Content-Type": "application/json" }).end(out == null ? "" : JSON.stringify(out));
   } catch (e) {

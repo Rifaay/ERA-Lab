@@ -30,6 +30,14 @@ export const t = {
       dir: { up: "up", down: "down", softer: "softer", stiffer: "stiffer", in: "in", out: "out", more: "more", less: "less", heavier: "heavier", lighter: "lighter", fewer: "fewer", weaker: "weaker", shorter: "shorter", turned: "turned", fixed: "fixed", changed: "changed" },
       past: "Past tests", last: "Last test, {date}", del: "Delete this test?",
     },
+    call: {
+      title: "Online session", start: "Online session", join: "Join online session", connecting: "Connecting…", waiting: "Waiting for {name} to join", live: "Connected", lost: "Connection lost. Trying again…", noConnect: "Can't connect yet. Trying again…", filming: "Recording",
+      ask: "Ask {name} to open ERA Lab and tap “Join online session”.", leftS: "about {n} s left", leftM: "about {n} min left", slow: "This connection is slow, so keep recordings short. Clips keep coming while both sides stay open.",
+      noLink: "This online session isn't available for this link.", denied: "ERA Lab is not allowed to use the camera and microphone. Allow both in the browser's site settings, then join again.",
+      mute: "Mute", unmute: "Unmute", smaller: "Smaller", bigger: "Bigger", end: "End", endConfirm: "A clip is still being recorded or sent. End anyway? It may be lost.",
+      sending: "Sending", receiving: "Receiving", sent: "Sent to your coach", here: "Clip received", failed: "Not received", again: "Send again", noFilm: "That recording failed. Record again, and ask the archer not to turn the phone while it records. If it fails again, ask them to end and join again.",
+      hint: "Stand the phone so your whole body shows, side on. Your coach starts and stops the recording. Keep this page open.", coach: "your coach",
+    },
     rec: {
       title: "Camera", start: "Start recording", stop: "Stop recording", close: "Close the camera", flip: "Switch camera",
       readyHint: "Frame the whole archer, side on. Record from set-up to follow-through.", recordingHint: "Recording. Stop after the follow-through.",
@@ -735,6 +743,14 @@ followers: {
       fix: { nock: "نقطة النوك", plunger: "زنبرك البلنجر", centre: "خط المنتصف", weight: "وزن السحب", point: "وزن الرأس", strands: "خيوط الوتر", serving: "وزن لفّ الوتر أو نقطة النوك", shaft: "صلابة السهم", cut: "طول السهم", tiller: "التيلر", brace: "ارتفاع الوتر", indexing: "تدوير النوك", clearance: "المسند أو الخلوص", form: "التكنيك" },
       dir: { up: "أعلى", down: "أسفل", softer: "ألين", stiffer: "أصلب", in: "للداخل", out: "للخارج", more: "أكثر", less: "أقل", heavier: "أثقل", lighter: "أخف", fewer: "أقل", weaker: "ألين", shorter: "أقصر", turned: "تم تدويره", fixed: "تم إصلاحه", changed: "تغيّر" },
       past: "اختبارات سابقة", last: "آخر اختبار، {date}", del: "حذف هذا الاختبار؟",
+    },
+    call: {
+      title: "جلسة عبر الإنترنت", start: "جلسة عبر الإنترنت", join: "انضم إلى الجلسة عبر الإنترنت", connecting: "جارٍ الاتصال…", waiting: "في انتظار انضمام {name}", live: "متصل", lost: "انقطع الاتصال. تجري إعادة المحاولة…", noConnect: "تعذّر الاتصال حتى الآن. تجري إعادة المحاولة…", filming: "جارٍ التصوير",
+      ask: "اطلب من {name} فتح ERA Lab والضغط على «انضم إلى الجلسة عبر الإنترنت».", leftS: "بقي نحو {n} ث", leftM: "بقي نحو {n} د", slow: "الاتصال بطيء، فاجعل المقاطع قصيرة. يستمر وصول المقاطع ما دام الطرفان في الجلسة.",
+      noLink: "الجلسة عبر الإنترنت غير متاحة لهذا الارتباط.", denied: "لا يُسمح لـ ERA Lab باستخدام الكاميرا والميكروفون. اسمح بهما من إعدادات الموقع في المتصفح ثم انضم مجدداً.",
+      mute: "اكتم الصوت", unmute: "شغّل الصوت", smaller: "تصغير", bigger: "تكبير", end: "إنهاء", endConfirm: "ما زال هناك مقطع يُصوَّر أو يُرسل. هل تريد الإنهاء؟ قد يضيع المقطع.",
+      sending: "جارٍ الإرسال", receiving: "جارٍ الاستلام", sent: "وصل إلى مدربك", here: "وصل المقطع", failed: "لم يصل", again: "أرسل مجدداً", noFilm: "فشل هذا التصوير. يجب أن يبقى هاتف الرامي ثابتاً دون تدوير أثناء التصوير. صوّر مجدداً، وإن تكرر الفشل فاطلب منه الإنهاء ثم الانضمام مجدداً.",
+      hint: "ثبّت الهاتف بحيث يظهر جسمك كاملاً من الجانب. مدربك يبدأ التصوير ويوقفه. أبقِ هذه الصفحة مفتوحة.", coach: "مدربك",
     },
     rec: {
       title: "الكاميرا", start: "ابدأ التصوير", stop: "أوقف التصوير", close: "أغلق الكاميرا", flip: "بدّل الكاميرا",

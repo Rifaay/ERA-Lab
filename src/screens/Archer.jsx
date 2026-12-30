@@ -36,7 +36,7 @@ function Stand({ to, label, fact, sub, warn, fig, onGo }) {
 }
 
 // One archer's coaching cycle on one screen: plan, range, assessment, goals, report. Each row opens its stage.
-export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
+export default function Archer({ tr, lang, selectedId, onGo, onLink, onCall }) {
   const a = tr.archer, h = tr.home;
   const athlete = getAthletes().find((x) => x.id === selectedId);
   const [viewing, setViewing] = useState(null); // the range session whose overview is open
@@ -91,6 +91,8 @@ export default function Archer({ tr, lang, selectedId, onGo, onLink }) {
         </div>
 
         {lastRange && <Button className="h-11 w-full text-base font-bold" onPress={() => setViewing(lastRange)}><Icon name="target" size={20} />{tr.range.ov.openLast}</Button>}
+
+        {onCall && <Button variant="outline" className="h-11 w-full text-base font-bold" onPress={onCall}><Icon name="clip" size={20} />{tr.call.start}</Button>}
 
         <div className="grid grid-cols-2 gap-3 min-[900px]:grid-cols-4">
           {tiles.map((x) => (

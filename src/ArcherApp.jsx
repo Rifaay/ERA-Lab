@@ -18,7 +18,8 @@ import Guide from "./screens/Guide";
 import { guide } from "./guide";
 import ThemePick from "./ThemePick";
 import { openReport } from "./reportEvent";
-import { configured } from "./sync";
+import { configured, userId } from "./sync";
+import OnlineSession from "./OnlineSession";
 import Account from "./screens/Account";
 import { LockSettings } from "./DeviceLock";
 import { hasPin } from "./lock";
@@ -39,6 +40,7 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
   const [tab, setTab] = useState(() => openOn(TABS.some(([k]) => k === getUi().archerTab) ? getUi().archerTab : "", { home: "home", live: getRange().live ? "range" : "" }));
   const [me, setMe] = useState(null); // Me: null is the list; otherwise the one screen open
   useBackLayer(me ? "me" : null, () => setMe(null)); // Back and the swipe from the edge return to the Me list
+  const [calling, setCalling] = useState(false); // an online session with the coach
   const [left, setLeft] = useState(0); // sessions still to send
   const [, setTick] = useState(0);
   const [watched, setWatched] = useState(false); // the coach has Live scores open
@@ -117,9 +119,10 @@ export default function ArcherApp({ tr, lang, setLang, onLeft }) {
             <small>{tr.live.fromCoach}</small>{tr.live.endedByCoach}
           </button>
         )}
+        {calling && <OnlineSession role="archer" archerId={userId()} athlete={link} name={tr.call.coach} tr={tr} onClose={() => setCalling(false)} />}
         <div className="app-body">
           <div className="main-area">
-            {tab === "home" && <ArcherHome tr={tr} lang={lang} selectedId={link.athlete_id} onGo={setTab} />}
+            {tab === "home" && <ArcherHome tr={tr} lang={lang} selectedId={link.athlete_id} onGo={setTab} onCall={() => setCalling(true)} />}
             {tab === "range" && <Range key={rangeKey} tr={tr} lang={lang} selectedId={link.athlete_id} />}
             {tab === "plan" && <ArcherPlan tr={tr} lang={lang} onStart={() => setTab("range")} />}
             {tab === "results" && <ArcherResults tr={tr} lang={lang} selectedId={link.athlete_id} />}

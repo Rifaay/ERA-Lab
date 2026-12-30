@@ -1,6 +1,6 @@
 // Privacy policy, terms of use and cookie policy, in both languages. Written from what the code does (see
 // "PRIVACY - data map.md" in the Coaching Service folder); update both together when the app starts keeping something new.
-export const UPDATED = "2026-12-23";
+export const UPDATED = "2026-12-30";
 
 export const legal = {
   en: {
@@ -13,17 +13,19 @@ export const legal = {
       ]},
       { h: "What is kept", p: [
         "Archer profiles (name, birth date, gender, discipline, stage, coach notes), training sessions with arrow scores and positions, assessments, plans, goals, check-ins, attendance (who came to practice and when) and short video review records (clip name, verdict, faults, hold time).",
-        "Video files are never uploaded by ERA Lab. Clips filmed in ERA Lab are kept whole in the browser's storage on the coach's device until the coach saves or shares them; other footage stays in the coach's own folders. Deleting an archer deletes their clips on that device. Voice notes the coach records on a clip are kept the same way: on that device only, never uploaded and not in the backup.",
+        "ERA Lab never stores video on a server. Clips filmed in ERA Lab are kept whole in the browser's storage on the coach's device until the coach saves or shares them; other footage stays in the coach's own folders. Deleting an archer deletes their clips on that device. Voice notes the coach records on a clip are kept the same way: on that device only, never uploaded and not in the backup.",
       ]},
       { h: "Where it is kept", p: [
         "On the coach's device, in the browser's own storage. Athlete records never leave the device unless the coach downloads a backup file or turns on the cloud copy.",
-        "Cloud copy (optional): when a coach signs in, records are copied to that coach's private database on Supabase (servers in the European Union) so the coach's phone and computer stay in step. Only that coach can read them, after signing in with a password and a code from an authenticator app. Account emails (confirming the address, resetting the password) are sent through Resend. Archer accounts (optional, aged 18 or over only): an archer who joins with their coach's invite code plots on their own phone, and the range sessions they plot are copied to Supabase, where only that archer and that coach can read them. Video clips never leave the phone.",
+        "Cloud copy (optional): when a coach signs in, records are copied to that coach's private database on Supabase (servers in the European Union) so the coach's phone and computer stay in step. Only that coach can read them, after signing in with a password and a code from an authenticator app. Account emails (confirming the address, resetting the password) are sent through Resend. Archer accounts (optional, aged 18 or over only): an archer who joins with their coach's invite code plots on their own phone, and the range sessions they plot are copied to Supabase, where only that archer and that coach can read them. Video leaves the archer's phone only during an online session, as described next.",
+        "Online sessions (optional, for linked archers aged 18 or over): while both are in the session, the coach and the archer see and hear each other live. When the coach starts a recording, the archer's phone films without sound and sends the clip to the coach's device, where it is kept like any other clip. The live picture and sound are not recorded.",
         "Archers under 18, or with no birth date entered, and everything recorded about them, are never copied to the cloud. They stay on the coach's device.",
       ]},
       { h: "Who else receives something", p: [
         "GitHub Pages hosts the app's code. It receives the visitor's internet address, as every website host does, and no archer data.",
         "Google Fonts provides the typefaces. It receives the device's internet address and which font is requested, and no archer data.",
         "Supabase and Resend when the cloud copy is on, as described above. Supabase also receives problem reports.",
+        "Cloudflare, only during an online session: it receives both devices' internet addresses, to help them find each other. When they can't connect directly, the call and the clips pass through its relay. They are encrypted between the two devices, so Cloudflare can't watch them, and it doesn't store them. In a direct connection, the two devices see each other's internet address. Supabase passes on the messages that start the session and doesn't store them.",
         "Problem reports: when the app crashes, or when you send a report, ERA Lab sends its maker (stored on Supabase) the error, the screen, the spot you pointed at, the app version, the browser type and what you wrote. It adds no account name and no archer records, so please write no names in it.",
         "There is no advertising, no analytics and no selling or sharing of data with anyone else.",
       ]},
@@ -56,17 +58,19 @@ export const legal = {
       ]},
       { h: "ما الذي يُحفظ", p: [
         "ملفات الرماة (الاسم، تاريخ الميلاد، الجنس، التخصص، المرحلة، ملاحظات المدرب)، وجلسات التدريب بنتائج الأسهم ومواضعها، والتقييمات والخطط والأهداف والمتابعات، وسجل الحضور (من حضر التدريب ومتى)، وسجلات مختصرة لمراجعة الفيديو (اسم المقطع، الحكم، الأخطاء، زمن الثبات).",
-        "لا يرفع ERA Lab ملفات الفيديو أبداً. المقاطع المصوّرة في ERA Lab تُحفظ كاملة في تخزين المتصفح على جهاز المدرب حتى يحفظها أو يشاركها؛ وباقي اللقطات تبقى في مجلدات المدرب. حذف الرامي يحذف مقاطعه من ذلك الجهاز. والملاحظات الصوتية التي يسجلها المدرب على مقطع تُحفظ بالطريقة نفسها: على ذلك الجهاز فقط، ولا تُرفع ولا تدخل في النسخة الاحتياطية.",
+        "لا يخزّن ERA Lab الفيديو على أي خادم أبداً. المقاطع المصوّرة في ERA Lab تُحفظ كاملة في تخزين المتصفح على جهاز المدرب حتى يحفظها أو يشاركها؛ وباقي اللقطات تبقى في مجلدات المدرب. حذف الرامي يحذف مقاطعه من ذلك الجهاز. والملاحظات الصوتية التي يسجلها المدرب على مقطع تُحفظ بالطريقة نفسها: على ذلك الجهاز فقط، ولا تُرفع ولا تدخل في النسخة الاحتياطية.",
       ]},
       { h: "أين تُحفظ", p: [
         "على جهاز المدرب، في مساحة التخزين الخاصة بالمتصفح. لا تخرج سجلات الرماة من الجهاز إلا إذا نزّل المدرب نسخة احتياطية أو فعّل النسخة السحابية.",
-        "النسخة السحابية (اختيارية): عند تسجيل دخول المدرب تُنسخ السجلات إلى قاعدة بيانات خاصة به على Supabase (خوادم في الاتحاد الأوروبي) ليبقى هاتفه وحاسوبه متطابقين. لا يقرؤها غيره، بعد الدخول بكلمة مرور ورمز من تطبيق مصادقة. تُرسل رسائل الحساب (تأكيد البريد وإعادة تعيين كلمة المرور) عبر Resend. حسابات الرماة (اختيارية، لمن بلغ ١٨ سنة فقط): الرامي الذي ينضم برمز دعوة مدربه يسجّل على هاتفه، وتُنسخ جلسات الميدان التي يسجّلها إلى Supabase حيث لا يقرؤها إلا هو ومدربه. مقاطع الفيديو لا تغادر الهاتف أبداً.",
+        "النسخة السحابية (اختيارية): عند تسجيل دخول المدرب تُنسخ السجلات إلى قاعدة بيانات خاصة به على Supabase (خوادم في الاتحاد الأوروبي) ليبقى هاتفه وحاسوبه متطابقين. لا يقرؤها غيره، بعد الدخول بكلمة مرور ورمز من تطبيق مصادقة. تُرسل رسائل الحساب (تأكيد البريد وإعادة تعيين كلمة المرور) عبر Resend. حسابات الرماة (اختيارية، لمن بلغ ١٨ سنة فقط): الرامي الذي ينضم برمز دعوة مدربه يسجّل على هاتفه، وتُنسخ جلسات الميدان التي يسجّلها إلى Supabase حيث لا يقرؤها إلا هو ومدربه. لا يغادر الفيديو هاتف الرامي إلا أثناء جلسة عبر الإنترنت، كما يلي.",
+        "الجلسات عبر الإنترنت (اختيارية، للرماة المرتبطين بمدربهم ممن بلغوا ١٨ سنة): ما دام الطرفان في الجلسة يرى المدرب والرامي أحدهما الآخر ويسمعه مباشرة. وعندما يبدأ المدرب التصوير يصوّر هاتف الرامي دون صوت ويرسل المقطع إلى جهاز المدرب، فيُحفظ هناك كأي مقطع آخر. أما الصورة والصوت المباشران فلا يُسجَّلان.",
         "الرماة تحت ١٨ سنة، أو من لم يُدخل تاريخ ميلادهم، وكل ما سُجّل عنهم، لا يُنسخون إلى السحابة أبداً ويبقون على جهاز المدرب.",
       ]},
       { h: "من يتلقى شيئاً آخر", p: [
         "تستضيف GitHub Pages شيفرة التطبيق، وتتلقى عنوان الإنترنت للزائر كأي استضافة، ولا تتلقى بيانات الرماة.",
         "توفر Google Fonts الخطوط، وتتلقى عنوان الإنترنت للجهاز والخط المطلوب، ولا تتلقى بيانات الرماة.",
         "Supabase وResend عند تفعيل النسخة السحابية كما سبق. وتتلقى Supabase أيضاً بلاغات المشاكل.",
+        "Cloudflare، أثناء الجلسة عبر الإنترنت فقط: تتلقى عنواني الإنترنت للجهازين لتساعدهما على الوصول أحدهما إلى الآخر. وإذا تعذّر الاتصال المباشر تمر المكالمة والمقاطع عبر خادم الترحيل لديها مشفّرة بين الجهازين، فلا تستطيع مشاهدتها ولا تخزّنها. وفي الاتصال المباشر يرى كل جهاز عنوان الإنترنت للجهاز الآخر. وتمرر Supabase رسائل بدء الجلسة ولا تخزّنها.",
         "بلاغات المشاكل: عند تعطل التطبيق، أو عند إرسالك بلاغاً، يرسل ERA Lab إلى صانعه (ويُحفظ على Supabase) الخطأ والشاشة والمكان الذي أشرت إليه وإصدار التطبيق ونوع المتصفح وما كتبته. لا يضيف اسم الحساب ولا سجلات الرماة، فمن فضلك لا تكتب أسماء فيه.",
         "لا إعلانات ولا تحليلات، ولا بيع أو مشاركة للبيانات مع أي جهة أخرى.",
       ]},

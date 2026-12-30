@@ -6,7 +6,7 @@ import { project, token } from "./sync.js";
 export const MAX = 300;
 const HEARTBEAT = 25000, RETRY = 3000, GAP = 400;
 
-export function openChat(archerId, { onMessage, onState, WS = globalThis.WebSocket, getToken = token, url = project.url, key = project.key }) {
+export function openChat(archerId, { onMessage, onSignal, onState, WS = globalThis.WebSocket, getToken = token, url = project.url, key = project.key }) {
   const topic = `realtime:chat:${archerId}`;
   let ws, beat, retry, ref = 0, ready = false, closed = false, lastSent = 0;
   const raw = (t, event, payload) => ws.send(JSON.stringify({ topic: t, event, payload, ref: String(++ref) }));
@@ -26,6 +26,7 @@ export function openChat(archerId, { onMessage, onState, WS = globalThis.WebSock
       if (m.topic !== topic) return;
       if (m.event === "phx_reply") { ready = m.payload?.status === "ok"; onState(ready ? "open" : "denied"); if (!ready) close(); }
       else if (m.event === "broadcast" && m.payload?.event === "msg") onMessage(m.payload.payload);
+      else if (m.event === "broadcast" && m.payload?.event === "call") onSignal?.(m.payload.payload);
     };
     ws.onclose = () => { clearInterval(beat); ready = false; if (!closed) { onState("offline"); later(); } };
   }
@@ -33,6 +34,8 @@ export function openChat(archerId, { onMessage, onState, WS = globalThis.WebSock
   connect();
   return {
     close,
+    // introduces two devices for an online session (call.js): machine messages, so no length or speed limit
+    signal(payload) { if (ready) raw(topic, "broadcast", { type: "broadcast", event: "call", payload }); },
     // false when not connected, or when sent faster than a few a second: the sheet then keeps the text in the box
     send(from, text) {
       const now = Date.now();
