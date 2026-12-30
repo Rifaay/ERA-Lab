@@ -19,6 +19,7 @@ const openMedia = (coach) => (coach
   ? media({ audio: sound, video: { width: { ideal: 640 } } }).catch(() => media({ audio: sound })).catch(() => new MediaStream())
   : media({ audio: sound, video: back }));
 
+const QUIET_CHECKS = 5; // 2 s apart: 10 s without a voice
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 // One online session. The archer's phone films in full quality on the coach's "record" and sends each clip over.
@@ -30,9 +31,10 @@ export default function OnlineSession({ role, archerId, athlete, name, tr, onOpe
   const [open, setOpen] = useState(false); // the data line is up
   const [rec, setRec] = useState(false), [secs, setSecs] = useState(0), [muted, setMuted] = useState(false), [facing, setFacing] = useState("back"), [small, setSmall] = useState(false);
   const [met, setMet] = useState(false); // connected at least once
+  const [noMic, setNoMic] = useState(false), [quiet, setQuiet] = useState({}); // quiet: { mine, theirs }, no voice measured so far
   const [clips, setClips] = useState([]); // { id, at, status: sending | sent | failed | here, p, left (seconds), file }
   const box = useRef(null), far = useRef(null), near = useRef(null), stream = useRef(null), call = useRef(null), line = useRef(null), recorder = useRef(null), queue = useRef([]), sending = useRef(false);
-  const alive = useRef(false), who = useRef(athlete);
+  const alive = useRef(false), heard = useRef({}), who = useRef(athlete);
   const mark = (id, change) => setClips((x) => (x.some((y) => y.id === id) ? x.map((y) => (y.id === id ? { ...y, ...change } : y)) : [{ id, ...change }, ...x]));
   const tell = (m) => { if (line.current?.readyState === "open") line.current.send(JSON.stringify(m)); };
 
@@ -126,7 +128,7 @@ export default function OnlineSession({ role, archerId, athlete, name, tr, onOpe
     const pass = iceServers(archerId); // asked for at once, so it is mostly here by the time the camera is
     openMedia(coach).then(async (s) => {
       if (!live) return s.getTracks().forEach((t) => t.stop());
-      stream.current = s; if (near.current) near.current.srcObject = s;
+      stream.current = s; setNoMic(!s.getAudioTracks().length); if (near.current) near.current.srcObject = s;
       const ice = await pass;
       if (!live) return;
       call.current = connect({ role, archerId, ice, stream: s, tracks: s.getTracks(), onState: (x) => { if (live) { setState(x); if (x === "live") setMet(true); } }, onChannel: attach,
@@ -149,6 +151,21 @@ export default function OnlineSession({ role, archerId, athlete, name, tr, onOpe
     const t = setInterval(() => setSecs((n) => n + 1), 1000);
     return () => clearInterval(t);
   }, [rec]);
+
+  // A call can be up with one side silent (no microphone, or the wrong one), so say so. Only until a voice has been heard
+  // once: after that, silence is just nobody talking.
+  useEffect(() => {
+    if (state !== "live" || muted) return undefined;
+    let n = 0, on = true;
+    const t = setInterval(async () => {
+      const v = await call.current?.voices().catch(() => null);
+      if (!on || !v) return;
+      for (const k of ["mine", "theirs"]) if (v[k] !== false) heard.current[k] = true;
+      const late = ++n >= QUIET_CHECKS;
+      setQuiet({ mine: late && !heard.current.mine, theirs: late && !heard.current.theirs });
+    }, 2000);
+    return () => { on = false; clearInterval(t); setQuiet({}); };
+  }, [state, muted]);
 
   const mute = () => { stream.current?.getAudioTracks().forEach((t) => { t.enabled = muted; }); setMuted(!muted); };
   const end = () => { if ((!rec && !clips.some((x) => x.status === "sending" || (!coach && x.status === "failed"))) || window.confirm(c.endConfirm)) onClose(); };
@@ -188,6 +205,8 @@ export default function OnlineSession({ role, archerId, athlete, name, tr, onOpe
       <div className="call-side">
       <p className="sr-only" role="status">{settledClip && `${when(settledClip.at)} ${told(settledClip)}`}</p>
       {error && <p className="call-error" role="alert">{error}</p>}
+      {(noMic || quiet.mine) && <p className="call-error" role="alert">{fill(noMic ? c.noMic : c.noVoice, { name })}</p>}
+      {quiet.theirs && <p className="call-error" role="alert">{fill(c.noHear, { name })}</p>}
       {coach && state === "waiting" && !small && <p className="call-hint">{fill(c.ask, { name })}</p>}
       <div className="call-bar">
         {coach && <Button className={`h-11 px-4 call-rec ${rec ? "on" : ""}`} isDisabled={!open} onPress={() => tell({ t: rec ? "stop" : "rec" })}><i aria-hidden="true" />{rec ? tr.rec.stop : tr.rec.start}</Button>}
