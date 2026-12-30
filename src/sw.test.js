@@ -92,3 +92,25 @@ test("a new release fetches only the built files it does not have", async () => 
   await r.after;
   assert.deepEqual([asked, r.cache.has("./assets/old.js"), r.cache.has("./assets/a.js")], [["./assets/b.js"], true, true]);
 });
+
+// install, then activate, on a phone whose helper before this one was `was` (null: none); returns the open pages it reloaded
+const upgrade = async (was, urls) => {
+  const Response = function () { return page("yes"); };
+  const on = {}, moved = [], page = (body) => ({ ok: true, clone() { return this; }, text: async () => body });
+  const cache = new Map(was === "new" ? [["./updates-itself", page("yes")]] : []);
+  const caches = { match: async (k) => cache.get(k), keys: async () => [], open: async () => ({ match: async (k) => cache.get(k), put: async (k, v) => cache.set(k, v), addAll: async () => {} }) };
+  const clients = { claim: async () => {}, matchAll: async () => urls.map((url) => ({ url, navigate: async (u) => { moved.push(u); } })) };
+  new Function("self", "caches", "fetch", "location", "Response", code)({ registration: { active: was && {} }, addEventListener: (k, f) => (on[k] = f), skipWaiting() {}, clients }, caches, async () => page('<script src="./assets/new.js"></script>'), { origin: "https://x.test" }, Response);
+  for (const k of ["install", "activate"]) { let p; on[k]({ waitUntil: (x) => (p = x) }); await p; }
+  let told, p; on.message({ data: "check", waitUntil: (x) => (p = x), source: { postMessage: (m) => (told = m) } }); await p;
+  return { moved, told };
+};
+test("a page from before self-updating is reloaded once; a new one, a first visit and a sign-in link are left alone", async () => {
+  const urls = ["https://x.test/", "https://x.test/?invite=abc", "https://x.test/#token"];
+  assert.deepEqual((await upgrade("old", urls)).moved, ["https://x.test/"]);
+  assert.deepEqual((await upgrade("new", urls)).moved, []);
+  assert.deepEqual((await upgrade(null, urls)).moved, []);
+});
+test("the app is told which files the newest page names", async () => {
+  assert.deepEqual((await upgrade("old", [])).told, { files: ["./assets/new.js"] });
+});
