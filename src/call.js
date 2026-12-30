@@ -57,6 +57,19 @@ export function clipReceiver({ onClip, onProgress = () => {} }) {
   };
 }
 
+// Has a voice been measured yet: from this side's microphone (mine) and from the other side (theirs)? null: this browser
+// doesn't say. LOUD is above the hiss of a silent microphone; a spoken word passes it at once.
+const LOUD = 1e-4;
+export function voices(stats) {
+  let mine = null, theirs = false; // no incoming sound at all: the other side has no microphone
+  stats.forEach((r) => {
+    if (r.kind !== "audio" || (r.type !== "media-source" && r.type !== "inbound-rtp")) return;
+    const heard = num(r.totalAudioEnergy) ? r.totalAudioEnergy > LOUD : null;
+    if (r.type === "media-source") mine = heard; else theirs = theirs || heard;
+  });
+  return { mine, theirs };
+}
+
 // ── The connection ──
 // The coach always makes the offer. Each side says "ready" on joining and whenever its channel comes back; the archer
 // answers a coach's "ready" with one of its own, so it doesn't matter who joins first.
@@ -138,6 +151,7 @@ export function connect({ role, archerId, tracks, stream, onState, onStream, onC
     onState: (s) => { if (closed) return; if (s === "open") say({ k: "ready" }); if (!pc || s === "denied") onState(s === "open" ? "waiting" : s); },
   });
   return {
+    voices: async () => (pc?.connectionState === "connected" ? voices(await pc.getStats()) : null),
     replaceVideo: (track) => { tracks = [...tracks.filter((t) => t.kind !== "video"), track]; return pc?.getSenders().find((x) => x.track?.kind === "video")?.replaceTrack(track); },
     close() { closed = true; say({ k: "bye" }); drop(); link.close(); },
   };

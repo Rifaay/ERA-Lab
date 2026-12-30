@@ -36,6 +36,7 @@ export const t = {
       noLink: "This online session isn't available for this link.", denied: "ERA Lab is not allowed to use the camera and microphone. Allow both in the browser's site settings, then join again.",
       mute: "Mute", unmute: "Unmute", smaller: "Smaller", bigger: "Bigger", end: "End", endConfirm: "A clip is still being recorded or sent. End anyway? It may be lost.",
       sending: "Sending", receiving: "Receiving", sent: "Sent to your coach", here: "Clip received", failed: "Not received", again: "Send again", noFilm: "That recording failed. Record again, and ask the archer not to turn the phone while it records. If it fails again, ask them to end and join again.",
+      noMic: "No microphone, so {name} can't hear you. Allow the microphone in the browser's site settings, then end and join again.", noVoice: "No sound from your microphone yet, so {name} can't hear you. Say something. If this message stays, choose another microphone in the browser's site settings.", noHear: "No sound from {name} yet. If they are speaking, their microphone may be off or muted.",
       hint: "Stand the phone so your whole body shows, side on. Your coach starts and stops the recording. Keep this page open.", coach: "your coach",
     },
     rec: {
@@ -750,6 +751,7 @@ followers: {
       noLink: "الجلسة عبر الإنترنت غير متاحة لهذا الارتباط.", denied: "لا يُسمح لـ ERA Lab باستخدام الكاميرا والميكروفون. اسمح بهما من إعدادات الموقع في المتصفح ثم انضم مجدداً.",
       mute: "اكتم الصوت", unmute: "شغّل الصوت", smaller: "تصغير", bigger: "تكبير", end: "إنهاء", endConfirm: "ما زال هناك مقطع يُصوَّر أو يُرسل. هل تريد الإنهاء؟ قد يضيع المقطع.",
       sending: "جارٍ الإرسال", receiving: "جارٍ الاستلام", sent: "وصل إلى مدربك", here: "وصل المقطع", failed: "لم يصل", again: "أرسل مجدداً", noFilm: "فشل هذا التصوير. يجب أن يبقى هاتف الرامي ثابتاً دون تدوير أثناء التصوير. صوّر مجدداً، وإن تكرر الفشل فاطلب منه الإنهاء ثم الانضمام مجدداً.",
+      noMic: "لا يوجد ميكروفون، لذلك لا يصل صوتك إلى {name}. اسمح باستخدام الميكروفون من إعدادات الموقع في المتصفح، ثم أنهِ الجلسة وانضم مجدداً.", noVoice: "لم يصدر صوت من الميكروفون بعد، لذلك لا يصل صوتك إلى {name}. قل شيئاً. وإن بقيت هذه الرسالة فاختر ميكروفوناً آخر من إعدادات الموقع في المتصفح.", noHear: "لم يصل صوت من {name} بعد. إن كان الكلام جارياً فقد يكون الميكروفون مغلقاً أو مكتوماً.",
       hint: "ثبّت الهاتف بحيث يظهر جسمك كاملاً من الجانب. مدربك يبدأ التصوير ويوقفه. أبقِ هذه الصفحة مفتوحة.", coach: "مدربك",
     },
     rec: {
