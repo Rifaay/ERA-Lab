@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ptAt, enforceOrder, finishMotion, isSwipeDown, hitPoint, hitShape, moveShape, phaseAt, blank, applySuggested, mergeTracked, pathOf, followBody, arrowsFrom, fullDraw, viewOf, fromBody } from "./labels.js";
+import { ptAt, enforceOrder, finishMotion, isSwipeDown, hitPoint, hitShape, moveShape, phaseAt, blank, applySuggested, mergeTracked, pathOf, followBody, arrowsFrom, fullDraw, viewOf, fromBody, UNSURE_RELEASE } from "./labels.js";
 import { steer } from "./markers.js";
 
 test("a point between two marks is drawn on the line between them, faded", () => {
@@ -158,6 +158,10 @@ test("draw and anchor are read off the body, leaving the coach's marks", () => {
   }
   const ph = blank("").phases, at = (k) => ph.find((p) => p.key === k);
   Object.assign(at("release"), { start_frame: 110, source: "auto" });
+  Object.assign(at("release"), { confidence: UNSURE_RELEASE });
+  assert.equal(fromBody(ph, pts, 1, 30), false, "nothing is read from a release that wasn't seen");
+  assert.equal(at("draw").start_frame, null);
+  Object.assign(at("release"), { source: "coach", confidence: 1 });
   assert.equal(fromBody(ph, pts, 1, 30), true);
   assert.ok(at("draw").start_frame >= 43 && at("draw").start_frame <= 49, `draw ${at("draw").start_frame}`);
   assert.ok(at("anchor").start_frame >= 66 && at("anchor").start_frame <= 71, `anchor ${at("anchor").start_frame}`);

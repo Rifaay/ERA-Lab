@@ -1,5 +1,5 @@
 import { releaseMoves } from "./review/moves.js";
-import { slowOf } from "./review/labels.js";
+import { slowOf, unsureRelease } from "./review/labels.js";
 import { formsOf } from "./review/form.js";
 // Turns a clip's saved labels into the short record the rest of the app keeps: who, when, verdict, faults, hold time.
 // The full labels (phases frame by frame, body points) stay in the .labels.json next to the clip on disk.
@@ -44,13 +44,13 @@ export function reviewFromLabels(labels, ctx) {
   // several arrows in one clip: the times are always the first one's, not those of whichever was on screen last
   const phases = labels.arrows?.[0] || labels.phases;
   const at = Object.fromEntries((phases || []).map((p) => [p.key, p.start_s]));
-  const slow = slowOf(labels);
-  const hold = at.release != null && at.anchor != null ? +((at.release - at.anchor) / slow).toFixed(3) : null;
+  const slow = slowOf(labels), rel = unsureRelease(phases) ? null : at.release;
+  const hold = rel != null && at.anchor != null ? +((rel - at.anchor) / slow).toFixed(3) : null;
   return {
     id: labels.clip, athleteId: archerOf(labels, ctx), athlete: labels.athlete || "",
     date: labels.date || (labels.labelled_at || "").slice(0, 10), cameraAngle: labels.camera_angle || "",
     ...saidIn(labels),
-    moves: releaseMoves(labels.points, at.release, labels.playback_fps, ctx.aspect, labels.camera_angle, slow),
+    moves: releaseMoves(labels.points, rel, labels.playback_fps, ctx.aspect, labels.camera_angle, slow),
     // every arrow in the clip, measured (review/form.js), and the tracker its points came from
     forms: formsOf(labels, ctx.aspect),
     engine: labels.engine || "", drill: labels.drill || "",

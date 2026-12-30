@@ -37,7 +37,7 @@ export const formsOf = (labels, ar) => {
 
 // phases: one arrow's; points, fps, ar (width / height), slow and view: the clip's. null when nothing can be measured.
 export function formOf({ phases, points, fps, ar, slow = 1, view }) {
-  const rel = phases.find((p) => p.key === "release")?.start_s;
+  const rel = measured(phases).find((p) => p.key === "release")?.start_s;
   if (rel == null || view !== "side" || !ar) return null;
   const life = fps * slow, r = Math.round(rel * fps), gap = Math.max(2, Math.round(fps / 4));
   const at = (k, f) => { const q = ptAt(points, k, f, gap); return q && [q[0] * ar, q[1]]; };

@@ -48,15 +48,30 @@ export const fillHalf = (poses) => poses.map((p, i) => {
   return p || !a || !b ? p : a.map((q, j) => ({ x: (q.x + b[j].x) / 2, y: (q.y + b[j].y) / 2, visibility: Math.min(q.visibility, b[j].visibility) }));
 });
 
-// Every arrow found in the clip: the frame the string left.
+// Every arrow found in the clip: the frame the string left, and whether the hand was seen letting go.
 export const arrowsAt = (poses, runs, f, ar) => {
   const out = [];
   for (const r of runs) {
     const rel = releaseIn(poses, r, f, ar);
-    if (rel != null && !(rel - out.at(-1)?.release < f)) out.push({ release: rel });
+    if (rel != null && !(rel - out.at(-1)?.release < f)) out.push({ release: rel, sure: sawLetGo(poses, r, rel, f, ar) });
   }
   return out;
 };
+
+// Whether the drawing hand was really seen letting go at rel: seen through the hold, then further from the bow hand and
+// not falling. A hand hidden behind the archer, coming down after the shot, or twitching at full draw jumps like a release.
+// shortcut: set on 16 real arrows read by three trackers, where the wrong releases all came from one clip filmed from
+// behind: seen 0.01 against 0.32 or more, open 1.04 against 1.07, fall 0.34 against 0.09. Check again on the next such clip.
+const SEEN = 0.2, OPEN = 1.05, FALL = 0.2; // the tracker's sureness; of the hands' distance at full draw
+function sawLetGo(poses, [from], rel, f, ar) {
+  const q = unswap(poses.slice(from, Math.round(rel + 0.4 * f))), d = (p, i, j) => Math.hypot((p[i].x - p[j].x) * ar, p[i].y - p[j].y);
+  const part = (a, b) => q.slice(Math.max(0, Math.round(rel - from + a * f)), Math.round(rel - from + b * f)).filter(Boolean);
+  const held = part(-Infinity, 0), last = part(-0.6, -0.1), after = part(0.1, 0.4);
+  if (!last.length || !after.length) return false;
+  const h = WRIST + (held.reduce((t, p) => t + d(p, WRIST, NOSE) - d(p, WRIST + 1, NOSE), 0) > 0 ? 1 : 0); // the hand by the face
+  const mid = (ps, fn) => median(ps.map(fn)), apart = (p) => d(p, WRIST, WRIST + 1), low = (p) => p[h].y - p[NOSE].y, full = mid(last, apart);
+  return mid(held, (p) => p[h].visibility) >= SEEN && mid(after, apart) >= OPEN * full && mid(after, low) - mid(last, low) <= FALL * full;
+}
 
 // Whether a stretch of full draw began as a draw: just before it the drawing hand, raised, was with the bow hand for a
 // moment, and then the hands came well apart. A wave, a stretch or an arm swing doesn't start this way.

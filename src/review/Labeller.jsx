@@ -8,7 +8,7 @@ import { getClip, updateClip, putClip, listClips } from "../clipStore";
 import { getAthletes, getSessions, getReviews, saveReview, getRange, getExercises, uid } from "../storage";
 import { reviewFromLabels, mergeReview, saidIn, catchUp, guessedIn } from "../review";
 import { FAULTS, arrowChoices } from "../clips";
-import { PHASES, POINTS, BONES, blank, ptAt, pathOf, phaseAt, enforceOrder, mergeTracked, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape, followBody, arrowsFrom, viewOf, VIEWS, slowOf, fromBody, fromTracked } from "./labels";
+import { PHASES, POINTS, BONES, blank, ptAt, pathOf, phaseAt, enforceOrder, mergeTracked, HOLD_MS, SLOP, isSwipeDown, hitPoint, hitShape, moveShape, followBody, arrowsFrom, viewOf, VIEWS, slowOf, fromBody, fromTracked, unsureRelease, UNSURE_RELEASE } from "./labels";
 import { getStart, setStart, STARTS, notice } from "./learn";
 import { steer, trackedIn, marksOnly } from "./markers";
 import { useNotesSheet } from "./useNotesSheet";
@@ -547,7 +547,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     if (p.key === "release") x.release_s = p.start_s;
     v.currentTime = p.start_s; drawTimeline();
   };
-  const tlUp = () => { const d = tlDrag.current; tlDrag.current = null; if (d != null && d !== "scrub") { enforceOrder(L.current.phases, fps.current); edited(); } };
+  const tlUp = () => { const d = tlDrag.current; tlDrag.current = null; if (d != null && d !== "scrub") { enforceOrder(L.current.phases, fps.current); if (d === 6) refine(); edited(); } };
 
   // ---- phases ----
   const mark = () => {
@@ -555,6 +555,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     Object.assign(p, { start_frame: fr, start_s: +(fr / fps.current).toFixed(4), source: "coach", confidence: 1 });
     if (p.key === "release") x.release_s = p.start_s;
     marks.current.push(k); enforceOrder(x.phases, fps.current);
+    if (p.key === "release") refine(); // the draw, anchor, hold and follow-through are read from it
     const next = x.phases.findIndex((q, i) => i > k && q.start_s == null);
     setSelPhase(next >= 0 ? next : Math.min(PHASES.length - 1, k + 1)); edited();
   };
@@ -566,7 +567,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   };
   const confirmMarks = () => {
     for (const p of L.current.phases) if (p.source === "auto") Object.assign(p, { source: "coach", confidence: 1 });
-    navigator.vibrate?.(8); edited(); say(l.confirmed);
+    refine(); navigator.vibrate?.(8); edited(); say(l.confirmed);
   };
   const analyse = async () => {
     const v = vid.current;
@@ -646,21 +647,22 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
     else if (!body.arms && !body.drew.length) none(l.armsHidden, false);
     else none((body.drew.length ? l.noRelease : l.noShot) + (body.above.length ? ` ${l.ifAbove}` : ""));
   };
-  // The arrows the body showed: their points, phases and times all come with the one run. Without points (filmed from
-  // above) the release was timed by movement, so it is marked to be checked.
+  // The arrows the body showed: their points, phases and times all come with the one run. A release the hand wasn't seen
+  // making, or timed by movement (filmed from above, no points), is marked to be checked.
   const fromShots = ({ use, shots, parts, points }) => {
     const x = L.current, v = vid.current;
     if (points) { mergeTracked(x.tracked, points(), x.engine === use ? parts : undefined); x.engine = use; resteer(); }
-    const arrows = arrowsFrom(x.arrows || [x.phases], shots.map(({ release }) => ({ sugg: { release }, conf: { release: points ? 0.9 : 0.4 } })), fps.current);
-    if (points) for (const ph of arrows) if (ph[6].source === "auto") ph[6].body = true;
+    const arrows = arrowsFrom(x.arrows || [x.phases], shots.map(({ release, sure }) => ({ sugg: { release }, conf: { release: sure ? 0.9 : UNSURE_RELEASE } })), fps.current);
+    for (const ph of arrows) if (ph[6].source === "auto") ph[6].body = !unsureRelease(ph);
     if (arrows.length > 1) x.arrows = arrows; else { delete x.arrows; delete x.arrow_i; x.phases = arrows[0]; }
     if (!x.camera_angle) setAsk({ guess: guessView(x.points, shots[0].release, v.videoWidth / v.videoHeight) });
     refine();
     x.hints.suggested = true;
     if (x.arrows) showArrow(0);
     else { x.release_s = x.phases[6].start_s; v.currentTime = x.release_s; edited(); }
-    say(arrows.length > 1 ? fill(l.foundArrows, { n: arrows.length }) : x.camera_angle === "side" ? l.found : l.foundRelease);
+    say(arrows.length > 1 ? fill(l.foundArrows, { n: arrows.length }) : foundMsg());
   };
+  const foundMsg = () => (unsureRelease(L.current.phases) ? l.foundUnsure : L.current.camera_angle === "side" ? l.found : l.foundRelease);
   // whether the bow arm was followed on most frames round a release
   const armSeen = (rel) => {
     const { bow_elbow: e = {}, bow_wrist: w = {} } = L.current.tracked, life = fps.current * slowOf(L.current), a = Math.max(0, Math.round(rel - life)), z = Math.round(rel + life / 3);
@@ -672,7 +674,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   // ---- camera view: read from the frames just before the release, then the coach says whether it is right ----
   const guessView = (points, release, ar) => viewOf(points, ar, Math.max(0, release - 12), release);
   const dropAsk = () => setAsk(null);
-  const setView = (k) => { L.current.camera_angle = k; refine(); dropAsk(); edited(); if (k === "close") say(l.closeView); else if (k === "side" && L.current.hints.suggested) say(l.found); };
+  const setView = (k) => { L.current.camera_angle = k; refine(); dropAsk(); edited(); if (k === "close") say(l.closeView); else if (k === "side" && L.current.hints.suggested) say(foundMsg()); };
 
   // ---- following points ----
   const followPoints = async () => {
@@ -821,7 +823,7 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
       <ShotPanel phases={x.phases} points={x.points} fps={fps.current} slow={slowOf(x)} ar={vid.current.videoWidth / vid.current.videoHeight} view={x.camera_angle}
         src={url} video={vid.current} onSeek={(t) => { vid.current.pause(); vid.current.currentTime = Math.max(0, Math.min(vid.current.duration, t)); }}
         onTrack={() => aiTrack()} tracking={busy ? msg || l.working : null} l={l} />
-      <FormPanel form={form} others={others} ranges={athlete?.formRanges} view={x.camera_angle} tracked={hasPoints} released={at?.release != null} busy={busy ? msg || l.working : null} onTrack={() => aiTrack()} onSharper={weak ? () => findPhases("rtm") : null}
+      <FormPanel form={form} others={others} ranges={athlete?.formRanges} view={x.camera_angle} tracked={hasPoints} released={at?.release != null && !unsureRelease(x.phases)} busy={busy ? msg || l.working : null} onTrack={() => aiTrack()} onSharper={weak ? () => findPhases("rtm") : null}
         onAll={athleteId ? () => leave(onForm) : null} l={l} fm={tr.form} />
       {slowOf(x) === 1 && at?.release - at?.anchor > 10 && at.anchor != null && <p className="lb-hint" role="status">{l.slowAsk}</p>}
       <h3>{l.phasesTitle}</h3>

@@ -83,7 +83,10 @@ export const applySuggested = (phases, sugg, conf, fps) => {
 // seconds out: no time is measured from those. The release was seen well enough.
 // Clips saved before the body flag are told by fromBody's confidence, which motion never gives.
 export const fromTracked = (p) => p.body ?? p.confidence === 0.6;
-export const measured = (phases) => (phases || []).filter((p) => !(p.source === "auto" && !fromTracked(p) && ["raise", "draw", "anchor"].includes(p.key)));
+// A release found but not clearly seen carries this confidence; nothing is measured from it until the coach has placed it.
+export const UNSURE_RELEASE = 0.4;
+export const unsureRelease = (phases) => (phases || []).some((p) => p.key === "release" && p.source === "auto" && p.confidence === UNSURE_RELEASE);
+export const measured = (phases) => (phases || []).filter((p) => !(p.key === "release" && unsureRelease([p])) && !(p.source === "auto" && !fromTracked(p) && ["raise", "draw", "anchor"].includes(p.key)));
 
 // Draw, anchor, hold and follow-through read off the tracked body, side on: the draw starts where the two hands begin to
 // come apart, the anchor where the draw hand arrives by the head, the hold where it comes to rest there, and the
@@ -95,7 +98,7 @@ const NEAR = 0.06; // of the distance between the hands at full draw
 const HELD = 0.07, STOPPED = 0.15;
 export function fromBody(phases, points, ar, fps, rate = fps) {
   const get = (key) => phases.find((p) => p.key === key), rel = get("release")?.start_frame;
-  if (rel == null) return false;
+  if (rel == null || unsureRelease(phases)) return false;
   const gap = Math.max(2, Math.round(fps / 4)); // the same hole the charts and movement numbers fill
   const pair = (a, b, f) => { const p = ptAt(points, a, f, gap), q = ptAt(points, b, f, gap); return p && q ? [(p[0] - q[0]) * ar, p[1] - q[1]] : null; };
   const sep = (f) => { const d = pair("draw_wrist", "bow_wrist", f); return d && Math.hypot(d[0], d[1]); }, hand = (f) => pair("draw_wrist", "head", f);

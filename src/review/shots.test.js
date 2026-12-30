@@ -118,3 +118,11 @@ test("arms outside the picture can't be judged", () => {
   assert.equal(armsSeen([p(0.5), p(0.5), null]), true);
   assert.equal(armsSeen([p(1.2), p(1.2), p(1.2), null, p(0.5)]), false);
 });
+
+test("a release counts as seen only when the hand is seen, flies back and doesn't fall", () => {
+  const { poses, runs } = read([{ at: 8 }], 12), sure = (change) => arrowsAt(poses.map((p, k) => p.map((q, i) => (i === 16 ? change(q, k / F - 8) : q))), runs, F, 1).map((a) => a.sure);
+  assert.deepEqual(sure((q) => q), [true]);
+  assert.deepEqual(sure((q, t) => ({ ...q, visibility: t < 0 ? 0.02 : 0.9 })), [false], "hidden through the hold, seen only as it comes down");
+  assert.deepEqual(sure((q, t) => (t > 0 ? { ...q, y: q.y + Math.min(0.2, t) } : q)), [false], "the hand comes down");
+  assert.deepEqual(sure((q, t) => (t > 0.1 ? { ...q, x: 0.42 } : q)), [false], "a twitch: the hand is back at the face");
+});

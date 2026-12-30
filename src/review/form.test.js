@@ -49,8 +49,8 @@ test("nothing is measured from another view, without a release, or without point
   assert.equal(read({}, { view: "line" }), null);
   assert.equal(read({}, { view: "" }), null);
   assert.equal(read({}, { phases: phases().slice(0, 2) }), null);
-  assert.equal(read({}, { points: {} , phases: phases({ source: "auto", confidence: 0.4 }) }), null);
-  const guess = read({}, { phases: phases({ source: "auto", confidence: 0.4 }) });
+  assert.equal(read({}, { points: {} , phases: phases({ source: "auto", confidence: 0.55 }) }), null);
+  const guess = read({}, { phases: phases({ source: "auto", confidence: 0.55 }) });
   assert.deepEqual([guess.hold, guess.draw, guess.bow], [null, null, 180]);
 });
 
@@ -58,4 +58,12 @@ test("a reading no archer can make is thrown away whole", () => {
   const points = shot();
   for (const f in points.bow_elbow) points.bow_elbow[f] = [0.72 / AR, 0.8, "t"]; // the bow arm folded in two: the tracker took another arm
   assert.equal(formOf({ phases: phases(), points, fps: F, ar: AR, view: "side" }), null);
+});
+
+test("nothing is measured from a release the app is unsure of, until the coach has placed it", () => {
+  const ph = phases();
+  Object.assign(ph[2], { source: "auto", confidence: 0.4, body: false });
+  assert.equal(read({}, { phases: ph }), null);
+  Object.assign(ph[2], { source: "coach", confidence: 1 });
+  assert.ok(read({}, { phases: ph }));
 });
