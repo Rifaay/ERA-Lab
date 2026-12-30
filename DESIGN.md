@@ -90,4 +90,6 @@ Its styles are `src/review/labeller.css`, scoped to `.lb`. The Labeller covers t
 ## Recorded exceptions
 
 - The design checker flags Inter as an overused typeface. It stays, because the brand system fixes it as the body face (`.impeccable/config.json`).
+- Online session: the archer's phone gets a red band and frame while the coach films. It stands on a tripod metres away, so
+  the archer must see from the shooting line that it is recording. The word and the timer say it too.
 - Planner phase colours and exercise category dots are data categories set by the method, not by this system.

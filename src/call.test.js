@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sendClip, clipReceiver, goodHeader, connect, MAX_BYTES } from "./call.js";
+import { sendClip, clipReceiver, goodHeader, connect, iceServers, timeLeft, MAX_BYTES } from "./call.js";
 
 const head = { id: "c1", mime: "video/mp4", recordedAt: 1766900000000, durationS: 9.5 };
 
@@ -19,6 +19,13 @@ test("a clip arrives byte for byte, waiting whenever the line is full", async ()
   assert.deepEqual(new Uint8Array(await clips[0].blob.arrayBuffer()), bytes);
   assert.equal(clips[0].mime, "video/mp4");
   assert.ok(waits > 0 && seen.length > 0);
+});
+
+test("the time left is worked out from what has arrived, once there is enough to go by", () => {
+  assert.equal(timeLeft(0.25, 20000), 60);
+  assert.equal(timeLeft(1, 20000), 0);
+  assert.equal(timeLeft(0.5, 1000), null);
+  assert.equal(timeLeft(0, 20000), null);
 });
 
 test("a header that isn't a sensible video is refused, and its bytes ignored", () => {
@@ -54,4 +61,40 @@ test("the two sides meet whoever joins first, and a channel that comes back does
     room[order.indexOf("archer")].h.onState("open"); await new Promise((r) => setTimeout(r, 150));
     assert.equal(offers.length, n);
   }
+});
+
+test("the offer waits for the relay's address when there is a relay, but not for ever", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const settle = async () => { for (let i = 0; i < 50; i++) await null; };
+  const start = async (ice) => {
+    const offers = []; let peer, h;
+    class Peer {
+      constructor(o) { peer = this; this.ice = o.iceServers; }
+      connectionState = "new"; iceGatheringState = "gathering";
+      createDataChannel() { return {}; } addTransceiver() {} close() {}
+      async createOffer() { return { sdp: "o" }; } async setLocalDescription(d) { this.localDescription = { ...d }; }
+    }
+    connect({ role: "coach", archerId: "a", tracks: [], ice, Peer, onState() {}, onStream() {}, onChannel() {}, chat: (_, x) => { h = x; return { close() {}, signal: (m) => m.k === "offer" && offers.push(m.sdp) }; } });
+    h.onSignal({ k: "ready", from: "archer", peer: "p" }); await settle();
+    return { offers, peer };
+  };
+  const turn = [{ urls: ["stun:s"] }, { urls: ["turn:r?transport=udp"], username: "u", credential: "c" }];
+
+  const direct = await start(undefined);
+  t.mock.timers.tick(3000); await settle(); assert.equal(direct.offers.length, 1);
+
+  const slow = await start(turn);
+  assert.equal(slow.peer.ice, turn);
+  t.mock.timers.tick(5000); await settle(); assert.equal(slow.offers.length, 0);
+  slow.peer.localDescription.sdp = "o typ relay"; slow.peer.onicecandidate(); await settle();
+  assert.deepEqual(slow.offers, ["o typ relay"]);
+
+  const none = await start(turn);
+  t.mock.timers.tick(3000); await settle(); assert.equal(none.offers.length, 0);
+  t.mock.timers.tick(7000); await settle(); assert.equal(none.offers.length, 1);
+});
+
+test("without a pass to the relay the session still tries the direct way", async () => {
+  const ice = await iceServers("a"); // nobody is signed in here
+  assert.deepEqual(ice, [{ urls: "stun:stun.cloudflare.com:3478" }]);
 });

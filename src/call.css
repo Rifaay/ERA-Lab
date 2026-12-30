@@ -1,24 +1,68 @@
 @layer legacy {
 /* An online session: the archer's phone shows its own camera full screen; the coach keeps a panel over the app. */
-.call { position: fixed; z-index: 65; display: flex; flex-direction: column; background: var(--surface); color: var(--ink); overflow: auto; }
-.call-archer { inset: 0; padding-bottom: env(safe-area-inset-bottom); }
-.call-coach { inset-block-end: calc(var(--nav-h) + 12px); inset-inline-end: 12px; width: min(560px, calc(100vw - 24px)); max-height: calc(100svh - var(--nav-h) - 88px); border: 2px solid var(--ink); border-radius: var(--r-lg); }
-.call-coach.small { width: min(300px, calc(100vw - 24px)); }
+.call { position: fixed; z-index: 65; display: flex; flex-direction: column; background: var(--surface); color: var(--ink); overflow: auto; outline: none; }
+.call[dir="rtl"] { line-height: 1.8; }
 .call-stage { position: relative; flex: 1 1 auto; min-height: 160px; background: #000; color: #fff; overflow: hidden; }
 .call-stage video { display: block; background: #000; object-fit: contain; }
 .call-stage .mirror { transform: scaleX(-1); }
-.call-coach .call-far { width: 100%; height: min(56svh, 520px); }
-.call-coach.small .call-far { height: 200px; }
-.call-coach .call-near, .call-archer .call-far { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; width: 28%; max-width: 140px; aspect-ratio: 4 / 3; border-radius: var(--r-md); object-fit: cover; z-index: 1; }
-.call-coach.small .call-near { display: none; }
-.call-archer .call-near { position: absolute; inset: 0; width: 100%; height: 100%; }
-.call-state { position: absolute; inset-block-end: 10px; inset-inline-start: 10px; max-width: calc(100% - 20px); margin: 0; padding: 4px 12px; border-radius: 999px; background: rgba(0, 0, 0, .7); color: #fff; font-size: 14px; }
-.call-state:empty { display: none; }
+.call-side { flex: none; display: flex; flex-direction: column; }
 .call-error { margin: 0; padding: 10px 12px; background: var(--red-tint); color: var(--ink); }
-.call-bar { flex: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
-.call-rec i { width: 14px; height: 14px; border-radius: 50%; background: var(--red); }
-.call-clips { flex: none; list-style: none; margin: 0; padding: 0 12px; max-height: 32svh; overflow: auto; }
+.call-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+.call-end { margin-inline-start: auto; }
+.call-rec i { width: 14px; height: 14px; border-radius: 50%; background: currentColor; }
+.call-rec.on i { border-radius: 2px; }
+.call-clips { list-style: none; margin: 0; padding: 0 12px; max-height: 32svh; overflow: auto; }
 .call-clips li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--g200); }
 .call-clip { flex: 1; min-width: 120px; font-variant-numeric: tabular-nums; }
-.call-hint { flex: none; margin: 0; padding: 0 12px 10px; font-size: 13px; }
+.call-clip small { display: block; font-size: 14px; color: var(--g500); }
+.call-hint { margin: 0; padding: 10px 12px 0; font-size: 15px; }
+.call-hint:last-child { padding-bottom: 12px; }
+
+/* How it is going: said in words, with a dot in a second colour. */
+.call-top { position: absolute; z-index: 1; inset-block-start: 10px; inset-inline-start: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: calc(100% - 20px); }
+.call-state { margin: 0; padding: 4px 12px; border-radius: 999px; background: rgba(0, 0, 0, .8); color: #fff; font-size: 15px; }
+.call-state:empty { display: none; }
+.call-state::before { content: ""; display: inline-block; width: .6em; height: .6em; margin-inline-end: .45em; border-radius: 50%; border: 2px solid currentColor; }
+.call-state.on::before { background: #00E676; border-color: #00E676; }
+.call-state.off { color: var(--yellow); background: #000; }
+.call .call-top .rec-time { position: static; translate: none; background: #000; color: #fff; } /* not red: it sits by the blue button */
+
+/* The coach's panel */
+.call-coach { inset-block-end: calc(var(--nav-h) + 12px); inset-inline-end: 12px; width: min(560px, calc(100vw - 24px)); max-height: calc(100svh - var(--nav-h) - 88px); border: 2px solid var(--ink); border-radius: var(--r-lg); }
+.call-coach .call-far { width: 100%; height: min(50svh, 480px); }
+.call-coach .call-near { position: absolute; inset-block-end: 10px; inset-inline-end: 10px; width: 24%; max-width: 120px; aspect-ratio: 4 / 3; border-radius: var(--r-md); object-fit: cover; }
+/* Small: a strip that leaves the clip being analysed in view. */
+.call-coach.small { display: grid; grid-template-columns: 80px minmax(0, 1fr); width: min(368px, calc(100vw - 24px)); }
+.call-coach.small :is(.call-stage, .call-side) { display: contents; }
+.call-coach.small .call-near { display: none; }
+.call-coach.small .call-far { grid-row: 1 / 3; width: 80px; height: 100%; min-height: 96px; max-height: 120px; object-fit: cover; }
+.call-coach.small .call-top { position: static; flex-direction: row; flex-wrap: wrap; grid-column: 2; padding: 8px 8px 0; max-width: none; }
+.call-coach.small .call-bar { grid-column: 2; padding: 8px; }
+.call-coach.small :is(.call-clips, .call-error, .call-hint) { grid-column: 1 / -1; }
+@media (max-width: 999px) { .call-coach.small { inset-block: calc(var(--topbar-h) + 8px) auto; } } /* the video tools are at the bottom there */
+@media (min-width: 1000px) {
+  .call-coach { inset-block-end: 12px; max-height: calc(100svh - var(--topbar-h) - 24px); }
+  body:has(.call-coach.small) .lb-side { padding-bottom: 210px; } /* its last rows can be scrolled clear of the strip */
+}
+
+/* The archer's phone stands on a tripod metres away: what it says must be readable from the shooting line. */
+.call-archer { inset: 0; padding-bottom: env(safe-area-inset-bottom); }
+.call-archer .call-near { position: absolute; inset: 0; width: 100%; height: 100%; }
+.call-archer .call-far { position: absolute; z-index: 1; inset-block-end: 18px; inset-inline-end: 18px; width: 28%; max-width: 140px; aspect-ratio: 4 / 3; border-radius: var(--r-md); object-fit: cover; }
+.call-archer .call-top { inset: 0 0 auto; max-width: none; gap: 0; align-items: stretch; }
+.call-archer .call-state, .call.call-archer .call-top .rec-time { justify-content: flex-start; padding: 10px 16px; border-radius: 0; font: 700 clamp(28px, 8.5vw, 44px)/1.15 var(--font-head); }
+.call-archer .call-state { padding-top: max(10px, env(safe-area-inset-top)); }
+.call.call-archer[dir="rtl"] :is(.call-state, .rec-time) { line-height: 1.5; }
+.call-archer .rec-time span { margin-inline-end: auto; }
+.call.call-archer .call-top .rec-time b { font-size: 1.5em; }
+/* Red all round while filming: the archer sees it from the line (DESIGN.md, recorded exceptions). */
+.call.call-archer .call-top .rec-time { background: var(--red-fill); }
+.call-archer .rec-time i { background: #fff; width: .6em; height: .6em; }
+.call-archer.filming .call-state.on { display: none; } /* one message at a time */
+.call-archer.filming .call-stage::after { content: ""; position: absolute; inset: 0; border: 10px solid var(--red-fill); pointer-events: none; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .call-archer { flex-direction: row; }
+  .call-archer .call-side { width: 264px; overflow: auto; }
+  .call-archer .call-clips { max-height: none; overflow: visible; }
+}
 }

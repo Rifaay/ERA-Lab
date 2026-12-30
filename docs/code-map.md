@@ -15,7 +15,7 @@ Written 2026-12-02 from reading the code. graphify is not installed on this PC a
 | Archers and progress | Home, roster, profile, sessions, rubric, stats, report, readiness | `insights.js`, `stats.js`, `readiness.js`, `report.js`, `findingText.js`, `screens/CoachDashboard.jsx`, `Roster.jsx`, `Archer.jsx`, `AthleteProfile.jsx`, `SessionLogger.jsx`, `RubricAssessment.jsx`, `Stats.jsx`, `Report.jsx`, `ReportDoc.jsx`, `ArcherResults.jsx` | `insights`, `stats`, `readiness`, `report` |
 | Video review | Clips, shot phases, body tracking | `clips.js`, `review.js`, `review/`, `screens/Clips.jsx`, `screens/Review.jsx` | `clips`, `review`, `review/*` |
 | Language and look | Strings, Arabic digits, styles | `i18n.js`, `digits.js`, `*.css` | `digits.test.js` |
-| Server | Database rules, notifications | `supabase/migrations/`, `supabase/functions/notify/` | `rls.test.js`, `notify.test.js` |
+| Server | Database rules, notifications | `supabase/migrations/`, `supabase/functions/notify/`, `supabase/functions/relay/` (online sessions) | `rls.test.js`, `notify.test.js`, `relay.test.js` |
 | Build and offline | Build, offline helper, publishing | `vite.config.js`, `scripts/`, `public/sw.js`, `.github/workflows/` | none |
 
 ## Gaps

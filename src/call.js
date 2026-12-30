@@ -1,16 +1,26 @@
 // An online session between a coach and a linked archer: live video and sound, plus a data line that carries "record" to
-// the archer's phone and the full-quality clip back. Everything goes device to device (WebRTC); the private chat channel
+// the archer's phone and the full-quality clip back. It goes device to device (WebRTC) where the two networks allow it,
+// otherwise through Cloudflare's relay, which passes it on encrypted. The private chat channel
 // only introduces the two, under the same access rule as the chat (migration 0018).
 import { openChat } from "./chat.js";
+import { api, token } from "./sync.js";
 
 export const MAX_REC_S = 60, MAX_BYTES = 150e6;
-const CHUNK = 16384, FULL = 1e6, GATHER_MS = 3000;
+const CHUNK = 16384, FULL = 1e6, GATHER_MS = 3000, RELAY_MS = 10000, PASS_MS = 6000;
 // Finds each device's public address, so a phone on mobile data can be reached.
-// shortcut: no relay (TURN), so some networks can't connect; add one before this goes live.
-const ICE = [{ urls: "stun:stun.cloudflare.com:3478" }];
+const STUN = [{ urls: "stun:stun.cloudflare.com:3478" }];
+// The same plus a pass to the relay, for networks that can't reach each other. Without one the call still tries directly.
+export const iceServers = async (archerId) => {
+  let t;
+  try {
+    const late = new Promise((_, no) => { t = setTimeout(() => no(new Error("timed out")), PASS_MS); });
+    const ask = async () => (await api("/functions/v1/relay", { method: "POST", token: await token(), body: { archer: archerId } })).iceServers;
+    return await Promise.race([ask(), late]);
+  } catch (e) { console.warn("No relay for this session", e); return STUN; } finally { clearTimeout(t); }
+};
 
 // ── The clip, cut up and put back together ──
-export async function sendClip(ch, { id, blob, mime, recordedAt, durationS }, { stopped = () => false, onProgress = () => {} } = {}) {
+export async function sendClip(ch, { id, blob, mime, recordedAt, durationS }, { stopped = () => false } = {}) {
   ch.send(JSON.stringify({ t: "clip", id, mime, size: blob.size, recordedAt, durationS }));
   ch.bufferedAmountLowThreshold = FULL / 4;
   for (let at = 0; at < blob.size; at += CHUNK) {
@@ -21,9 +31,11 @@ export async function sendClip(ch, { id, blob, mime, recordedAt, durationS }, { 
     });
     if (stopped() || ch.readyState !== "open") return;
     ch.send(await blob.slice(at, at + CHUNK).arrayBuffer());
-    onProgress(Math.min(1, (at + CHUNK) / blob.size));
   }
 }
+
+// Seconds until a clip is all here, from the share that came in the first `ms`. null while it is too early to say.
+export const timeLeft = (p, ms) => (p > 0 && ms > 3000 ? Math.ceil((ms * (1 - p)) / p / 1000) : null);
 
 const num = (x) => typeof x === "number" && Number.isFinite(x);
 export const goodHeader = (h) => typeof h?.id === "string" && h.id.length <= 64 && /^video\/(mp4|webm)\b/.test(h.mime) && Number.isInteger(h.size) && h.size > 0 && h.size <= MAX_BYTES
@@ -49,7 +61,7 @@ export function clipReceiver({ onClip, onProgress = () => {} }) {
 // The coach always makes the offer. Each side says "ready" on joining and whenever its channel comes back; the archer
 // answers a coach's "ready" with one of its own, so it doesn't matter who joins first.
 // tracks: this side's own camera and microphone, maybe none.
-export function connect({ role, archerId, tracks, stream, onState, onStream, onChannel, chat = openChat, Peer = globalThis.RTCPeerConnection }) {
+export function connect({ role, archerId, tracks, stream, onState, onStream, onChannel, ice = STUN, chat = openChat, Peer = globalThis.RTCPeerConnection }) {
   const me = crypto.randomUUID(), coach = role === "coach";
   let pc = null, other = null, offerId = null, closed = false, link = null;
   const say = (m) => link?.signal({ ...m, from: role, peer: me });
@@ -57,7 +69,7 @@ export function connect({ role, archerId, tracks, stream, onState, onStream, onC
 
   const fresh = () => {
     drop();
-    const p = pc = new Peer({ iceServers: ICE });
+    const p = pc = new Peer({ iceServers: ice });
     p.ontrack = (e) => onStream(e.streams[0]);
     p.onconnectionstatechange = () => {
       if (p !== pc) return;
@@ -67,11 +79,18 @@ export function connect({ role, archerId, tracks, stream, onState, onStream, onC
     return p;
   };
   const fail = (e) => { console.warn("Online session", e); if (!closed) onState("failed"); };
-  // One message with every address in it, instead of one message for each.
+  // One message with every address in it, instead of one message for each. On a network that blocks most routes the relay's
+  // address comes last and is the only one that works, so it is given longer.
+  const relayed = ice.some((s) => [s.urls].flat().some((u) => /^turns?:/.test(u)));
   const gathered = (p) => new Promise((ok) => {
-    if (p.iceGatheringState === "complete") return ok();
-    const t = setTimeout(ok, GATHER_MS);
-    p.onicegatheringstatechange = () => { if (p.iceGatheringState === "complete") { clearTimeout(t); ok(); } };
+    let late = false, soon, end;
+    const look = () => {
+      if (p.iceGatheringState !== "complete" && !(late && (!relayed || p.localDescription.sdp.includes(" typ relay")))) return;
+      clearTimeout(soon); clearTimeout(end); ok();
+    };
+    soon = setTimeout(() => { late = true; look(); }, GATHER_MS); end = setTimeout(ok, RELAY_MS);
+    p.onicegatheringstatechange = p.onicecandidate = look;
+    look();
   });
 
   let tries = 0;

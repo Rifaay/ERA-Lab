@@ -7,7 +7,7 @@ import { pickMime, clipName } from "./clips";
 import { getClip } from "./clipStore";
 import { saveFilmed } from "./saveFilmed";
 import { saveOut } from "./download.js";
-import { connect, sendClip, clipReceiver, MAX_REC_S } from "./call.js";
+import { connect, iceServers, sendClip, clipReceiver, timeLeft, MAX_REC_S } from "./call.js";
 import { Button } from "@/components/ui/button";
 
 const back = { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } };
@@ -19,6 +19,8 @@ const openMedia = (coach) => (coach
   ? media({ audio: sound, video: { width: { ideal: 640 } } }).catch(() => media({ audio: sound })).catch(() => new MediaStream())
   : media({ audio: sound, video: back }));
 
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
 // One online session. The archer's phone films in full quality on the coach's "record" and sends each clip over.
 // One camera stream serves both the call and the filming: an iPhone mutes the first when a second is opened.
 // No step is added to the browser's history here: that too has muted the camera on iPhones.
@@ -27,8 +29,9 @@ export default function OnlineSession({ role, archerId, athlete, name, tr, onOpe
   const [state, setState] = useState("connecting"), [error, setError] = useState("");
   const [open, setOpen] = useState(false); // the data line is up
   const [rec, setRec] = useState(false), [secs, setSecs] = useState(0), [muted, setMuted] = useState(false), [facing, setFacing] = useState("back"), [small, setSmall] = useState(false);
-  const [clips, setClips] = useState([]); // { id, at, status: sending | sent | failed | here, p, file }
-  const far = useRef(null), near = useRef(null), stream = useRef(null), call = useRef(null), line = useRef(null), recorder = useRef(null), queue = useRef([]), sending = useRef(false);
+  const [met, setMet] = useState(false); // connected at least once
+  const [clips, setClips] = useState([]); // { id, at, status: sending | sent | failed | here, p, left (seconds), file }
+  const box = useRef(null), far = useRef(null), near = useRef(null), stream = useRef(null), call = useRef(null), line = useRef(null), recorder = useRef(null), queue = useRef([]), sending = useRef(false);
   const alive = useRef(false), who = useRef(athlete);
   const mark = (id, change) => setClips((x) => (x.some((y) => y.id === id) ? x.map((y) => (y.id === id ? { ...y, ...change } : y)) : [{ id, ...change }, ...x]));
   const tell = (m) => { if (line.current?.readyState === "open") line.current.send(JSON.stringify(m)); };
@@ -38,9 +41,8 @@ export default function OnlineSession({ role, archerId, athlete, name, tr, onOpe
     const ch = line.current, clip = queue.current[0];
     if (sending.current || !clip || ch?.readyState !== "open") return;
     sending.current = true; clip.done = false;
-    let shown = 0;
-    mark(clip.id, { status: "sending", p: 0 });
-    try { await sendClip(ch, clip, { stopped: () => clip.done, onProgress: (p) => { if (p - shown > 0.02) { shown = p; mark(clip.id, { p }); } } }); } catch (e) { console.warn("Clip not sent", e); }
+    mark(clip.id, { status: "sending", p: 0, left: null });
+    try { await sendClip(ch, clip, { stopped: () => clip.done }); } catch (e) { console.warn("Clip not sent", e); }
     sending.current = false;
     if (ch !== line.current || clip.done) pump(); // the line was replaced meanwhile: start this clip again on the new one
   };
@@ -94,8 +96,9 @@ export default function OnlineSession({ role, archerId, athlete, name, tr, onOpe
 
   const attach = (ch) => {
     line.current = ch; ch.binaryType = "arraybuffer";
-    let id = null, shown = 0;
-    const inbox = clipReceiver({ onClip: keep, onProgress: (p) => { if (p - shown > 0.02) { shown = p; mark(id, { p }); } } });
+    let id = null, shown = 0, from = 0;
+    // Only this side knows what has really arrived, so it tells the archer's phone too.
+    const inbox = clipReceiver({ onClip: keep, onProgress: (p) => { if (p - shown > 0.02) { shown = p; const left = timeLeft(p, Date.now() - from); mark(id, { p, left }); tell({ t: "p", id, p, left }); } } });
     ch.onopen = () => { if (ch !== line.current) return; setOpen(true); if (!coach) { tell({ t: recorder.current?.state === "recording" ? "started" : "stopped" }); pump(); } };
     ch.onclose = () => { if (ch === line.current) setOpen(false); };
     ch.onmessage = (e) => {
@@ -105,9 +108,10 @@ export default function OnlineSession({ role, archerId, athlete, name, tr, onOpe
         if (m.t === "started") { setSecs(0); setRec(true); setError(""); }
         else if (m.t === "stopped") setRec(false);
         else if (m.t === "nofilm") { setRec(false); setError(c.noFilm); }
-        else if (m.t === "clip") { id = m.id; shown = 0; if (inbox.start(m)) mark(id, { at: m.recordedAt, status: "sending", p: 0 }); else tell({ t: "failed", id }); }
+        else if (m.t === "clip") { id = m.id; shown = 0; from = Date.now(); if (inbox.start(m)) mark(id, { at: m.recordedAt, status: "sending", p: 0, left: null }); else tell({ t: "failed", id }); }
       } else if (m.t === "rec") film();
       else if (m.t === "stop") { if (recorder.current?.state === "recording") recorder.current.stop(); }
+      else if (m.t === "p") { if (queue.current.some((x) => x.id === m.id)) mark(m.id, { p: Number(m.p) || 0, left: Number(m.left) || null }); }
       else if (m.t === "got" || m.t === "failed") settled(m.id, m.t === "got");
     };
     if (ch.readyState === "open") ch.onopen();
@@ -116,12 +120,16 @@ export default function OnlineSession({ role, archerId, athlete, name, tr, onOpe
   useEffect(() => {
     let live = true, awake = null;
     alive.current = true;
+    if (!coach) box.current.focus(); // it covers the app
     const stay = () => { if (document.visibilityState === "visible") navigator.wakeLock?.request("screen").then((w) => { if (live) awake = w; else w.release(); }).catch(() => {}); }; // the phone stands on a tripod, untouched
     if (!navigator.mediaDevices?.getUserMedia || typeof RTCPeerConnection === "undefined") { setState("error"); setError(tr.rec.noCamera); return undefined; } // eslint-disable-line react-hooks/set-state-in-effect
-    openMedia(coach).then((s) => {
+    const pass = iceServers(archerId); // asked for at once, so it is mostly here by the time the camera is
+    openMedia(coach).then(async (s) => {
       if (!live) return s.getTracks().forEach((t) => t.stop());
       stream.current = s; if (near.current) near.current.srcObject = s;
-      call.current = connect({ role, archerId, stream: s, tracks: s.getTracks(), onState: (x) => live && setState(x), onChannel: attach,
+      const ice = await pass;
+      if (!live) return;
+      call.current = connect({ role, archerId, ice, stream: s, tracks: s.getTracks(), onState: (x) => { if (live) { setState(x); if (x === "live") setMet(true); } }, onChannel: attach,
         onStream: (x) => { if (live && far.current && far.current.srcObject !== x) { far.current.srcObject = x; far.current.play().catch(() => {}); } } });
     }).catch((e) => { if (live) { setState("error"); setError(e.name === "NotAllowedError" ? c.denied : `${tr.rec.noCamera} (${e.name})`); } });
     stay(); document.addEventListener("visibilitychange", stay);
@@ -144,16 +152,22 @@ export default function OnlineSession({ role, archerId, athlete, name, tr, onOpe
 
   const mute = () => { stream.current?.getAudioTracks().forEach((t) => { t.enabled = muted; }); setMuted(!muted); };
   const end = () => { if ((!rec && !clips.some((x) => x.status === "sending" || (!coach && x.status === "failed"))) || window.confirm(c.endConfirm)) onClose(); };
-  const word = state === "error" ? "" : state === "live" ? c.live : state === "waiting" ? fill(c.waiting, { name }) : state === "denied" ? c.noLink : ["failed", "lost", "offline"].includes(state) ? c.lost : c.connecting;
-  const time = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
-  const when = (ms) => (ms ? new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "");
+  const word = state === "error" ? "" : state === "live" ? c.live : state === "waiting" ? fill(c.waiting, { name }) : state === "denied" ? c.noLink : ["failed", "lost", "offline"].includes(state) ? (met ? c.lost : c.noConnect) : c.connecting;
+  const tone = state === "live" ? "on" : ["failed", "lost", "offline", "denied"].includes(state) ? "off" : "";
+  const when = (ms) => (ms ? new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "");
 
-  const list = clips.length > 0 && (
-    <ul className="call-clips" aria-live="polite">
-      {clips.map((x) => (
+  const left = (s) => (!s ? "" : s < 60 ? fill(c.leftS, { n: Math.ceil(s / 5) * 5 }) : fill(c.leftM, { n: Math.round(s / 60) }));
+  const told = (x) => (x.status === "sending" ? `${coach ? c.receiving : c.sending} ${Math.min(99, Math.floor((x.p || 0) * 100))}%` : x.status === "sent" ? c.sent : x.status === "here" ? c.here : c.failed);
+  const settledClip = clips.find((x) => x.status !== "sending"); // read out once; the percentages are not
+  const slow = clips.some((x) => x.status === "sending" && x.left > 60);
+
+  const shown = small ? clips.slice(0, 1).filter((x) => !x.seen) : clips;
+  const list = shown.length > 0 && (
+    <ul className="call-clips">
+      {shown.map((x) => (
         <li key={x.id}>
-          <span className="call-clip"><b dir="ltr">{when(x.at)}</b> {x.status === "sending" ? `${coach ? c.receiving : c.sending} ${Math.round((x.p || 0) * 100)}%` : x.status === "sent" ? c.sent : x.status === "here" ? c.here : c.failed}</span>
-          {x.status === "here" && <Button className="h-11 px-4" onPress={() => { setSmall(true); onOpenClip(x.saved); }}>{tr.clips.analyse}</Button>}
+          <span className="call-clip"><b dir="ltr">{when(x.at)}</b> <span>{told(x)}</span>{x.status === "sending" && x.left > 0 && <small>{left(x.left)}</small>}</span>
+          {x.status === "here" && <Button variant="outline" className="h-11 px-4" onPress={() => { setSmall(true); mark(x.id, { seen: true }); onOpenClip(x.saved); }}>{tr.clips.analyse}</Button>}
           {!coach && x.status === "failed" && <Button className="h-11 px-4" onPress={() => again(x)}>{c.again}</Button>}
           {!coach && x.status !== "sent" && <Button variant="outline" className="h-11 px-4" onPress={() => saveOut(x.file.blob, clipName(athlete.name, x.at, x.file.mime), x.file.mime)}>{tr.clips.saveOut}</Button>}
         </li>
@@ -162,24 +176,31 @@ export default function OnlineSession({ role, archerId, athlete, name, tr, onOpe
   );
 
   return createPortal(
-    <section className={`call ${coach ? "call-coach" : "call-archer"} ${small ? "small" : ""}`} aria-label={c.title} dir={document.querySelector(".app")?.dir}>
+    <section ref={box} tabIndex={-1} className={`call ${coach ? "call-coach" : "call-archer"} ${small ? "small" : ""} ${rec ? "filming" : ""}`} aria-label={c.title} dir={document.querySelector(".app")?.dir} lang={document.querySelector(".app")?.lang}>
       <div className="call-stage">
         <video ref={far} className="call-far" autoPlay playsInline />
         <video ref={near} className={`call-near ${facing === "front" || coach ? "mirror" : ""}`} autoPlay muted playsInline />
-        {rec && <div className="rec-time" role="timer"><i />{time}</div>}
-        <p className="call-state" role="status">{word}</p>
+        <div className="call-top">
+          <p className={`call-state ${tone}`} role="status">{word}</p>
+          {rec && <div className="rec-time" role="timer"><i />{!coach && <span>{c.filming}</span>}<b dir="ltr">{clock(secs)}{coach && ` / ${clock(MAX_REC_S)}`}</b></div>}
+        </div>
       </div>
+      <div className="call-side">
+      <p className="sr-only" role="status">{settledClip && `${when(settledClip.at)} ${told(settledClip)}`}</p>
       {error && <p className="call-error" role="alert">{error}</p>}
+      {coach && state === "waiting" && !small && <p className="call-hint">{fill(c.ask, { name })}</p>}
       <div className="call-bar">
-        {coach && <Button className="h-11 px-4 call-rec" isDisabled={!open} onPress={() => tell({ t: rec ? "stop" : "rec" })}><i aria-hidden="true" />{rec ? tr.rec.stop : tr.rec.start}</Button>}
-        <Button variant="outline" className="h-11 px-4" aria-pressed={muted} onPress={mute}>{muted ? c.unmute : c.mute}</Button>
+        {coach && <Button className={`h-11 px-4 call-rec ${rec ? "on" : ""}`} isDisabled={!open} onPress={() => tell({ t: rec ? "stop" : "rec" })}><i aria-hidden="true" />{rec ? tr.rec.stop : tr.rec.start}</Button>}
+        <Button variant="outline" className={small ? "size-11" : "h-11 px-4"} aria-label={muted ? c.unmute : c.mute} onPress={mute}><Icon name={muted ? "micOff" : "mic"} />{!small && (muted ? c.unmute : c.mute)}</Button>
         {coach
-          ? <Button variant="outline" className="h-11 px-4" aria-expanded={!small} onPress={() => setSmall(!small)}>{small ? c.bigger : c.smaller}</Button>
+          ? <Button variant="outline" className={small ? "size-11" : "h-11 px-4"} aria-label={small ? c.bigger : c.smaller} onPress={() => setSmall(!small)}><Icon name={small ? "grow" : "shrink"} />{!small && c.smaller}</Button>
           : <Button variant="outline" className="size-11" isDisabled={rec} aria-label={tr.rec.flip} onPress={flip}><Icon name="flip" /></Button>}
-        <Button variant="destructive" className="h-11 px-4" onPress={end}>{c.end}</Button>
+        {!small && <Button variant="destructive" className="h-11 px-4 call-end" onPress={end}>{c.end}</Button>}
       </div>
+      {slow && <p className="call-hint" role="status">{c.slow}</p>}
       {list}
       {!coach && <p className="call-hint">{c.hint}</p>}
+      </div>
     </section>,
     document.body,
   );

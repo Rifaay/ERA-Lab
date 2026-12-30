@@ -97,6 +97,18 @@ for the table. Both run with `npm test`.
   `npx supabase functions deploy notify --project-ref snljkhitklnfezxbhirv --no-verify-jwt --use-api`.
 - iPhone: only the app added to the Home Screen (iOS 16.4 or later) can receive them.
 
+## Relay for online sessions (function `relay`)
+
+- An online session goes straight from device to device when it can. When the two networks can't reach each other it goes
+  through Cloudflare's relay (TURN): encrypted on the way, nothing stored. Calls and clips sent that way count as traffic
+  on the Cloudflare account.
+- The function gives a pass of 4 hours to a coach and archer who are linked, and to nobody else. If it is missing or
+  fails, the app still tries the direct way.
+- Set up once: in the Cloudflare dashboard, Realtime → TURN Server, create a key. In the Supabase dashboard, Edge
+  Functions → Secrets, add `TURN_KEY_ID` (its ID) and `TURN_KEY_API_TOKEN` (its secret). Then
+  `npx supabase functions deploy relay --project-ref snljkhitklnfezxbhirv --no-verify-jwt --use-api`.
+- To try it on the practice copy, put the same two names in `racm-app/.env.relay.local` (git ignores it).
+
 ## Record cap (migration 0013)
 Run on 2026-12-03 in the SQL Editor. `migrations/0013_record_cap.sql` limits each account to 20,000 records and 100 MB.
 
