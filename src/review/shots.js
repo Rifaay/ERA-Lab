@@ -59,10 +59,11 @@ export const arrowsAt = (poses, runs, f, ar) => {
 };
 
 // Whether a stretch of full draw began as a draw: just before it the drawing hand, raised, was with the bow hand for a
-// moment, and then the hands came well apart. Pointing with a hand at the chin, stretching and waving look like full draw
-// but don't start this way. Somebody acting out a whole draw without a bow does: the tracker sees a body, not a bow. since: the end of the stretch before.
+// moment, and then the hands came well apart. A wave, a stretch or an arm swing doesn't start this way.
+// shortcut: the tracker sees a body, not a bow. Both hands raised slowly together, one to the chin and the other pointing,
+// still pass as a draw, and so does a whole shot acted out. Telling those apart needs the bow to be seen.
 // On real clips the hands stayed together 0.47 s or more before a shot and 0.2 s or less in arm swings; at full draw they
-// were at least 0.94 of an arm apart, and 0.69 in a warm-up with both arms out in front.
+// were at least 0.94 of an arm apart, and 0.69 in a warm-up with both arms out in front. since: the end of the stretch before.
 const RAISED = 0.6, TOGETHER = 0.85, STAY = 0.35, APART = 0.8; // of the arm, of the hands' full distance, seconds, of the arm
 export function drewUp(poses, [from, to], f, ar, since = 0) {
   const d = (p, i, j) => Math.hypot((p[i].x - p[j].x) * ar, p[i].y - p[j].y);

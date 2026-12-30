@@ -769,8 +769,9 @@ export default function Labeller({ clipId, tr, lang, selectedId, onBack, onCompa
   const form = x && ar ? formOf({ phases: x.phases, points: x.points, fps: fps.current, ar, slow: slowOf(x), view: x.camera_angle }) : null;
   // the standard tracker lost the arms round this arrow, or never saw the hands come apart: the sharper one often does better
   const weak = !!x && !busy && at?.release != null && x.engine === "mediapipe" && x.camera_angle !== "close" && (!armSeen(at.release * fps.current) || (x.camera_angle === "side" && at.draw == null));
-  // Where a phase's time comes from, or why there is none.
-  const tagOf = (p) => (p.start_s != null ? (fromTracked(p) ? l.measuredTag : l.checkTag) : ["stance", "hook", "raise"].includes(p.key) ? l.byHandTag : x.camera_angle === "side" ? l.unseenTag : l.sideTag);
+  // Where a phase's time comes from, or why there is none. Two trackers agree on the release to a frame or two; on the
+  // draw, anchor and hold they can be a second apart, so those are called estimates.
+  const tagOf = (p) => (p.start_s != null ? (!fromTracked(p) ? l.checkTag : ["release", "follow"].includes(p.key) ? l.measuredTag : l.guessTag) : ["stance", "hook", "raise"].includes(p.key) ? l.byHandTag : x.camera_angle === "side" ? l.unseenTag : l.sideTag);
   const sharper = <button className="lb-b y wide" onClick={() => findPhases("rtm")}>{l.trySharper}</button>;
   const others = form && athleteId ? arrowsOf(getReviews(), athleteId).filter((a) => a.id !== clipId && a.engine === (x.engine || "")) : [];
   const drills = [...new Set(getExercises().filter((e) => !e.athleteId || e.athleteId === athleteId).map((e) => e.name))];
