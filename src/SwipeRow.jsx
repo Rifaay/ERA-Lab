@@ -6,6 +6,8 @@ const OPEN = 88; // px: the Delete button behind the row
 // A row that deletes by swiping it towards the start of the line: to the left in English, to the right in Arabic.
 // A short swipe holds it open on a red Delete button; a long one (past 60% of the row) deletes straight away.
 // onDelete may ask first and return false to keep the row. Up-and-down still scrolls the page.
+// The finger is followed in the capture phase: a row that is a Button (Plans, Clips, the archer's Results) stops the
+// pointer events from bubbling (React Aria's usePress), so bubbling handlers here never saw a swipe start.
 export default function SwipeRow({ onDelete, label, className = "", children }) {
   const box = useRef(null), row = useRef(null), g = useRef(null);
   const [open, setOpen] = useState(false);
@@ -53,7 +55,7 @@ export default function SwipeRow({ onDelete, label, className = "", children }) 
     if (box.current.dataset.swiped || open) { e.stopPropagation(); e.preventDefault(); if (open && !box.current.dataset.swiped) { setOpen(false); place(0, true); } }
   };
   return (
-    <div className={`swipe ${className}`} ref={box} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClickCapture={click}>
+    <div className={`swipe ${className}`} ref={box} onPointerDownCapture={down} onPointerMoveCapture={move} onPointerUpCapture={up} onPointerCancelCapture={up} onClickCapture={click}>
       <button type="button" className="swipe-del" onClick={del} tabIndex={open ? 0 : -1} aria-hidden={!open}><Icon name="x" size={18} />{label}</button>
       <div className="swipe-row" ref={row}>{children}</div>
     </div>
