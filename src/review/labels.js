@@ -69,7 +69,7 @@ export const enforceOrder = (phases, fps) => {
   return phases;
 };
 
-// Writes suggested phase starts (frames) over the machine's earlier ones; the coach's own marks stay.
+// Writes suggested phase starts (frames) over the machine's earlier ones; the coach's own marks stay. No starts: the machine's marks go.
 export const applySuggested = (phases, sugg, conf, fps) => {
   for (const p of phases) {
     if (p.source && p.source !== "auto") continue;
@@ -79,19 +79,26 @@ export const applySuggested = (phases, sugg, conf, fps) => {
   return enforceOrder(phases, fps);
 };
 
-// Motion alone can put the raise, draw or anchor seconds out, so no time is measured from them until the tracked body
-// or the coach has placed them. The release is heard and seen well enough.
+// Clips saved before 2027 can hold phases guessed from how much the picture moved, which put the raise, draw or anchor
+// seconds out: no time is measured from those. The release was seen well enough.
 // Clips saved before the body flag are told by fromBody's confidence, which motion never gives.
 export const fromTracked = (p) => p.body ?? p.confidence === 0.6;
-export const measured = (phases) => (phases || []).filter((p) => !(p.source === "auto" && !fromTracked(p) && ["raise", "draw", "anchor"].includes(p.key)));
+// A release found but not clearly seen carries this confidence; nothing is measured from it until the coach has placed it.
+export const UNSURE_RELEASE = 0.4;
+export const unsureRelease = (phases) => (phases || []).some((p) => p.key === "release" && p.source === "auto" && p.confidence === UNSURE_RELEASE);
+export const measured = (phases) => (phases || []).filter((p) => !(p.key === "release" && unsureRelease([p])) && !(p.source === "auto" && !fromTracked(p) && ["raise", "draw", "anchor"].includes(p.key)));
 
-// Draw and anchor read off the tracked body, side on: the draw starts where the two hands begin to come apart, the
-// anchor where the draw hand settles by the head. Motion alone only guesses these. Only the app's own marks move.
+// Draw, anchor, hold and follow-through read off the tracked body, side on: the draw starts where the two hands begin to
+// come apart, the anchor where the draw hand arrives by the head, the hold where it comes to rest there, and the
+// follow-through where it comes to rest after the release. What isn't seen stays unmarked. Only the app's own marks move.
 // ar: picture width / height; rate: frames in a second of real time.
 const NEAR = 0.06; // of the distance between the hands at full draw
+// The draw hand is at rest below these speeds, in that distance a second. On real shots it held at 0.01 to 0.05, and fell
+// from over 0.7 at the release to under 0.13 a quarter of a second later.
+const HELD = 0.07, STOPPED = 0.15;
 export function fromBody(phases, points, ar, fps, rate = fps) {
   const get = (key) => phases.find((p) => p.key === key), rel = get("release")?.start_frame;
-  if (rel == null) return false;
+  if (rel == null || unsureRelease(phases)) return false;
   const gap = Math.max(2, Math.round(fps / 4)); // the same hole the charts and movement numbers fill
   const pair = (a, b, f) => { const p = ptAt(points, a, f, gap), q = ptAt(points, b, f, gap); return p && q ? [(p[0] - q[0]) * ar, p[1] - q[1]] : null; };
   const sep = (f) => { const d = pair("draw_wrist", "bow_wrist", f); return d && Math.hypot(d[0], d[1]); }, hand = (f) => pair("draw_wrist", "head", f);
@@ -99,6 +106,16 @@ export function fromBody(phases, points, ar, fps, rate = fps) {
   const usual = (fn) => { const xs = []; for (let f = rel - Math.round(rate / 2); f < rel; f++) { const v = fn(f); if (v != null) xs.push(v); } return xs.length >= rate / 4 ? xs.sort((a, b) => a - b)[xs.length >> 1] : null; };
   const full = usual(sep), home = [0, 1].map((i) => usual((f) => hand(f)?.[i]));
   if (!full || home[0] == null) return false;
+  const set = (p, f) => { if (p && (!p.source || p.source === "auto")) Object.assign(p, f == null ? { start_frame: null, start_s: null, source: null, confidence: null, body: false } : { start_frame: f, start_s: +(f / fps).toFixed(4), source: "auto", confidence: 0.6, body: true }); };
+  const w = Math.max(1, Math.round(0.07 * rate)), speed = (f) => { const a = hand(f - w), b = hand(f + w); return a && b ? (Math.hypot(a[0] - b[0], a[1] - b[1]) / full) * (rate / (2 * w)) : null; };
+  // the first frame from..to-1 where the hand is slower than `than` and stays so for `secs` seconds
+  const rests = (from, to, than, secs) => {
+    for (let f = from, still = 0; f < to; f++) { const v = speed(f); still = v != null && v < than ? still + 1 : 0; if (still >= Math.max(2, Math.round(secs * rate))) return f - still + 1; }
+    return null;
+  };
+  let peak = rel;
+  for (let f = rel; f < rel + 0.5 * rate; f++) if ((speed(f) ?? 0) > (speed(peak) ?? 0)) peak = f;
+  if (speed(peak) > 2 * STOPPED) set(get("follow"), rests(peak + 1, Math.round(rel + 1.5 * rate), STOPPED, 0.1));
   // back from f while it holds, one frame at a time; a point lost for over 0.6 s ends the stretch (the hand crosses the face)
   const back = (f, holds) => {
     let last = f;
@@ -113,10 +130,7 @@ export function fromBody(phases, points, ar, fps, rate = fps) {
   if (!(full - low > 0.3 * full)) return false; // the hands never came apart here: not a draw
   const draw = back(anchor, (f) => { const d = sep(f); return d == null ? null : d > low + 0.25 * (full - low); });
   if (draw >= anchor) return false;
-  const set = (p, f) => { if (p && (!p.source || p.source === "auto")) Object.assign(p, { start_frame: f, start_s: +(f / fps).toFixed(4), source: "auto", confidence: 0.6, body: true }); };
-  set(get("draw"), draw); set(get("anchor"), anchor);
-  const hold = get("hold");
-  if (hold && (hold.start_frame == null || (hold.source === "auto" && hold.start_frame <= get("anchor").start_frame))) set(hold, anchor + Math.max(1, Math.min(Math.round(0.3 * rate), Math.round((rel - anchor) / 3))));
+  set(get("draw"), draw); set(get("anchor"), anchor); set(get("hold"), rests(anchor + 1, rel - w, HELD, 0.3));
   enforceOrder(phases, fps);
   return true;
 }
@@ -199,61 +213,6 @@ export function followBody(points, pose, keys, f0) {
     else paths[k] = Object.fromEntries(Object.entries(p).filter(([f]) => +f >= f0));
   }
   return { paths, missed };
-}
-
-// A clip that begins at full draw (a close-up, or filming started late) has no raise or draw to find. Its one sign is a
-// single change that stands far out from everything before it: the release. change: how different the picture is just
-// before and just after each frame. Nobody holds full draw past 25 s: a change after that is the camera being put down.
-// shortcut: judged from the picture alone, so a very still full shot could read as held; "Clip starts at" overrides it.
-function heldRelease(values, change, f) {
-  const k = Math.round(f / 3), mid = change.slice(k, -k);
-  if (mid.length < f) return null;
-  const top = Math.max(...mid), at = mid.indexOf(top) + k, med = [...mid].sort((a, b) => a - b)[mid.length >> 1];
-  if (at < 2 * f || at > 25 * f || Math.max(...change.slice(0, at - f)) >= 0.55 * top || med >= 0.2 * top) return null;
-  const from = Math.max(0, at - 2 * k), near = values.slice(from, at + k), half = Math.max(...near) / 2;
-  return from + near.findIndex((x) => x >= half); // where the burst of movement starts, not where it is fastest
-}
-
-// Phase starts from motion alone: the longest still stretch (0.4 s or more) is the hold, the release ends it, and the
-// moving stretches before it are the draw and the raise. Returns { sugg, conf } in frames, or null with no clear hold.
-export function suggestPhases(values, f, change, start = "stance") {
-  const n = values.length;
-  const held = change && start !== "draw" ? heldRelease(values, change, f) : null;
-  if (held != null) return { held: true, sugg: { ...(start === "anchor" && { anchor: 0 }), hold: 0, release: held, follow: Math.min(n - 1, held + Math.max(2, Math.round(0.08 * f))) }, conf: { ...(start === "anchor" && { anchor: 0.3 }), hold: 0.3, release: 0.7, follow: 0.5 } };
-  const { v, quiet, runs } = quietRuns(values);
-  const hold = runs.filter((r) => r[1] - r[0] >= 0.4 * f && r[1] < n - 2).sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0];
-  if (!hold) return null;
-  // The aim loosens a moment before the string goes: the release is where the movement climbs fastest just after the hold.
-  let up = hold[1];
-  for (let i = up; i < Math.min(n - 1, hold[1] + 0.4 * f); i++) if (values[i + 1] - values[i - 1] > values[up + 1] - values[up - 1]) up = i;
-  return around(v.length, quiet, f, [hold[0], up]);
-}
-
-// Movement smoothed over five frames, and the stretches where almost nothing moves.
-function quietRuns(values) {
-  const n = values.length;
-  const v = values.map((_, i) => { const w = values.slice(Math.max(0, i - 2), i + 3).sort((a, b) => a - b); return w[w.length >> 1]; });
-  const srt = [...v].sort((a, b) => a - b), lo = srt[Math.floor(n * 0.1)], hi = srt[Math.floor(n * 0.9)], thr = lo + 0.18 * (hi - lo);
-  const quiet = (i) => v[i] < thr;
-  const runs = []; let s = -1;
-  for (let i = 0; i <= n; i++) { if (i < n && quiet(i)) { if (s < 0) s = i; } else if (s >= 0) { runs.push([s, i - 1]); s = -1; } }
-  return { v, quiet, runs };
-}
-
-// The phases round one hold, looking back no further than frame `from` (where this shot's part of the clip starts).
-function around(n, quiet, f, hold, from = 0) {
-  const rel = Math.min(n - 1, hold[1] + 1), h0 = hold[0], sugg = { release: rel }, conf = { release: 0.8 };
-  sugg.follow = Math.min(n - 1, rel + Math.max(2, Math.round(0.08 * f))); conf.follow = 0.55;
-  if (h0 <= from + 2) { sugg.hold = from; conf.hold = 0.3; return { sugg, conf }; }
-  sugg.anchor = h0; conf.anchor = 0.55;
-  sugg.hold = Math.min(rel - 1, h0 + Math.max(2, Math.min(Math.round(0.3 * f), Math.round((rel - h0) / 3)))); conf.hold = 0.35;
-  let i = h0 - 1; while (i > from && !quiet(i)) i--; sugg.draw = i + 1; conf.draw = 0.45;
-  let j = i; while (j > from && quiet(j)) j--;
-  if (j > from) {
-    let k = j; while (k > from && !quiet(k)) k--; sugg.raise = k + 1; conf.raise = 0.4;
-    if (k > from) { sugg.stance = from; conf.stance = 0.5; sugg.hook = Math.max(from, Math.round(from + (k - from) * 0.6)); conf.hook = 0.2; }
-  }
-  return { sugg, conf };
 }
 
 // ---- several arrows in one clip ----

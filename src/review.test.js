@@ -86,3 +86,8 @@ test("a clip of several arrows keeps the first one's times, whichever is on scre
   const r = reviewFromLabels({ clip: "c", arrows, arrow_i: 1, phases: arrows[1], points: {} }, { sessions: [], athletes: [] });
   assert.deepEqual(r.phases, { anchor: 3, release: 5 });
 });
+
+test("a hold ending at a release the app is unsure of is not a time", () => {
+  const clip = (release) => reviewFromLabels({ clip: "c", phases: [{ key: "anchor", start_s: 1, source: "coach" }, { key: "release", start_s: 3, ...release }] }, { sessions: [], athletes: [] }).holdS;
+  assert.deepEqual([clip({ source: "auto", confidence: 0.4 }), clip({ source: "auto", confidence: 0.9 }), clip({ source: "coach", confidence: 1 })], [null, 2, 2]);
+});

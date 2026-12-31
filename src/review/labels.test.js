@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ptAt, enforceOrder, finishMotion, suggestPhases, isSwipeDown, hitPoint, hitShape, moveShape, phaseAt, blank, applySuggested, mergeTracked, pathOf, followBody, arrowsFrom, fullDraw, viewOf, fromBody } from "./labels.js";
+import { ptAt, enforceOrder, finishMotion, isSwipeDown, hitPoint, hitShape, moveShape, phaseAt, blank, applySuggested, mergeTracked, pathOf, followBody, arrowsFrom, fullDraw, viewOf, fromBody, UNSURE_RELEASE } from "./labels.js";
 import { steer } from "./markers.js";
 
 test("a point between two marks is drawn on the line between them, faded", () => {
@@ -22,14 +22,8 @@ test("phases stay in order and the one on screen is found", () => {
   assert.equal(phaseAt(ph, 1.2), 1);
 });
 
-test("a clip with a long still stretch gets its release at the end of it", () => {
-  const f = 30, raw = [...Array(20).fill(0.8), ...Array(10).fill(0.05), ...Array(30).fill(0.9), ...Array(30).fill(0.02), ...Array(20).fill(1)];
-  const m = finishMotion(raw, f);
-  assert.equal(m.values.length, raw.length);
-  const r = suggestPhases(m.values, f);
-  assert.ok(Math.abs(r.sugg.release - 90) <= 2, `release at ${r.sugg.release}`);
-  assert.ok(r.sugg.anchor < r.sugg.release && r.sugg.draw < r.sugg.anchor);
-  assert.equal(suggestPhases(Array(60).fill(0.5), f), null, "no hold, no guess");
+test("skipped frames of the movement reading are filled in and scaled", () => {
+  assert.deepEqual(finishMotion([NaN, 0, NaN, 1, 1, 1], 30).values, [0, 0.1667, 0.5, 0.8333, 1, 1]);
 });
 
 test("only a quick, mostly downward flick deletes", () => {
@@ -70,17 +64,6 @@ test("a point's path follows its marks and breaks at a long hole", () => {
   assert.equal(runs[0].length, 3);
   assert.deepEqual(runs[1], [[0.5, 0.5]]);
   assert.deepEqual(pathOf(points, "head", 30), []);
-});
-
-test("a clip that starts at full draw gets no raise or draw, only hold, release and follow-through", () => {
-  const f = 30, values = Array(300).fill(0.1), change = Array(300).fill(0.05);
-  for (let i = 240; i < 260; i++) change[i] = 0.9;
-  values[245] = 1;
-  const r = suggestPhases(values, f, change);
-  assert.equal(r.held, true);
-  assert.deepEqual(r.sugg, { hold: 0, release: 245, follow: 247 });
-  change[60] = 0.8; // something as big happened earlier: a draw, so not held
-  assert.ok(!suggestPhases(values, f, change)?.held);
 });
 
 // Follow as the screen does it: the AI's paths become the tracked ones, and the coach's marks are laid over them.
@@ -175,10 +158,19 @@ test("draw and anchor are read off the body, leaving the coach's marks", () => {
   }
   const ph = blank("").phases, at = (k) => ph.find((p) => p.key === k);
   Object.assign(at("release"), { start_frame: 110, source: "auto" });
+  Object.assign(at("release"), { confidence: UNSURE_RELEASE });
+  assert.equal(fromBody(ph, pts, 1, 30), false, "nothing is read from a release that wasn't seen");
+  assert.equal(at("draw").start_frame, null);
+  Object.assign(at("release"), { source: "coach", confidence: 1 });
   assert.equal(fromBody(ph, pts, 1, 30), true);
   assert.ok(at("draw").start_frame >= 43 && at("draw").start_frame <= 49, `draw ${at("draw").start_frame}`);
   assert.ok(at("anchor").start_frame >= 66 && at("anchor").start_frame <= 71, `anchor ${at("anchor").start_frame}`);
+  assert.ok(at("hold").start_frame > at("anchor").start_frame && at("hold").start_frame <= 74, `hold ${at("hold").start_frame}`);
+  assert.equal(at("follow").start_frame, null, "the hand never moved off: no follow-through is made up");
   Object.assign(at("draw"), { start_frame: 20, source: "coach" });
+  for (let f = 111; f <= 120; f++) pts.draw_wrist[f] = [0.4 - 0.03 * Math.min(4, f - 110), 0.31, "t"]; // lets go at 110, stops at 114
+  for (let f = 121; f <= 140; f++) for (const k in pts) pts[k][f] = pts[k][120];
   fromBody(ph, pts, 1, 30);
   assert.equal(at("draw").start_frame, 20);
+  assert.ok(at("follow").start_frame >= 114 && at("follow").start_frame <= 118, `follow ${at("follow").start_frame}`);
 });

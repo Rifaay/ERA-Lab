@@ -48,15 +48,68 @@ export const fillHalf = (poses) => poses.map((p, i) => {
   return p || !a || !b ? p : a.map((q, j) => ({ x: (q.x + b[j].x) / 2, y: (q.y + b[j].y) / 2, visibility: Math.min(q.visibility, b[j].visibility) }));
 });
 
-// Every arrow found in the clip: the frame the string left and where its own part of the clip starts.
+// Every arrow found in the clip: the frame the string left, and whether the hand was seen letting go.
 export const arrowsAt = (poses, runs, f, ar) => {
   const out = [];
   for (const r of runs) {
     const rel = releaseIn(poses, r, f, ar);
-    if (rel != null && !(rel - out.at(-1)?.release < f)) out.push({ release: rel, from: out.length ? Math.round(out.at(-1).release + f) : 0 });
+    if (rel != null && !(rel - out.at(-1)?.release < f)) out.push({ release: rel, sure: sawLetGo(poses, r, rel, f, ar) });
   }
   return out;
 };
+
+// Whether the drawing hand was really seen letting go at rel: seen through the hold, then further from the bow hand and
+// not falling. A hand hidden behind the archer, coming down after the shot, or twitching at full draw jumps like a release.
+// shortcut: set on 16 real arrows read by three trackers, where the wrong releases all came from one clip filmed from
+// behind: seen 0.01 against 0.32 or more, open 1.04 against 1.07, fall 0.34 against 0.09. Check again on the next such clip.
+const SEEN = 0.2, OPEN = 1.05, FALL = 0.2; // the tracker's sureness; of the hands' distance at full draw
+function sawLetGo(poses, [from], rel, f, ar) {
+  const q = unswap(poses.slice(from, Math.round(rel + 0.4 * f))), d = (p, i, j) => Math.hypot((p[i].x - p[j].x) * ar, p[i].y - p[j].y);
+  const part = (a, b) => q.slice(Math.max(0, Math.round(rel - from + a * f)), Math.round(rel - from + b * f)).filter(Boolean);
+  const held = part(-Infinity, 0), last = part(-0.6, -0.1), after = part(0.1, 0.4);
+  if (!last.length || !after.length) return false;
+  const h = WRIST + (held.reduce((t, p) => t + d(p, WRIST, NOSE) - d(p, WRIST + 1, NOSE), 0) > 0 ? 1 : 0); // the hand by the face
+  const mid = (ps, fn) => median(ps.map(fn)), apart = (p) => d(p, WRIST, WRIST + 1), low = (p) => p[h].y - p[NOSE].y, full = mid(last, apart);
+  return mid(held, (p) => p[h].visibility) >= SEEN && mid(after, apart) >= OPEN * full && mid(after, low) - mid(last, low) <= FALL * full;
+}
+
+// Whether a stretch of full draw began as a draw: just before it the drawing hand, raised, was with the bow hand for a
+// moment, and then the hands came well apart. A wave, a stretch or an arm swing doesn't start this way.
+// shortcut: the tracker sees a body, not a bow. Both hands raised slowly together, one to the chin and the other pointing,
+// still pass as a draw, and so does a whole shot acted out. Telling those apart needs the bow to be seen.
+// On real clips the hands stayed together 0.47 s or more before a shot and 0.2 s or less in arm swings; at full draw they
+// were at least 0.94 of an arm apart, and 0.69 in a warm-up with both arms out in front. since: the end of the stretch before.
+const RAISED = 0.6, TOGETHER = 0.85, STAY = 0.35, APART = 0.8; // of the arm, of the hands' full distance, seconds, of the arm
+export function drewUp(poses, [from, to], f, ar, since = 0) {
+  const d = (p, i, j) => Math.hypot((p[i].x - p[j].x) * ar, p[i].y - p[j].y);
+  const held = poses.slice(from, (releaseIn(poses, [from, to], f, ar) ?? to) + 1).filter(Boolean); // a hand that has let go stands wider than it was held
+  if (!held.length) return false;
+  const arm = median(held.map((p) => Math.max(...[0, 1].map((s) => d(p, SHOULDER + s, ELBOW + s) + d(p, ELBOW + s, WRIST + s))))), full = median(held.map((p) => d(p, WRIST, WRIST + 1)));
+  if (!(full >= APART * arm)) return false;
+  let first = null, last = null;
+  for (let k = Math.max(since, Math.round(from - 3.5 * f)); k < Math.min(poses.length, from + 0.5 * f); k++) {
+    const p = poses[k];
+    if (!p) continue;
+    const s = d(p, WRIST, NOSE) < d(p, WRIST + 1, NOSE) ? 0 : 1; // the drawing hand is the one nearer the face
+    if (p[WRIST + s].y - p[SHOULDER + s].y < RAISED * arm && d(p, WRIST, WRIST + 1) < TOGETHER * full) {
+      first ??= k; last = k;
+      if (k - first >= STAY * f) return true;
+    } else if (last != null && k - last > 0.15 * f) first = last = null;
+  }
+  return false;
+}
+
+// What the body proves about the full draws seen. shots: arrows let go after a real draw. drew: the stretches that began
+// as a draw. cut: something was let go from a full draw already there when the clip began, so the draw can't be checked;
+// the coach's word that the clip starts at full draw (fromFull) stands in for it.
+export function readShots(poses, runs, f, ar, fromFull = false) {
+  const early = (r) => r === runs[0] && r[0] < 1.5 * f;
+  const drew = runs.filter((r, i) => (fromFull && early(r)) || drewUp(poses, r, f, ar, runs[i - 1]?.[1])), shots = arrowsAt(poses, drew, f, ar);
+  return { shots, drew, cut: runs.length > 0 && early(runs[0]) && !drew.includes(runs[0]) && releaseIn(poses, runs[0], f, ar) != null };
+}
+
+// Whether the arms could be seen on enough of the looks to say anything about them: both hands inside the picture.
+export const armsSeen = (looked) => looked.filter((p) => p && [WRIST, WRIST + 1].every((i) => p[i].x > 0 && p[i].x < 1 && p[i].y > 0 && p[i].y < 1)).length >= 0.3 * looked.length;
 
 // Filmed from above, the bow arm lies straight and points up the picture for the whole shot, and the drawing hand is hidden
 // under the head: so the body says where each arrow is, and how much the picture moves says when it left.
@@ -80,13 +133,13 @@ export const overheadShots = (values, runs, f) => {
       const was = mean(k - still, k), now = mean(k, k + burst);
       if (was <= 0.045 && now - was >= 0.05 && now >= 4 * was && !(now - was <= best?.by)) best = { k, by: now - was };
     }
-    if (best) out.push({ release: best.k, from: out.length ? Math.round(out.at(-1).release + f) : 0 });
+    if (best) out.push({ release: best.k });
   }
   return out;
 };
 
 // Whether every full draw was plainly brought down: within a second of its end both hands are seen, well inside where they
-// stood. Hands that can't be seen prove nothing, and then how much the picture moves may still show a release.
+// stood. Hands that can't be seen prove nothing.
 export const cameDown = (poses, runs, f, ar) => runs.length > 0 && runs.every(([from, to]) => {
   const apart = (p, sure) => (p && p[WRIST].visibility >= sure && p[WRIST + 1].visibility >= sure ? Math.hypot((p[WRIST].x - p[WRIST + 1].x) * ar, p[WRIST].y - p[WRIST + 1].y) : null);
   const held = poses.slice(from, to).map((p) => apart(p, 0.2)).filter((d) => d != null), after = poses.slice(to, Math.round(to + f)).map((p) => apart(p, 0.4)).filter((d) => d != null);
