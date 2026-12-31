@@ -41,6 +41,7 @@ export default function ArcherHome({ tr, lang, selectedId, onGo, onCall }) {
     <div className="screen">
       <div className="mx-auto flex w-full !max-w-3xl flex-col gap-4">
         <h2 className="mb-0">{new Date().toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long" })}</h2>
+        {configured && <Button variant="outline" className="h-12 w-full text-base font-bold" onPress={onCall}>{tr.call.join}</Button>}
         {myLink() && <CheckInButton tr={tr} />}
         <div className="grid grid-cols-2 gap-3">
           <Tile wide label={d.last} onPress={() => onGo("results")}
@@ -71,7 +72,6 @@ export default function ArcherHome({ tr, lang, selectedId, onGo, onCall }) {
           </Tile>
         </div>
         <Button className="h-12 w-full text-base font-bold" onPress={() => onGo("range")}>{getRange().live ? d.cont : d.start}</Button>
-        {configured && <Button variant="outline" className="h-12 w-full text-base font-bold" onPress={onCall}>{tr.call.join}</Button>}
       </div>
     </div>
   );

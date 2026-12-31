@@ -7,6 +7,7 @@ import Root from './Root.jsx'
 import { exportBackup } from './storage'
 import { recordError } from './errors'
 import ProblemReport from './ProblemReport.jsx'
+import UpdateNote from './UpdateNote.jsx'
 import { applyTheme } from './ui'
 
 class ErrorBoundary extends Component {
@@ -53,5 +54,6 @@ createRoot(document.getElementById('root')).render(
       </ErrorBoundary>
       <ProblemReport />
     </LockGate>
+    <UpdateNote />
   </StrictMode>,
 )

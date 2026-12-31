@@ -11,7 +11,9 @@ const CACHE = "racm-v2", MODELS = "racm-models"; // MODELS: the body tracker's m
 // page and are left alone.
 // shortcut: those on-demand files of old releases stay cached; list them at build time if the storage ever matters.
 const named = (html) => [...new Set([...html.matchAll(/(?:src|href)="\.\/([^"]+)"/g)].map((m) => "./" + m[1]))]; // a Set: the icon is linked twice and the cache refuses duplicates
-const savePage = async (key, page) => {
+let saving = Promise.resolve(); // one at a time: two at once would each clear files the other still counts on
+const savePage = (key, page) => (saving = saving.catch(() => {}).then(() => keepPage(key, page)));
+const keepPage = async (key, page) => {
   const files = named(await page.clone().text());
   const cache = await caches.open(CACHE);
   const old = await cache.match(key), was = old ? named(await old.text()) : [];
@@ -27,12 +29,33 @@ const savePage = async (key, page) => {
   await cache.put("./replaced", new Response(JSON.stringify(gone)));
 };
 
+// Releases before 31 December 2026 could not move to a new version themselves and opened old once more. Their open pages
+// are reloaded once, when this helper takes over; an address that still carries a sign-in or invite is left alone.
+let stuck = false;
+const freeOld = async () => {
+  if (stuck) for (const c of await self.clients.matchAll({ type: "window" })) if (!/[?#]/.test(c.url)) c.navigate(c.url).catch(() => {});
+};
+
 self.addEventListener("install", (e) => e.waitUntil((async () => {
+  const cache = await caches.open(CACHE), mark = "./updates-itself"; // left by the first helper that can do this
+  stuck = Boolean(self.registration.active) && !(await cache.match(mark));
+  await cache.put(mark, new Response("yes"));
   await savePage("./", await fetch("./", { cache: "no-cache" }));
   self.skipWaiting();
 })()));
 self.addEventListener("activate", (e) =>
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== MODELS).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== MODELS).map((k) => caches.delete(k)))).then(() => self.clients.claim()).then(freeOld)));
+
+// The app asks whether it is still the newest: the newest page is saved first, then the app is told which files it names.
+self.addEventListener("message", (e) => {
+  if (e.data !== "check") return;
+  e.waitUntil(fetch("./", { cache: "no-cache" }).then(async (res) => {
+    if (!res.ok) return;
+    const files = named(await res.clone().text());
+    await savePage("./", res);
+    e.source.postMessage({ files });
+  }).catch(() => {}));
+});
 
 const WAIT_MS = 3000; // weak signal: after this long the saved copy opens, if there is one
 

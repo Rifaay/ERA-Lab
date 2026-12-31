@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sendClip, clipReceiver, goodHeader, connect, iceServers, timeLeft, MAX_BYTES } from "./call.js";
+import { sendClip, clipReceiver, goodHeader, connect, iceServers, timeLeft, MAX_BYTES, voices } from "./call.js";
 
 const head = { id: "c1", mime: "video/mp4", recordedAt: 1766900000000, durationS: 9.5 };
 
@@ -97,4 +97,12 @@ test("the offer waits for the relay's address when there is a relay, but not for
 test("without a pass to the relay the session still tries the direct way", async () => {
   const ice = await iceServers("a"); // nobody is signed in here
   assert.deepEqual(ice, [{ urls: "stun:stun.cloudflare.com:3478" }]);
+});
+
+test("a silent or missing microphone is noticed, on either side", () => {
+  const mic = (e) => ({ type: "media-source", kind: "audio", totalAudioEnergy: e }), far = (e) => ({ type: "inbound-rtp", kind: "audio", totalAudioEnergy: e });
+  assert.deepEqual(voices([mic(0.02), far(0.02)]), { mine: true, theirs: true });
+  assert.deepEqual(voices([mic(0), far(1e-7)]), { mine: false, theirs: false });
+  assert.deepEqual(voices([mic(0.02), { type: "inbound-rtp", kind: "video" }]), { mine: true, theirs: false }); // they have no microphone
+  assert.deepEqual(voices([mic(undefined), far(undefined)]), { mine: null, theirs: null }); // not measured: no warning
 });
