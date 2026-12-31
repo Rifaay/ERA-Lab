@@ -43,6 +43,20 @@ test("packed sessions are read like plain ones, and a damaged packed value is se
   assert.equal(mem.get("racm_sessions_corrupt"), "\u0001z1:999:oops");
 });
 
+test("a long session history is packed on the next save, a short one stays plain", () => {
+  reset();
+  s.saveSession({ id: "s0", athleteId: "a" });
+  assert.ok(mem.get("racm_sessions").startsWith("["));
+  const many = Array.from({ length: 80 }, (_, i) => ({ id: `s${i}`, athleteId: "a", notes: "n".repeat(8000) }));
+  mem.set("racm_sessions", JSON.stringify(many)); // as saved by the version before
+  s.saveSession({ id: "new", athleteId: "a" });
+  assert.ok(mem.get("racm_sessions").length < s.PACK_OVER / 5, "packed");
+  assert.equal(s.getSessions().length, 81);
+  s.writeKind("sessions", many);
+  assert.ok(!mem.get("racm_sessions").startsWith("["), "data arriving from sync is packed too");
+  assert.deepEqual(s.readKind("sessions"), many);
+});
+
 test("wrong-shaped data is treated as corrupt", () => {
   reset();
   mem.set("racm_athletes", '{"a":1}');
